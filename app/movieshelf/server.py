@@ -1,4 +1,5 @@
 """Local HTTP API + static UI. Bound to 127.0.0.1 only."""
+import base64
 import csv
 import io
 import json
@@ -89,6 +90,11 @@ def make_handler(lib: Library, web_dir):
                     with open(p, 'rb') as f:
                         return self.send(200, f.read(), 'image/jpeg', {'Cache-Control': 'max-age=604800'})
                 return self.send(404, b'', 'image/jpeg')
+            m = re.fullmatch(r'/api/ai/text/(\d+)', path)
+            if m:
+                return self.send(200, lib.ai_texts(int(m.group(1))))
+            if path == '/api/ai/langs':
+                return self.send(200, lib.ai_langs())
             m = re.fullmatch(r'/api/person/(\d+)', path)
             if m:
                 return self.send(200, lib.person_profile(int(m.group(1)), refresh=bool(qs.get('refresh'))))
@@ -185,7 +191,6 @@ def make_handler(lib: Library, web_dir):
                     else:
                         data = b.get('data')  # an image chosen in the page: a data: URL
                         if data:
-                            import base64
                             head, _, payload = str(data).partition(',')
                             data = base64.b64decode(payload, validate=False) if ';base64' in head else None
                         lib.set_poster(tc, data or lib.poster_bytes(b.get('source')))
@@ -368,6 +373,24 @@ def make_handler(lib: Library, web_dir):
                     return self.send(200, {'ok': ok, 'message': msg})
                 except ValueError as e:
                     return self.send(200, {'ok': False, 'message': str(e)})
+            if path == '/api/ai/batch':
+                if not lib.ai_ready():
+                    return self.send(400, {'error': 'Connect an AI model first: Settings → AI.'})
+                fields = [f for f in b.get('fields') or [] if f in ('title', 'plot')]
+                lang = str(b.get('lang') or '').strip()
+                if not fields or not lang:
+                    return self.send(400, {'error': 'Choose titles or summaries, and a language.'})
+                tcs = lib.ai_batch_titles(str(b.get('scope') or 'all'), b.get('y1'), b.get('y2'), b.get('keys') or [])
+                if not tcs:
+                    return self.send(400, {'error': 'No matched movies in that choice.'})
+                started = lib.start(lib.ai_batch, lang, fields, tcs, bool(b.get('again')), queue=True)
+                return self.send(200, {'ok': True, 'started': started, 'movies': len(tcs)})
+            if path == '/api/ai/image':
+                try:
+                    data = base64.b64decode(str(b.get('data') or ''), validate=False)
+                    return self.send(200, lib.ai_image(data, str(b.get('name') or '')))
+                except ValueError as e:
+                    return self.send(400, {'error': str(e)})
             if path == '/api/ai/search':
                 try:
                     return self.send(200, lib.ai_search(str(b.get('text') or '')))

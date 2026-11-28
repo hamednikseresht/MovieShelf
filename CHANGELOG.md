@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.6 (2026-11-28)
+
+### 📚 Translate many movies (both apps)
+- **Settings → AI → Translate many movies:** titles and/or summaries of all movies, a range of years or the movies shown now, into any language. Runs in the background with progress and **Stop**; a stopped run continues where it left off
+- Translations are kept in the library: every movie lists its **Saved translations** (one button per language), search finds movies by their translated titles, and **Show titles in** shows the translated titles everywhere
+- The one-movie **Translate** no longer overwrites a translated title, and both kinds share the same store
+
+### 🖼️ Search by picture (both apps)
+- In the AI search box: **Search by picture…** with a poster, a scene, a cover or a photo of a list
+- Windows reads the text with its built-in OCR (offline) and finds the films of your library whose titles are written there, so it works without AI too
+- An AI model that understands pictures (Claude, OpenAI, Gemini, an Ollama vision model) recognises the film from the picture itself
+
 ## 1.0.5 (2026-11-28)
 
 ### 🎯 Serious mismatch (both apps)

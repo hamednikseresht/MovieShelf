@@ -105,13 +105,14 @@ async function load(keepScroll) {
     m.idx = i;
     const people = [...(m.dir || []), ...(m.wri || []), ...(m.cast || [])].map(p => p[1]).join(' ');
     const chars = (m.cast || []).map(p => p[2] || '').join(' ');
-    m.hay = fold([m.title, m.en, m.orig, m.fa_t, (m.akas || []).join(' '), m.ptitle, m.palt, m.year, m.tt,
+    m.dt = (TITLE_LANG && m.trt?.[TITLE_LANG]) || m.en || m.title;  // the title shown: the stored one in Settings -> AI -> Show titles in, else the usual
+    m.hay = fold([m.title, m.en, m.orig, m.fa_t, (m.akas || []).join(' '), ...Object.values(m.trt || {}), m.ptitle, m.palt, m.year, m.tt,
       people, chars, (m.tcast || []).map(c => c.name).join(' '), m.files.map(f => f.raw).join(' '),
       (m.genres || []).join(' '), (m.countries || []).join(' '), m.coll].join(' | '));
     m.tkey = fold(m.en || m.title);
     m.fdir = joinNames(m.dir); m.fwri = joinNames(m.wri);
     m.fcast = fold([...(m.cast || []).map(p => p[1]), ...(m.tcast || []).map(c => c.name)].join(' | '));
-    m.ftitle = fold([m.title, m.en, m.orig, m.fa_t, ...(m.akas || [])].join(' | '));
+    m.ftitle = fold([m.title, m.en, m.orig, m.fa_t, ...(m.akas || []), ...Object.values(m.trt || {})].join(' | '));
     m.ffile = fold(m.files.map(f => f.raw).join(' | '));
     m.faudio = fold(m.files.flatMap(f => f.alang || []).join(' | ')); m.fsubs = fold(m.files.flatMap(f => f.slang || []).join(' | '));
     m.decade = m.year ? Math.floor(m.year / 10) * 10 : null;
@@ -249,7 +250,7 @@ function apply(keep = 0) {
 // ---------------- rendering ----------------
 function posterHtml(m) {
   return m.poster ? `<img loading="lazy" decoding="async" src="/poster/${m.tt}.jpg" alt="">`
-    : `<div class="ph">${esc(m.en || m.title)}<small>${m.year || ''}</small></div>`;
+    : `<div class="ph">${esc(m.dt || m.en || m.title)}<small>${m.year || ''}</small></div>`;
 }
 
 function cardHtml(m) {
@@ -267,7 +268,7 @@ function cardHtml(m) {
       ${m.files.length > 1 ? `<span class="badge b-n">${m.files.length} files</span>` : ''}
       <div class="uflags">${m.fav ? `<span class="fav">${I('heart', 'sm fill')}</span>` : ''}${m.watched ? `<span class="seen">${I('check', 'sm')}</span>` : ''}</div>
     </div>
-    <div class="t" title="${esc(m.en || m.title)}">${esc(m.en || m.title)}</div>
+    <div class="t" title="${esc(m.dt || m.en || m.title)}" dir="auto">${esc(m.dt || m.en || m.title)}</div>
     ${sub ? `<div class="o" dir="auto" title="${esc(sub)}">${esc(sub)}</div>` : ''}
     <div class="m">${[yearSpan(m), isSeries(m) && m.runtime ? fmtRun(m.runtime) + ' / ep' : fmtRun(m.runtime), (m.genres || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</div>
   </article>`;
@@ -277,7 +278,7 @@ function rowHtml(m) {
   const q = qualityHtml(m.files[0]);
   return `<tr data-i="${m.idx}" data-k="${esc(m.k)}" tabindex="0"${SEL.has(m.k) ? ' class="selected"' : ''}>
     <td>${m.poster ? `<img loading="lazy" src="/poster/${m.tt}.jpg" alt="">` : '<div class="thumb"></div>'}</td>
-    <td><b>${esc(m.en || m.title)}</b>${NEEDS_REVIEW.has(m.conf) ? ` <span class="q warn" title="Needs review">${I('alert', 'sm')}<span class="sr-only">needs review</span></span>` : ''}${m.fav ? ` <span style="color:#ff6b81">${I('heart', 'sm fill')}</span><span class="sr-only">favorite</span>` : ''}${m.watched ? ` <span style="color:var(--good)">${I('check', 'sm')}</span><span class="sr-only">watched</span>` : ''}</td>
+    <td dir="auto"><b>${esc(m.dt || m.en || m.title)}</b>${NEEDS_REVIEW.has(m.conf) ? ` <span class="q warn" title="Needs review">${I('alert', 'sm')}<span class="sr-only">needs review</span></span>` : ''}${m.fav ? ` <span style="color:#ff6b81">${I('heart', 'sm fill')}</span><span class="sr-only">favorite</span>` : ''}${m.watched ? ` <span style="color:var(--good)">${I('check', 'sm')}</span><span class="sr-only">watched</span>` : ''}</td>
     <td class="dim" dir="auto">${esc(m.orig && m.orig !== (m.en || m.title) ? m.orig : '')}</td>
     <td>${yearSpan(m)}</td><td>${m.rating ? m.rating.toFixed(1) : ''}</td><td class="dim">${fmtVotes(m.votes)}</td>
     <td>${m.rt != null ? m.rt + '%' : ''}</td><td>${m.mc ?? ''}</td>
@@ -400,7 +401,8 @@ function openMovie(m) {
       <div class="bgimg" style="background-image:url('${esc(bg)}')"></div>
       <div class="poster">${m.poster ? `<img src="/poster/${m.tt}.jpg" alt="Poster of ${esc(m.en || m.title)}">` : posterHtml(m)}</div>
       <div class="info">
-        <h1 id="dlg-title">${esc(m.en || m.title)}</h1>
+        <h1 id="dlg-title" dir="auto">${esc(m.dt || m.en || m.title)}</h1>
+        ${m.dt && m.dt !== (m.en || m.title) ? `<div class="alt" dir="auto"><span>${tr('Title')}</span>${esc(m.en || m.title)}</div>` : ''}
         ${showOrig ? `<div class="alt" dir="auto"><span>Original</span>${esc(m.orig)}</div>` : ''}
         ${showPrim ? `<div class="alt" dir="auto"><span>IMDb</span>${esc(m.title)}</div>` : ''}
         ${m.tt ? faRow(m) : ''}
@@ -413,7 +415,9 @@ function openMovie(m) {
           ${(m.genres || []).map(g => `<button type="button" class="chip" data-genre="${esc(g)}" title="Show all ${esc(g)} movies">${esc(g)}</button>`).join('')}
         </div>
         ${m.tagline ? `<div class="tagline">${esc(m.tagline)}</div>` : ''}
-        ${AI_READY && m.tt && (m.plot || m.tagline) ? `<div class="trrow"><button type="button" class="link" data-tr="${+m.tt.slice(2)}">${tr('Translate')}</button> <span class="dim" id="tr-msg" role="status"></span></div><div class="plot" id="tr-out" dir="auto" hidden></div>` : ''}
+        ${m.tt ? '<div class="trrow" id="tr-saved" hidden></div>' : ''}
+        ${AI_READY && m.tt && (m.plot || m.tagline) ? `<div class="trrow"><button type="button" class="link" data-tr="${+m.tt.slice(2)}">${tr('Translate')}</button> <span class="dim" id="tr-msg" role="status"></span></div>` : ''}
+        ${m.tt ? '<div class="plot" id="tr-out" dir="auto" style="margin-bottom:12px" hidden></div>' : ''}
         ${m.plot ? `<div class="plot">${esc(m.plot)}</div>` : (m.tt ? '<div class="plot dim" style="color:var(--muted-foreground)">Add a free TMDB key in Settings to get plots, countries and cast photos.</div>' : '')}
         ${m.dir?.length ? `<h3 class="hh">Director</h3><div class="people">${m.dir.map(p => personChip(p)).join('')}</div>` : ''}
         <div class="ubar">
@@ -463,6 +467,24 @@ function openMovie(m) {
   $('#dlg').dataset.mode = 'movie';
   showModal('dlg-title');
   if (!m.tt) openFix(m.files[0].id);
+  else savedTr(m);
+}
+// The translations kept for a movie (batch or one by one), one button per language
+let TRS = {};
+async function savedTr(m) {
+  const r = await api('/api/ai/text/' + +m.tt.slice(2)), el = $('#tr-saved');
+  if (!el || $('#dlg').dataset.k !== m.k) return;
+  TRS = r || {};
+  const langs = Object.keys(TRS).filter(l => TRS[l].title || TRS[l].plot || TRS[l].tagline);
+  el.hidden = !langs.length;
+  el.innerHTML = `<span class="dim">${tr('Saved translations:')}</span> ` + langs.map(l => `<button type="button" class="chip" data-trl="${esc(l)}" aria-pressed="false">${esc(l)}</button>`).join(' ');
+}
+function showTr(lang) {
+  const x = TRS[lang] || {}, out = $('#tr-out');
+  out.textContent = [x.title, x.tagline, x.plot].filter(Boolean).join('\n\n');
+  out.style.whiteSpace = 'pre-line';
+  out.hidden = false;
+  $$('[data-trl]').forEach(b => { const on = b.dataset.trl === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
 const faRow = m => `<div class="alt farow" data-tc="${m.tt.slice(2)}"><span>Persian</span><span class="fa-t" dir="rtl">${m.fa_t ? esc(m.fa_t) : '<i>none</i>'}</span> <button type="button" class="link" data-fa-edit>${tr('Edit')}</button></div>`;
@@ -537,7 +559,7 @@ let STAB = 'general';
 const AI_PROVIDERS = [['anthropic', 'Anthropic (Claude)', 'claude-opus-5-5', true, 'https://api.anthropic.com'], ['openai', 'OpenAI', '', true, 'https://api.openai.com/v1'],
   ['deepseek', 'DeepSeek', 'deepseek-chat', true, 'https://api.deepseek.com'], ['google', 'Google (Gemini)', '', true, 'https://generativelanguage.googleapis.com/v1beta'],
   ['ollama', 'Ollama (on this PC)', '', false, 'http://localhost:11434']];
-let AI_READY = false;
+let AI_READY = false, TITLE_LANG = '';
 function aiShape(changed) {
   const p = AI_PROVIDERS.find(x => x[0] === $('#s-aip').value);
   $('#s-aik').disabled = !p || !p[3];
@@ -556,6 +578,16 @@ async function aiClick(t) {
     msg.textContent = tr('{0} models. Pick one or type its name.').replace('{0}', r.models.length);
     return true;
   }
+  if (t.id === 'b-go') {  // Translate many movies: a job, like an update; it shows on the job strip and can be stopped
+    const fields = [['b-title', 'title'], ['b-plot', 'plot']].filter(([id]) => $('#' + id).checked).map(x => x[1]);
+    const scope = $('#b-scope').value;
+    const r = await api('/api/ai/batch', { fields, scope, lang: $('#b-lang').value.trim(), again: $('#b-again').checked,
+      y1: +$('#b-y1').value || null, y2: +$('#b-y2').value || +$('#b-y1').value || null, keys: scope === 'keys' ? VIEW.filter(m => m.tt).map(m => m.tt) : [] });
+    msg.textContent = r.error || (r.started ? tr('Started: {0} movies. Follow it on the job strip; you can close Settings.') : tr('Queued: {0} movies. It starts when the current job ends.')).replace('{0}', (r.movies || 0).toLocaleString());
+    $('#b-msg').textContent = msg.textContent;
+    if (!r.error) poll();
+    return true;
+  }
   if (t.id === 's-ai-save') {
     t.disabled = true; msg.textContent = tr('Testing…');
     const r = await api('/api/ai/test', aiBody());
@@ -568,20 +600,29 @@ async function aiClick(t) {
 }
 // ---- AI search: a request in plain words becomes a search the user can read and change
 function openAiSearch() {
-  if (!AI_READY) {
-    confirmBox({ title: tr('AI search'), text: tr('Connect an AI model first: Settings → AI. Then describe what you want in your own words, for example “funny 90s films with Jim Carrey”.'), ok: tr('Open Settings') })
-      .then(ok => { if (ok) openSettings('ai'); });
-    return;
-  }
+  // without an AI model only the picture search works (Windows reads the text in it)
   $('#dlg').classList.remove('wide');
   $('#dlg').dataset.mode = 'aisearch';
   $('#dlg').innerHTML = `${closeBtn}<div class="pad">
     <h2 id="dlg-title" dir="auto">${tr('AI search')}</h2>
     <div class="line"><input type="text" id="ai-q" dir="auto" autocomplete="off" placeholder="${esc(tr('For example: funny 90s films with Jim Carrey · films like Inception · unwatched sci-fi in 4K'))}"><button type="button" class="btn" id="ai-go">${tr('Search')}</button></div>
     <div class="hint" id="ai-msg" role="status">${tr('What you type is sent to your AI provider; the answer becomes a normal search you can change.')}</div>
+    <div class="btns" style="margin-top:12px"><button type="button" class="btn outline" id="ai-img">${tr('Search by picture…')}</button><input type="file" id="ai-file" accept=".jpg,.jpeg,.png,.webp,.gif,.bmp" hidden></div>
+    <div class="hint">${tr('A poster, a scene, a DVD cover or a photo of a list. Windows reads its text; an AI model that understands pictures recognises the film.')}</div>
   </div>`;
   showModal('dlg-title');
+  if (!AI_READY) {
+    $('#ai-q').disabled = $('#ai-go').disabled = true;
+    $('#ai-msg').innerHTML = `${esc(tr('Connect an AI model first: Settings → AI. Then describe what you want in your own words, for example “funny 90s films with Jim Carrey”.'))} <button type="button" class="link" id="ai-set">${tr('Open Settings')}</button>`;
+    return $('#ai-img').focus();
+  }
   $('#ai-q').focus();
+}
+async function aiImage(file) {
+  if (!file) return;
+  $('#ai-msg').textContent = tr('Reading the picture…');
+  const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(file); });
+  aiResult(await api('/api/ai/image', { data, name: file.name }));
 }
 async function aiSearchGo() {
   const text = $('#ai-q').value.trim(); if (!text) return;
@@ -589,6 +630,9 @@ async function aiSearchGo() {
   $('#ai-msg').textContent = tr('Asking the AI…');
   const r = await api('/api/ai/search', { text });
   go.disabled = false;
+  aiResult(r);
+}
+function aiResult(r) {
   if (r.error) return ($('#ai-msg').textContent = r.error);
   const have = (r.imdb || []).filter(id => ALL.some(m => m.tt === id));
   const q = have.length ? 'id:' + have.join(',') : r.query;
@@ -606,6 +650,7 @@ async function openSettings(tab) {
   const bks = await api('/api/backups');
   const pr = await api('/api/probe');
   const pe = await api('/api/people/status');
+  const langs = await api('/api/ai/langs');
   const s = st.settings, x = st.stats;
   const pane = (k, html) => `<div class="spane" id="sp-${k}" role="tabpanel" aria-labelledby="st-${k}"${STAB === k ? '' : ' hidden'}>${html}</div>`;
   const theme = themePref(), psize = document.documentElement.dataset.psize || 'm';
@@ -671,7 +716,22 @@ async function openSettings(tab) {
           <input type="text" id="s-ail" value="${esc(s.ai_lang || 'Persian')}" placeholder="Persian"></div>
         <div class="btns"><button type="button" class="btn" id="s-ai-save">Test &amp; save</button></div>
         <div class="hint" id="s-ai-msg" role="status"></div>
-        <p class="sub">Privacy: what you type into AI search, and the plot of a movie you translate, are sent to the provider you choose. Your library list, files and notes are not sent.</p>
+        <p class="sub">Privacy: what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you choose. Your library list, files and notes are not sent.</p>
+      </section>
+      <section class="setsec"><h3>Translate many movies</h3>
+        <p class="sub">The AI translates the titles and summaries of many movies at once. They are kept: each movie shows them under Saved translations, search finds movies by their translated titles, and the titles can replace the original ones. Titles and summaries are sent to your AI provider.</p>
+        <label class="check"><input type="checkbox" id="b-title" checked><span>Titles</span></label>
+        <label class="check"><input type="checkbox" id="b-plot"><span>Summaries (plot and tagline)</span></label>
+        <div class="setrow"><label for="b-scope">Which movies</label>
+          <select id="b-scope"><option value="all">All movies</option><option value="years">Movies from these years</option><option value="keys">The movies shown now (search and filters)</option></select>
+          <div class="line" id="b-years" style="display:none;margin-top:8px;align-items:center;gap:8px"><input type="number" id="b-y1" min="1880" max="2100" placeholder="2025" aria-label="From year" style="width:110px"> – <input type="number" id="b-y2" min="1880" max="2100" placeholder="2025" aria-label="To year" style="width:110px"></div></div>
+        <div class="setrow"><label for="b-lang">Into</label><input type="text" id="b-lang" value="${esc(s.ai_lang || 'Persian')}"></div>
+        <label class="check"><input type="checkbox" id="b-again"><span>Translate again what is already translated</span></label>
+        <div class="btns"><button type="button" class="btn" id="b-go">Start translating</button></div>
+        <div class="hint" id="b-msg" role="status">${langs.length ? tr('Kept so far:') + ' ' + langs.map(l => `${esc(l.lang)}: ${l.titles.toLocaleString()} ${tr('titles')}, ${l.plots.toLocaleString()} ${tr('summaries')}`).join(' · ') : ''}</div>
+        <div class="setrow" style="margin-top:16px"><label for="s-tl">Show titles in</label>
+          <select id="s-tl"><option value="">${tr('Original titles')}</option>${langs.filter(l => l.titles).map(l => `<option value="${esc(l.lang)}" ${s.title_lang === l.lang ? 'selected' : ''}>${esc(l.lang)}</option>`).join('')}</select>
+          <div class="hint">A movie without a translated title keeps its usual title.</div></div>
       </section>`)}
     ${pane('maintenance', `
       <section class="setsec"><h3>Update</h3>
@@ -1262,6 +1322,11 @@ async function poll() {
     const j = st.job;
     LAST_JOB = j;
     AI_READY = !!st.ai_ready;
+    if ((st.settings?.title_lang || '') !== TITLE_LANG) {  // Show titles in changed (here or in the other app)
+      TITLE_LANG = st.settings?.title_lang || '';
+      ALL.forEach(m => { m.dt = (TITLE_LANG && m.trt?.[TITLE_LANG]) || m.en || m.title; });
+      if (ALL.length) apply(1);
+    }
     if (!ALL.length && !j.running && j.error) render(0);  // the empty screen explains what to do
     const el = $('#job');
     const showErr = j.error && !j.running && j.error !== dismissedErr;
@@ -1470,6 +1535,7 @@ const DIALOG_CLICKS = {
       $('.myr .lbl').textContent = v ? v + '/10' : 'My rating';
       await setUser(m, { myrating: v }); return;
     }
+    if (t.dataset.trl) return showTr(t.dataset.trl);
     if (t.dataset.tr) {  // Translate: plot and tagline in the language set in Settings -> AI (kept, so a second look is instant)
       const out = $('#tr-out'), again = !out.hidden;
       t.disabled = true; $('#tr-msg').textContent = tr('Translating…');
@@ -1481,6 +1547,7 @@ const DIALOG_CLICKS = {
       out.style.whiteSpace = 'pre-line';
       out.hidden = false;
       t.textContent = tr('Translate again');
+      if (m) savedTr(m);
       return;
     }
     if (t.dataset.revise !== undefined && m) {  // Revise: the Fix match box of the first file; its choice goes to every file of the movie
@@ -1496,7 +1563,11 @@ const DIALOG_CLICKS = {
 
   async addmovie(t) { if (t.id === 'am-go') await addMovie(); },
 
-  async aisearch(t) { if (t.id === 'ai-go') await aiSearchGo(); },
+  async aisearch(t) {
+    if (t.id === 'ai-go') await aiSearchGo();
+    if (t.id === 'ai-img') $('#ai-file').click();
+    if (t.id === 'ai-set') openSettings('ai');
+  },
 
   stats(t) {
     const sf = t.closest('[data-sf]'); if (sf) { resetFilters(); F[sf.dataset.sf].add(sf.dataset.sv); closeModal(); buildFacets(); apply(); return; }
@@ -1691,6 +1762,9 @@ $('#modal').addEventListener('click', async e => {
 });
 $('#modal').addEventListener('input', e => { if (e.target.closest?.('#ex')) exUpdate(); });
 $('#modal').addEventListener('change', async e => {
+  if (e.target.id === 'ai-file') return aiImage(e.target.files[0]);
+  if (e.target.id === 'b-scope') { $('#b-years').style.display = e.target.value === 'years' ? 'flex' : 'none'; return; }
+  if (e.target.id === 's-tl') { await api('/api/settings', { title_lang: e.target.value }); poll(); return toast(tr('Saved'), 'info'); }
   if (e.target.id === 's-aip') {  // Settings -> AI: the provider decides which boxes apply; Off is saved at once
     aiShape(true);
     $('#s-aim-list').innerHTML = '';
@@ -2259,7 +2333,7 @@ function wnPick(n = 6) {
 }
 function wnCard(m) {
   return `<article class="wn-card"><button type="button" class="wn-open" data-wopen="${esc(m.k)}" aria-label="Open ${esc(m.en || m.title)}"><div class="pw">${posterHtml(m)}</div></button>
-    <div class="t">${esc(m.en || m.title)}</div><div class="m">${[m.year, fmtRun(m.runtime), m.rating ? 'IMDb ' + m.rating.toFixed(1) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="t" dir="auto">${esc(m.dt || m.en || m.title)}</div><div class="m">${[m.year, fmtRun(m.runtime), m.rating ? 'IMDb ' + m.rating.toFixed(1) : ''].filter(Boolean).join(' · ')}</div>
     <div class="m">${esc((m.genres || []).slice(0, 3).join(', '))}</div>
     <button type="button" class="btn outline small" data-wseen="${esc(m.k)}">${I('check', 'sm')}Watched</button></article>`;
 }

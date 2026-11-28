@@ -1469,5 +1469,156 @@ class AiFeatures(TempLibrary):
         self.assertTrue(self.lib.ai_ready())
 
 
+class AiBatchAndPictures(TempLibrary):
+    """Translate many movies (kept for good, shown and searched) and AI search by picture. A fake opener answers; nothing leaves the test."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls, self.answers = [], []
+        self.orig = ai.Client.__init__
+        test = self
+
+        def init(c, *a, **k):
+            test.orig(c, *a, **k)
+            c.open = lambda req, timeout=0: (test.calls.append(req), _Resp(json.dumps(test.answers.pop(0) if test.answers else {}).encode('utf-8')))[1]
+        ai.Client.__init__ = init
+        self.lib.save_settings({'ai_provider': 'deepseek', 'ai_key': 'k'})
+
+    def tearDown(self):
+        ai.Client.__init__ = self.orig
+        super().tearDown()
+
+    def say(self, obj):  # one DeepSeek answer whose text is this JSON
+        self.answers.append({'choices': [{'message': {'content': json.dumps(obj, ensure_ascii=False)}}]})
+
+    def sent(self, i=-1):
+        return json.loads(json.loads(self.calls[i].data)['messages'][1]['content'])
+
+    def movies(self, n, plot=False):
+        for tc in range(1, n + 1):
+            self.title(tc, f'Film {tc}', 2000 + tc % 30)
+            self.file(f'Film.{tc}.{2000 + tc % 30}.720p', tc)
+            if plot:
+                self.lib.db.execute('UPDATE titles SET plot=?, tagline=? WHERE tconst=?', (f'Plot {tc}', f'Tag {tc}', tc))
+        self.lib.db.commit()
+
+    def test_titles_go_in_chunks_of_40_are_kept_and_not_asked_again(self):
+        self.movies(45)
+        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'فیلم {tc}'} for tc in range(1, 41)]})
+        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'فیلم {tc}'} for tc in range(41, 46)] + [{'id': 'tt9999999', 'title': 'not asked'}]})
+        self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles())
+        self.assertEqual([len(self.sent(i)['items']) for i in range(2)], [40, 5])
+        self.assertIn('movie titles into Persian', json.loads(self.calls[0].data)['messages'][0]['content'])
+        self.assertEqual(self.lib.ai_texts(7), {'Persian': {'title': 'فیلم 7', 'plot': '', 'tagline': ''}})
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM ai_text').fetchone()[0], 45)
+        self.assertIn('45 titles and 0 summaries saved in Persian', ' '.join(self.lib.job['log']))
+        self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles())
+        self.assertEqual(len(self.calls), 2)  # everything is there already
+        m = next(x for x in self.lib.movies() if x['k'] == 'tt0000007')
+        self.assertEqual(m['trt'], {'Persian': 'فیلم 7'})
+        self.assertEqual(self.lib.ai_langs(), [{'lang': 'Persian', 'titles': 45, 'plots': 0}])
+
+    def test_summaries_go_in_chunks_of_8_and_keep_the_title(self):
+        self.movies(10, plot=True)
+        self.title(11, 'No Plot', 2001)
+        self.file('No.Plot.2001', 11)
+        self.lib._save_titles('French', {3: 'Film trois'})
+        self.say({'items': [{'id': f'tt{tc:07d}', 'plot': f'Résumé {tc}', 'tagline': ''} for tc in range(1, 9)]})
+        self.say({'items': [{'id': f'tt{tc:07d}', 'plot': f'Résumé {tc}', 'tagline': f'Slogan {tc}'} for tc in range(9, 11)]})
+        self.lib.ai_batch('French', ['plot'], self.lib.ai_batch_titles())
+        self.assertEqual([len(self.sent(i)['items']) for i in range(2)], [8, 2])  # the film with no plot is not sent
+        self.assertEqual(self.sent(0)['items'][0], {'id': 'tt0000001', 'title': 'Film 1', 'plot': 'Plot 1', 'tagline': 'Tag 1'})
+        self.assertEqual(self.lib.ai_texts(3)['French'], {'title': 'Film trois', 'plot': 'Résumé 3', 'tagline': ''})
+
+    def test_a_year_range_or_the_movies_shown_choose_the_titles(self):
+        self.movies(40)
+        self.assertEqual(self.lib.ai_batch_titles('years', 2025, 2025), [25])
+        self.assertEqual(self.lib.ai_batch_titles('keys', keys=['tt0000003', 'tt0000005', 'x']), [3, 5])
+
+    def test_three_failures_in_a_row_end_the_job_and_keep_what_was_done(self):
+        self.movies(200)
+        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'T{tc}'} for tc in range(1, 41)]})
+        self.answers += [{'choices': [{'message': {'content': 'sorry'}}]}] * 3
+        with self.assertRaises(ai.AiError):
+            self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles())
+        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM ai_text').fetchone()[0], 40)
+
+    def test_one_movie_translate_keeps_a_stored_title_and_a_title_is_not_a_cached_plot(self):
+        self.title(2, 'Heat', 1995)
+        self.lib.db.execute("UPDATE titles SET plot='A heist.', tagline='Crime saga' WHERE tconst=2")
+        self.lib.db.commit()
+        self.lib._save_titles('Persian', {2: 'مخمصه'})
+        self.say({'plot': 'سرقت.', 'tagline': 'حماسه'})
+        self.assertEqual(self.lib.ai_translate(2), {'plot': 'سرقت.', 'tagline': 'حماسه'})
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.lib.ai_texts(2)['Persian']['title'], 'مخمصه')
+
+    def test_an_old_ai_text_table_gets_the_title_column(self):
+        self.lib.db.executescript('DROP TABLE ai_text; CREATE TABLE ai_text(tconst INTEGER, lang TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang));'
+                                  "INSERT INTO ai_text VALUES (2, 'Persian', 'p', 't', 'x');")
+        self.lib._ensure_schema()
+        self.assertIn('title', {r[1] for r in self.lib.db.execute('PRAGMA table_info(ai_text)')})
+        self.lib._save_titles('Persian', {2: 'T'})
+        self.assertEqual(tuple(self.lib.db.execute('SELECT title, plot FROM ai_text').fetchone()), ('T', 'p'))
+
+    def test_each_provider_gets_the_picture_in_its_own_shape(self):
+        img = (b'\x89PNG', 'image/png')
+        b64 = 'iVBORw=='
+        cases = [('anthropic', {'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 'OK'}]},
+                  lambda b: b['messages'][0]['content'][0] == {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/png', 'data': b64}}),
+                 ('openai', {'choices': [{'message': {'content': 'OK'}}]},
+                  lambda b: b['messages'][1]['content'][1] == {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + b64}}),
+                 ('google', {'candidates': [{'content': {'parts': [{'text': 'OK'}]}}]},
+                  lambda b: b['contents'][0]['parts'][0] == {'inline_data': {'mime_type': 'image/png', 'data': b64}}),
+                 ('ollama', {'message': {'content': 'OK'}}, lambda b: b['messages'][1]['images'] == [b64])]
+        for prov, answer, check in cases:
+            self.calls.clear()
+            self.answers.append(answer)
+            self.assertEqual(ai.Client(prov, '' if prov == 'ollama' else 'k', 'm-1').ask('s', 'u', image=img), 'OK', prov)
+            self.assertTrue(check(json.loads(self.calls[0].data)), prov)
+        with self.assertRaises(ai.AiError):
+            ai.Client('deepseek', 'k').ask('s', 'u', image=img)
+
+    def test_films_written_in_the_picture_are_found_by_their_titles(self):
+        self.title(2, 'Heat', 1995)
+        self.file('Heat.1995', 2)
+        self.title(3, 'Up', 2009)  # too short to look for
+        self.file('Up.2009', 3)
+        self.title(4, 'Alien', 1979)
+        self.file('Alien.1979', 4)
+        self.lib._save_titles('Persian', {4: 'بیگانه'})
+        self.assertEqual(self.lib._titles_in('My list:\nHEAT (1995)\nبیگانه\nwhat\'s up'), ['tt0000002', 'tt0000004'])
+        self.assertEqual(self.lib._titles_in('Heathrow aliens'), [])  # whole words only
+        orig = ai.ocr
+        ai.ocr = lambda data, suffix='': 'HEAT'
+        try:
+            self.assertEqual(self.lib.ai_image(b'x', 'p.png')['imdb'], ['tt0000002'])
+        finally:
+            ai.ocr = orig
+
+    def test_picture_search_uses_the_ocr_text_when_the_ai_cannot_read_pictures(self):
+        orig = ai.ocr
+        ai.ocr = lambda data, suffix='': 'THE GODFATHER\nA Francis Ford Coppola film'
+        try:
+            r = self.lib.ai_image(b'x', 'poster.jpg')  # DeepSeek cannot read pictures
+            self.assertEqual(r['query'], 'THE GODFATHER Francis Ford Coppola film')
+            self.assertEqual(self.calls, [])
+            self.lib.save_settings({'ai_provider': 'openai', 'ai_model': 'm'})
+            self.say({'query': '', 'imdb': ['tt0068646'], 'note': 'The Godfather'})
+            r = self.lib.ai_image(b'x', 'poster.jpg')
+            self.assertEqual(r['imdb'], ['tt0068646'])
+            body = json.loads(self.calls[0].data)
+            self.assertIn('THE GODFATHER', body['messages'][0]['content'])  # the OCR text helps the model
+            ai.ocr = lambda data, suffix='': ''
+            self.lib.save_settings({'ai_provider': ''})
+            with self.assertRaises(ai.AiError):
+                self.lib.ai_image(b'x', 'poster.jpg')
+            with self.assertRaises(ai.AiError):
+                self.lib.ai_image(b'x', 'notes.txt')
+        finally:
+            ai.ocr = orig
+
+
 if __name__ == '__main__':
     unittest.main()

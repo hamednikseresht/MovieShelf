@@ -45,14 +45,14 @@ CREATE TABLE IF NOT EXISTS persons(nconst INTEGER PRIMARY KEY, tmdb_id INT, data
 CREATE TABLE IF NOT EXISTS unlisted(path TEXT PRIMARY KEY, raw TEXT, size INT, mtime REAL);
 CREATE TABLE IF NOT EXISTS removed(raw TEXT PRIMARY KEY, tconst INT, title TEXT, removed TEXT);
 CREATE TABLE IF NOT EXISTS novideo(path TEXT PRIMARY KEY, raw TEXT, nfiles INT, size INT, names TEXT);
-CREATE TABLE IF NOT EXISTS ai_text(tconst INTEGER, lang TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang));
+CREATE TABLE IF NOT EXISTS ai_text(tconst INTEGER, lang TEXT, title TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang));
 CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL, ok INT, duration INT, width INT, height INT,
     vcodec TEXT, bitrate INT, audio TEXT, subs TEXT, n_audio INT, n_subs INT);
 '''
 # columns added after the first release (old databases get them via ALTER TABLE)
 NEW_COLUMNS = [('titles', 'rt', 'INT'), ('titles', 'mc', 'INT'), ('titles', 'scores_at', 'TEXT'),
                ('titles', 'omdb_done', 'INT DEFAULT 0'), ('user', 'watched_at', 'TEXT'), ('people', 'birth', 'INT'),
-               ('people', 'death', 'INT'), ('people', 'prof', 'TEXT')]
+               ('people', 'death', 'INT'), ('people', 'prof', 'TEXT'), ('ai_text', 'title', 'TEXT')]
 
 PARSER_VERSION = 2  # bump when parse.py changes so stored names are re-read
 FILE_FIELDS = ['title', 'alt_title', 'year', 'resolution', 'source', 'codec', 'bit10', 'hdr', 'audio',
@@ -151,7 +151,8 @@ class Library:
              'probe_media': False, 'ffprobe_path': '', 'people_auto': False, 'people_scope': 'main',
              'rename_pattern': '{title} ({year}) [{res} {src}]',  # = extras.DEFAULT_PATTERN
              # Settings -> AI: provider (anthropic, openai, deepseek, google, ollama or '' for off), its key, model, address, translation language
-             'ai_provider': '', 'ai_key': '', 'ai_model': '', 'ai_url': '', 'ai_lang': 'Persian'}
+             'ai_provider': '', 'ai_key': '', 'ai_model': '', 'ai_url': '', 'ai_lang': 'Persian',
+             'title_lang': ''}  # titles shown in this stored language ('' = the original titles)
         if os.path.exists(self.settings_path):
             with open(self.settings_path, encoding='utf-8-sig') as f:  # a BOM from an editor or the installer is fine
                 s.update(json.load(f))
@@ -1110,7 +1111,8 @@ class Library:
         db = self.reader()
         try:
             if not again:
-                r = db.execute('SELECT plot, tagline FROM ai_text WHERE tconst=? AND lang=?', (tconst, lang)).fetchone()
+                r = db.execute('SELECT plot, tagline FROM ai_text WHERE tconst=? AND lang=? AND (plot IS NOT NULL OR tagline IS NOT NULL)',
+                               (tconst, lang)).fetchone()
                 if r:
                     return {'plot': r['plot'] or '', 'tagline': r['tagline'] or ''}
             t = db.execute('SELECT plot, tagline FROM titles WHERE tconst=?', (tconst,)).fetchone()
@@ -1122,9 +1124,157 @@ class Library:
             raise ai.AiError('This movie has no plot to translate yet (add a TMDB key in Settings → Online data).')
         plot, tag = ai.translate(self._ai(), lang, t['plot'], t['tagline'])
         with self.lock:
-            self.db.execute('INSERT OR REPLACE INTO ai_text(tconst, lang, plot, tagline, made) VALUES (?,?,?,?,?)', (tconst, lang, plot, tag, now()))
-            self.db.commit()
+            self._save_plots(lang, {tconst: (plot, tag)})
         return {'plot': plot, 'tagline': tag}
+
+    # Stored translations: one row per title and language; the title and the plot are written on their own,
+    # so translating one never wipes the other.
+    def _save_titles(self, lang, got):
+        self.db.executemany('INSERT INTO ai_text(tconst, lang, title, made) VALUES (?,?,?,?) '
+                            'ON CONFLICT(tconst, lang) DO UPDATE SET title=excluded.title, made=excluded.made',
+                            [(tc, lang, t, now()) for tc, t in got.items()])
+        self.db.commit()
+
+    def _save_plots(self, lang, got):
+        self.db.executemany('INSERT INTO ai_text(tconst, lang, plot, tagline, made) VALUES (?,?,?,?,?) '
+                            'ON CONFLICT(tconst, lang) DO UPDATE SET plot=excluded.plot, tagline=excluded.tagline, made=excluded.made',
+                            [(tc, lang, p, t, now()) for tc, (p, t) in got.items()])
+        self.db.commit()
+
+    def ai_texts(self, tconst):
+        """{lang: {'title', 'plot', 'tagline'}}: everything stored for one title."""
+        db = self.reader()
+        try:
+            return {r['lang']: {'title': r['title'] or '', 'plot': r['plot'] or '', 'tagline': r['tagline'] or ''}
+                    for r in db.execute('SELECT lang, title, plot, tagline FROM ai_text WHERE tconst=? ORDER BY lang', (tconst,))}
+        finally:
+            db.close()
+
+    def ai_langs(self):
+        """[{'lang', 'titles', 'plots'}]: the languages something is stored in, with how many titles and summaries."""
+        db = self.reader()
+        try:
+            return [dict(r) for r in db.execute(
+                "SELECT lang, sum(coalesce(title, '') != '') AS titles, sum(coalesce(plot, '') != '' OR coalesce(tagline, '') != '') AS plots "
+                'FROM ai_text GROUP BY lang ORDER BY lang')]
+        finally:
+            db.close()
+
+    def ai_batch_titles(self, scope='all', y1=None, y2=None, keys=()):
+        """The tconsts a batch translation is for: every matched movie, a range of years, or the movies the user sees (their keys)."""
+        db = self.reader()
+        try:
+            have = [r[0] for r in db.execute('SELECT DISTINCT f.tconst FROM files f JOIN titles t ON t.tconst = f.tconst '
+                                             'WHERE f.present=1 AND f.tconst IS NOT NULL'
+                                             + (' AND t.year BETWEEN ? AND ?' if scope == 'years' else '') + ' ORDER BY f.tconst',
+                                             (int(y1 or 0), int(y2 or 9999)) if scope == 'years' else ())]
+        finally:
+            db.close()
+        if scope == 'keys':
+            want = {int(k[2:]) for k in keys if isinstance(k, str) and re.fullmatch(r'tt\d+', k)}
+            have = [tc for tc in have if tc in want]
+        return have
+
+    def ai_batch(self, lang, fields, tconsts, again=False):
+        """Settings -> AI -> Translate many movies (a job): titles and/or summaries of the given titles into lang, stored for good.
+        Chunks of films per request, saved after each one, so a stopped run keeps its work and the next run continues."""
+        lang = (lang or '').strip()
+        if not lang:
+            raise ai.AiError('Type the language to translate into.')
+        client = self._ai()
+        stage = f'AI translation into {lang}'
+        db = self.reader()
+        try:
+            rows = {r['tconst']: r for r in db.execute('SELECT tconst, title, en_title, orig, year, plot, tagline FROM titles')}
+            done = {r['tconst']: r for r in db.execute('SELECT tconst, title, plot, tagline FROM ai_text WHERE lang=?', (lang,))}
+        finally:
+            db.close()
+        tid = lambda tc: f'tt{tc:07d}'
+        work = []
+        if 'title' in fields:
+            todo = [tc for tc in tconsts if tc in rows and (again or not (done.get(tc) and done[tc]['title']))]
+            work += [('title', todo[i:i + ai.TITLE_CHUNK]) for i in range(0, len(todo), ai.TITLE_CHUNK)]
+        if 'plot' in fields:
+            todo = [tc for tc in tconsts if tc in rows and ((rows[tc]['plot'] or '').strip() or (rows[tc]['tagline'] or '').strip())
+                    and (again or not (done.get(tc) and (done[tc]['plot'] or done[tc]['tagline'])))]
+            work += [('plot', todo[i:i + ai.PLOT_CHUNK]) for i in range(0, len(todo), ai.PLOT_CHUNK)]
+        total = sum(len(c) for _, c in work)
+        n = {'title': 0, 'plot': 0}
+        fails, count = 0, 0
+        self.log(f'{stage}: {total:,} to do')
+        for kind, chunk in work:
+            self.progress(stage, count, total)
+            try:
+                if kind == 'title':
+                    got = ai.translate_titles(client, lang, [{'id': tid(tc), 'title': rows[tc]['en_title'] or rows[tc]['title'] or '',
+                                                              'orig': rows[tc]['orig'] or '', 'year': rows[tc]['year']} for tc in chunk])
+                    save = {int(i[2:]): v for i, v in got.items()}
+                    with self.lock:
+                        self._save_titles(lang, save)
+                else:
+                    got = ai.translate_plots(client, lang, [{'id': tid(tc), 'title': rows[tc]['en_title'] or rows[tc]['title'] or '',
+                                                             'plot': rows[tc]['plot'] or '', 'tagline': rows[tc]['tagline'] or ''} for tc in chunk])
+                    save = {int(i[2:]): v for i, v in got.items()}
+                    with self.lock:
+                        self._save_plots(lang, save)
+                n[kind] += len(save)
+                fails = 0
+                self.version += 1
+            except ai.AiError as e:
+                fails += 1
+                self.log(f'{stage}: {len(chunk)} skipped ({e})')
+                if fails >= 3:
+                    raise ai.AiError(f'The AI failed three times in a row: {e}')
+            count += len(chunk)
+        self.progress(stage, total, total)
+        self.log(f'AI translation: {n["title"]:,} titles and {n["plot"]:,} summaries saved in {lang}')
+
+    def ai_image(self, data, name):
+        """AI search by picture: Windows OCR reads its text; an AI model that reads pictures names the film(s).
+        {'query', 'imdb', 'note', 'ocr'} like ai_search."""
+        mt = ai.image_type(name)
+        if not mt:
+            raise ai.AiError('Choose a picture: JPG, PNG, WebP, GIF or BMP.')
+        if not data:
+            raise ai.AiError('The picture is empty or could not be read.')
+        if len(data) > ai.MAX_IMAGE:
+            raise ai.AiError('The picture is too large (8 MB at most).')
+        text = ai.ocr(data, os.path.splitext(name)[1].lower())
+        s = self.settings()
+        if self.ai_ready() and s.get('ai_provider') in ai.VISION:
+            db = self.reader()
+            try:
+                genres = sorted({g for (gs,) in db.execute("SELECT genres FROM titles WHERE genres IS NOT NULL AND genres != ''") for g in gs.split(',')})
+            finally:
+                db.close()
+            return {**ai.search(self._ai(), '', genres, image=(data, mt), ocr=text), 'ocr': text}
+        named = self._titles_in(text)
+        if named:  # films of the library whose title is written in the picture (a poster, a cover, a photo of a list)
+            return {'query': '', 'imdb': named, 'note': f'Films named in the picture: {len(named)}', 'ocr': text}
+        words = ai.ocr_words(text)
+        if not words:
+            raise ai.AiError('No text was found in the picture. Set up an AI model in Settings → AI to recognise posters and scenes.')
+        return {'query': words, 'imdb': [], 'note': f'Text read from the picture: {words}', 'ocr': text}
+
+    def _titles_in(self, text):
+        """tt ids of the library's movies whose title (any of its names, 4 letters or more) appears as whole words in the text."""
+        norm = lambda x: ' '.join(re.findall(r'\w+', (x or '').lower()))
+        hay = f' {norm(text)} '
+        if len(hay) < 6:
+            return []
+        db = self.reader()
+        try:
+            names = db.execute('SELECT DISTINCT t.tconst, t.title, t.en_title, t.orig, t.fa_title FROM titles t '
+                               'JOIN files f ON f.tconst = t.tconst WHERE f.present=1 ORDER BY t.tconst').fetchall()
+            extra = db.execute("SELECT tconst, title FROM ai_text WHERE coalesce(title, '') != ''").fetchall()
+        finally:
+            db.close()
+        own = {r[0] for r in names}
+        found = []
+        for tc, *ns in [tuple(r) for r in names] + [(r[0], r[1]) for r in extra if r[0] in own]:
+            if tc not in found and any(len(n) >= 4 and f' {n} ' in hay for n in map(norm, ns)):
+                found.append(tc)
+        return [f'tt{tc:07d}' for tc in found[:40]]
 
     @staticmethod
     def parse_imdb_id(text):
@@ -1536,6 +1686,9 @@ class Library:
                 order.append(mk)
             groups[mk].append(f)
         fa = {r['tconst']: r['title'] for r in db.execute('SELECT tconst, title FROM fa_titles')}  # reviewed and edited Persian titles win
+        trt = {}
+        for r in db.execute("SELECT tconst, lang, title FROM ai_text WHERE coalesce(title, '') != ''"):
+            trt.setdefault(r['tconst'], {})[r['lang']] = r['title']
         info = {}
         for r in db.execute('SELECT raw, path, size FROM fileinfo ORDER BY path'):
             info.setdefault(r['raw'], []).append((r['path'], r['size']))
@@ -1571,6 +1724,8 @@ class Library:
                     'backdrop': t['backdrop_url'], 'tcast': j(t['tmdb_cast']), 'coll': t['collection'],
                     'rt': t['rt'], 'mc': t['mc'],
                 })
+                if t['tconst'] in trt:
+                    m['trt'] = trt[t['tconst']]
             else:
                 m.update({'title': f0['title'] or f0['raw'], 'year': f0['year'], 'genres': []})
             u = users.get(mk)

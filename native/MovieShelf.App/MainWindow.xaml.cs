@@ -313,7 +313,8 @@ public sealed partial class MainWindow : Window
             {
                 reloadAgain = false;
                 int version = lib.Version;
-                var list = await Task.Run(lib.LoadMovies);
+                var (list, titleLang) = await Task.Run(() => (lib.LoadMovies(), lib.LoadSettings().TitleLang));
+                MovieItem.TitleLang = titleLang;
                 all = list;
                 loadedVersion = version;
                 itemOf.Clear();

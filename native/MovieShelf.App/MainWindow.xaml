@@ -453,6 +453,9 @@
                                         </HyperlinkButton>
                                         <TextBlock x:Name="TranslateMsg" FontSize="12" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     </StackPanel>
+                                    <local:WrapPanel x:Name="SavedTrRow" HorizontalSpacing="8" VerticalSpacing="4" Visibility="Collapsed">
+                                        <TextBlock Text="Saved translations" FontSize="12" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    </local:WrapPanel>
                                     <TextBlock x:Name="TranslatedText" TextWrapping="Wrap" IsTextSelectionEnabled="True" TextAlignment="DetectFromContent" Visibility="Collapsed" />
                                     <TextBlock x:Name="DirLabel" Text="Director" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                     <TextBlock x:Name="DirText" TextWrapping="Wrap" IsTextSelectionEnabled="False" FlowDirection="LeftToRight" />

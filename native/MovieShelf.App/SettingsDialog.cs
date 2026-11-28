@@ -586,8 +586,84 @@ internal sealed class SettingsWindow : UserControl
             prov, key, Line(model, list), url,
             Note(Loc.T("Ollama runs models on this PC and needs no key; its address is usually http://localhost:11434. The other providers need an account and an API key from their website, and charge for use.")),
             lang, Row(test), msg,
-            Note(Loc.T("Privacy: what you type into AI search, and the plot of a movie you translate, are sent to the provider you choose. Your library list, files and notes are not sent.")));
+            Note(Loc.T("Privacy: what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you choose. Your library list, files and notes are not sent.")));
+        Translations(p);
         return p;
+    }
+
+    /// <summary>Settings → AI: which stored titles the library shows, and translating many movies at once (a job).</summary>
+    void Translations(StackPanel p)
+    {
+        // Show titles in: Original + every language with stored titles; read again when opened, as a batch may have added one
+        var show = new ComboBox { Header = Loc.T("Show titles in"), MinWidth = 260 };
+        bool fillingShow = false;
+        async Task FillShow()
+        {
+            List<AiLangCount> langs;
+            try { langs = await Task.Run(lib.AiLangs); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { langs = new(); }
+            var names = langs.Where(l => l.Titles > 0).Select(l => l.Lang).ToList();
+            if (s!.TitleLang.Length > 0 && !names.Contains(s.TitleLang)) names.Add(s.TitleLang);
+            fillingShow = true;
+            show.Items.Clear();
+            show.Items.Add(new ComboBoxItem { Content = Loc.T("Original"), Tag = "" });
+            foreach (var n in names) show.Items.Add(new ComboBoxItem { Content = Loc.T(n), Tag = n });
+            show.SelectedIndex = Math.Max(0, names.IndexOf(s.TitleLang) + 1);
+            fillingShow = false;
+        }
+        _ = FillShow();
+        show.DropDownOpened += async (_, _) => { if (!fillingShow) await FillShow(); };
+        show.SelectionChanged += async (_, _) =>
+        {
+            if (fillingShow || show.SelectedItem is not ComboBoxItem { Tag: string v } || v == s!.TitleLang) return;
+            await Change(x => x.TitleLang = v);
+            await main.LoadAsync();
+        };
+
+        var lang = new TextBox { Header = Loc.T("Language"), Text = s!.AiLang, PlaceholderText = "Persian", MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
+        var titles = new CheckBox { Content = Loc.T("Titles"), IsChecked = true };
+        var plots = new CheckBox { Content = Loc.T("Summaries (plot and tagline)") };
+        var all = new RadioButton { GroupName = "aiscope", Content = Loc.T("All movies in the library"), IsChecked = true };
+        var years = new RadioButton { GroupName = "aiscope", Content = Loc.T("Years") };
+        var shown = new RadioButton { GroupName = "aiscope", Content = Loc.T("The movies shown now") };
+        var y1 = new TextBox { PlaceholderText = "1990", Width = 90, FlowDirection = FlowDirection.LeftToRight };
+        var y2 = new TextBox { PlaceholderText = "1999", Width = 90, FlowDirection = FlowDirection.LeftToRight };
+        var again = new CheckBox { Content = Loc.T("Translate again what is already stored") };
+        var go = Btn("Translate", async (sender, _) =>
+        {
+            string lg = lang.Text.Trim();
+            var fields = new List<string>();
+            if (titles.IsChecked == true) fields.Add("title");
+            if (plots.IsChecked == true) fields.Add("plot");
+            if (!lib.AiReady()) { Say(Loc.T("Connect an AI model first: choose a provider above and press Test & save."), InfoBarSeverity.Warning); return; }
+            if (lg.Length == 0) { Say(Loc.T("Type the language to translate into."), InfoBarSeverity.Warning); return; }
+            if (fields.Count == 0) { Say(Loc.T("Choose titles, summaries or both."), InfoBarSeverity.Warning); return; }
+            int? a = null, b = null;
+            if (years.IsChecked == true)
+            {
+                bool ok1 = int.TryParse(y1.Text.Trim(), out int v1), ok2 = int.TryParse(y2.Text.Trim(), out int v2);
+                if (!ok1 && !ok2) { Say(Loc.T("Type the years, for example 1990 and 1999."), InfoBarSeverity.Warning); return; }
+                a = ok1 ? v1 : null;
+                b = ok2 ? v2 : null;
+                if (a > b) (a, b) = (b, a);
+            }
+            bool redo = again.IsChecked == true;
+            List<int> ids;
+            if (shown.IsChecked == true) ids = main.ShownTconsts();
+            else
+            {
+                try { ids = await Task.Run(() => lib.AiBatchTitles(a, b)); }
+                catch (Microsoft.Data.Sqlite.SqliteException e) { Say(e.Message, InfoBarSeverity.Error); return; }
+            }
+            if (ids.Count == 0) { Say(Loc.T("No movies to translate."), InfoBarSeverity.Warning); return; }
+            Act("AI translation", () => lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo), key: ("ai translation", lg, string.Join(",", fields))));
+        }, accent: true);
+        Add(p, Heading("Translations"),
+            Note(Loc.T("Titles and summaries translated by the AI are kept in the library. A movie's page shows them under Saved translations, and the search finds a movie by its translated title.")),
+            show,
+            Heading("Translate many movies"),
+            Note(Loc.T("Translates the titles and summaries of many movies at once, 40 titles or 8 summaries per request, and keeps them. Movies already translated are skipped, so a stopped run continues where it ended. They are sent to your AI provider, which may charge for use.")),
+            lang, Row(titles, plots), all, Row(years, y1, new TextBlock { Text = "–", VerticalAlignment = VerticalAlignment.Center }, y2), shown, again, Row(go));
     }
 
     // ---------- maintenance ----------

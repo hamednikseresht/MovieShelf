@@ -198,10 +198,15 @@ When your movie folders are set, a title whose own folder is empty, or holds onl
 
 ## AI features (optional)
 
-Connect an AI model in **Settings → AI** to get two extra features:
+Connect an AI model in **Settings → AI** to get these extra features:
 
 - 🤖 **AI search** (the **AI** button next to the search box): describe what you want in your own words, for example *“funny 90s films with Jim Carrey”*, *“unwatched sci-fi in 4K”* or *“films like Inception”*. The answer becomes a normal search you can read and change. For a theme or “films like …”, the AI names well-known films and you see the ones you own (`id:tt…,tt…`).
 - 🌍 **Translate** (under a movie's plot): translates the plot and tagline into the language you set (Persian by default). A translation is kept, so it opens instantly the next time.
+- 📚 **Translate many movies** (Settings → AI): the titles and/or summaries of all your movies, of a range of years (say, every 2025 film) or of the movies shown now (after a search or filters), into any language. It runs in the background like an update, can be stopped, and continues where it stopped the next time. Everything translated is kept in your library:
+  - each movie lists its **Saved translations**; press a language to read the title, tagline and plot in it;
+  - search finds a movie by its translated title, so you can type in your own language;
+  - **Show titles in** puts the translated titles on the posters, in the list and in the movie's details (a movie without one keeps its usual title).
+- 🖼️ **Search by picture** (in the AI search box): pick a poster, a scene, a DVD cover or a photo of a list of films. Windows reads the text in it (Windows' own OCR, offline, no AI needed) and finds the films of your library whose titles are written there. If your AI model understands pictures (Claude, OpenAI, Gemini, or a vision model in Ollama such as `llava`), it also recognises the film from the picture itself. DeepSeek cannot read pictures; with it, only the text is used. On macOS and Linux the Python app has no OCR, so picture search needs an AI model that understands pictures.
 
 | Provider | What you need |
 |---|---|
@@ -213,7 +218,7 @@ Connect an AI model in **Settings → AI** to get two extra features:
 
 Choose the provider, paste the key, pick a model and press **Test & save**: it sends one tiny question and saves only when the answer comes back. The paid providers charge for what you use.
 
-🔒 **Privacy:** only what you type into AI search, and the plot of a movie you translate, are sent to the provider you chose. Your library list, files and notes are never sent. Keys are kept in your own `settings.json`.
+🔒 **Privacy:** only what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you chose. Your library list, files and notes are never sent. Keys are kept in your own `settings.json`.
 
 ## Posters by hand
 

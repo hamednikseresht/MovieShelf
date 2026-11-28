@@ -22,6 +22,9 @@ public sealed class MovieItem : INotifyPropertyChanged
     /// <summary>Movies whose poster file changed while the app runs. The image cache knows files by name, so these skip it.</summary>
     public static readonly HashSet<string> NewPosters = new();
 
+    /// <summary>Settings → AI → Show titles in: the language of the stored AI titles cards and rows show ("" = the original titles). Read with the library.</summary>
+    public static string TitleLang = "";
+
     public MovieItem(Movie m) => M = m;
 
     /// <summary>Tells the card and the row that the marks they show changed.</summary>
@@ -36,8 +39,9 @@ public sealed class MovieItem : INotifyPropertyChanged
 
     public double CardW => CardWidth;
     public double CardH => CardWidth * 1.5;
-    public string Title => M.Display;
-    public string Sub => M.Orig != null && Movie.Fold(M.Orig) != Movie.Fold(M.Display) ? M.Orig : M.FaTitle ?? "";
+    public string Title => M.TitleIn(TitleLang);
+    // under a translated title, the title it replaces
+    public string Sub => Title != M.Display ? M.Display : M.Orig != null && Movie.Fold(M.Orig) != Movie.Fold(M.Display) ? M.Orig : M.FaTitle ?? "";
     public string? SubTip => Sub.Length > 0 ? Sub : null;
     public string Meta => string.Join(" · ", new[]
     {
@@ -56,7 +60,7 @@ public sealed class MovieItem : INotifyPropertyChanged
     public Visibility FilesVis => Vis(M.Files.Count > 1);
     public string FilesText => $"{M.Files.Count} {Loc.T("files")}";
     public Visibility NoPosterVis => Vis(!M.HasPoster);
-    public string Placeholder => M.Year != null ? $"{M.Display}\n{M.Year}" : M.Display;
+    public string Placeholder => M.Year != null ? $"{Title}\n{M.Year}" : Title;
     public string Year => M.YearSpan;
     public string Votes => M.Votes == 0 ? "" : M.Votes >= 1_000_000 ? $"{M.Votes / 1e6:0.0}M" : M.Votes >= 1000 ? $"{M.Votes / 1000}k" : M.Votes.ToString();
     public string RtText => M.Rt == null ? "" : M.Rt + "%";

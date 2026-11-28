@@ -267,6 +267,35 @@ public sealed partial class MainWindow
                 bool esc = EscapeChain();
                 await Task.Delay(500);
                 File.AppendAllText(log, $"esc closed it: {esc && !SettingsWindow.IsOpen}, panels left {Tree(Root).OfType<SettingsWindow>().Count()}\n");
+                // Settings → AI with the translations part, and a movie pane with saved translations (written into this throw-away library)
+                var tr = all.First(m => m.Tconst != null);
+                using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={lib.DbPath};Pooling=False"))
+                {
+                    c.Open();
+                    using var cmd = c.CreateCommand();
+                    cmd.CommandText = $"INSERT INTO ai_text(tconst, lang, title, plot, tagline, made) VALUES ({tr.Tconst}, 'Persian', 'عنوان ترجمه‌شده', 'خلاصه داستان ترجمه‌شده.', 'شعار', 'x') " +
+                                      "ON CONFLICT(tconst, lang) DO UPDATE SET title=excluded.title";
+                    cmd.ExecuteNonQuery();
+                }
+                await Dialogs.Settings(this, "ai");
+                await Task.Delay(2000);
+                await Shot(dir, "p2a-settings-ai", Root);
+                var sv = Tree(Root).OfType<ScrollViewer>().Where(v => v.ScrollableHeight > 0 && Tree(v).OfType<TextBlock>().Any(t => t.Text == Loc.T("Translate many movies"))).OrderBy(v => v.ScrollableHeight).FirstOrDefault();
+                sv?.ChangeView(null, sv.ScrollableHeight, null, true);
+                await Task.Delay(800);
+                await Shot(dir, "p2b-settings-ai-end", Root);
+                EscapeChain();
+                await LoadAsync();
+                MovieItem.TitleLang = "Persian";
+                tr = all.First(m => m.K == tr.K);
+                ShowDetail(tr);
+                DetailSplit.IsPaneOpen = true;
+                await Task.Delay(1500);
+                if (SavedTrRow.Children.OfType<HyperlinkButton>().FirstOrDefault() is { } saved)
+                    new Microsoft.UI.Xaml.Automation.Peers.HyperlinkButtonAutomationPeer(saved).Invoke();
+                await Task.Delay(800);
+                await Shot(dir, "p2c-detail-saved", Root);
+                File.AppendAllText(log, $"saved translations: {SavedTrRow.Children.Count - 1}, title {DetailTitle.Text}, trt {string.Join(",", tr.TrTitles.Keys)}\n");
                 var pp = new ProblemsWindow(_ => { });
                 pp.Activate();
                 var ppw = Stopwatch.StartNew();

@@ -2,8 +2,13 @@
 Anthropic (Messages API), OpenAI and DeepSeek (chat completions), Google (Gemini generateContent) and Ollama on this PC
 (/api/chat), all over plain HTTPS with the standard library: one small request per feature, no extra package.
 The same keys, request shapes and prompts as the Windows app (MovieShelf.Core/Ai.cs)."""
+import base64
 import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,6 +41,28 @@ Rules:
 - "imdb": when the request names films, or asks for a theme, plot, mood or "films like X" that the fields cannot express, list up to 40 IMDb ids
   (tt numbers) of well-known films that fit, only ids you are sure of. Otherwise an empty list.
 - "note": one short sentence, in the language of the request, saying what you searched for.'''
+
+
+IMAGE_NOTE = ('\nThe request is a picture (a poster, a scene, a cover or a photo of a list). Name the film or films it shows. '
+              'Text read from the picture by OCR (may be wrong or empty): {ocr}')
+IMAGE_ASK = 'Which film or films does this picture show?'
+VISION = {'anthropic', 'openai', 'google', 'ollama'}  # providers whose models can read a picture (DeepSeek's chat model cannot)
+IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp'}
+MAX_IMAGE = 8 * 1024 * 1024
+
+TITLE_CHUNK, PLOT_CHUNK = 40, 8  # films per request in a batch translation
+
+
+def title_prompt(lang):
+    return (f'You translate movie titles into {lang}. For each film give the title it is known by in {lang} (its official release title there, '
+            'if it has one), otherwise a faithful translation. Keep the year out of the title. Reply with one JSON object only: '
+            '{"items": [{"id": "...", "title": "..."}, ...]} with the same ids.')
+
+
+def plot_prompt(lang):
+    return (f'You translate movie descriptions into {lang}. Keep names of people and films as they are usually written in {lang}. '
+            'Reply with one JSON object only: {"items": [{"id": "...", "plot": "...", "tagline": "..."}, ...]} with the same ids '
+            '(an empty string for a part that was empty).')
 
 
 class AiError(ValueError):
@@ -100,14 +127,18 @@ class Client:
         except (urllib.error.URLError, OSError) as e:
             raise AiError(f'{self.p[1]} could not be reached: {getattr(e, "reason", e)}')
 
-    def ask(self, system, user, max_tokens=4000):
-        """One question, one answer (text)."""
+    def ask(self, system, user, max_tokens=4000, image=None):
+        """One question, one answer (text). image: (bytes, media type) sent with the question, for providers in VISION."""
         if not self.model:
             raise AiError(f'Choose a model for {self.p[1]} in Settings → AI (press “List models”).')
         k = self.p[0]
+        if image and k not in VISION:
+            raise AiError(f'{self.p[1]} cannot read pictures.')
+        b64, mt = (base64.b64encode(image[0]).decode('ascii'), image[1]) if image else (None, None)
         if k == 'anthropic':
             h = {'x-api-key': self.key, 'anthropic-version': '2026-10-21'}
-            body = {'model': self.model, 'max_tokens': max_tokens, 'system': system, 'messages': [{'role': 'user', 'content': user}]}
+            content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': mt, 'data': b64}}, {'type': 'text', 'text': user}] if image else user
+            body = {'model': self.model, 'max_tokens': max_tokens, 'system': system, 'messages': [{'role': 'user', 'content': content}]}
             if _current_claude(self.model):
                 body['output_config'] = {'effort': 'low'}  # short, simple tasks: quick answers
             if _fallback_claude(self.model):
@@ -118,16 +149,19 @@ class Client:
                 raise AiError('Claude declined this request.')
             return ''.join(b.get('text') or '' for b in r.get('content') or [] if b.get('type') == 'text')
         if k in ('openai', 'deepseek'):
-            body = {'model': self.model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
+            content = [{'type': 'text', 'text': user}, {'type': 'image_url', 'image_url': {'url': f'data:{mt};base64,{b64}'}}] if image else user
+            body = {'model': self.model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': content}]}
             r = self._call(self.url + '/chat/completions', body, {'Authorization': 'Bearer ' + self.key})
             return ((r.get('choices') or [{}])[0].get('message') or {}).get('content') or ''
         if k == 'google':
             m = self.model[7:] if self.model.startswith('models/') else self.model
-            body = {'systemInstruction': {'parts': [{'text': system}]}, 'contents': [{'role': 'user', 'parts': [{'text': user}]}]}
+            parts = ([{'inline_data': {'mime_type': mt, 'data': b64}}] if image else []) + [{'text': user}]
+            body = {'systemInstruction': {'parts': [{'text': system}]}, 'contents': [{'role': 'user', 'parts': parts}]}
             r = self._call(f'{self.url}/models/{urllib.parse.quote(m)}:generateContent', body, {'x-goog-api-key': self.key})
             parts = (((r.get('candidates') or [{}])[0].get('content') or {}).get('parts')) or []
             return ''.join(p.get('text') or '' for p in parts)
-        body = {'model': self.model, 'stream': False, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
+        msg = {'role': 'user', 'content': user, **({'images': [b64]} if image else {})}
+        body = {'model': self.model, 'stream': False, 'messages': [{'role': 'system', 'content': system}, msg]}
         r = self._call(self.url + '/api/chat', body, timeout=300)
         return (r.get('message') or {}).get('content') or ''
 
@@ -150,12 +184,14 @@ class Client:
         return list(dict.fromkeys(n for n in names if n))
 
 
-def search(client, request, genres=()):
-    """AI search: {'query', 'imdb': [tt...], 'note'}."""
-    if not (request or '').strip():
+def search(client, request, genres=(), image=None, ocr=''):
+    """AI search: {'query', 'imdb': [tt...], 'note'}. With image (bytes, media type) the request is the picture."""
+    if not image and not (request or '').strip():
         raise AiError('Type what you are looking for.')
     extra = ('\nGenres in this library: ' + ', '.join(list(genres)[:60])) if genres else ''
-    o = json_in(client.ask(SEARCH_PROMPT + extra, request.strip(), 4000))
+    if image:
+        extra += IMAGE_NOTE.format(ocr=ocr or '(none)')
+    o = json_in(client.ask(SEARCH_PROMPT + extra, IMAGE_ASK if image else request.strip(), 4000, image=image))
     if o is None:
         raise AiError('The AI did not answer in the expected form. Try again or rephrase.')
     ids = []
@@ -176,3 +212,87 @@ def translate(client, lang, plot, tagline):
     if o is None:
         raise AiError('The AI did not answer in the expected form. Try again.')
     return str(o.get('plot') or '').strip(), str(o.get('tagline') or '').strip()
+
+
+def _items(answer):
+    o = json_in(answer)
+    items = o.get('items') if o else None
+    if not isinstance(items, list):
+        raise AiError('The AI did not answer in the expected form.')
+    return {str(x.get('id')): x for x in items if isinstance(x, dict) and x.get('id')}
+
+
+def translate_titles(client, lang, items):
+    """items: [{'id', 'title', 'orig', 'year'}] -> {id: title in lang} (only non-empty answers for the ids asked)."""
+    got = _items(client.ask(title_prompt(lang), json.dumps({'items': items}, ensure_ascii=False), 4000))
+    ids = {x['id'] for x in items}
+    return {i: str(x.get('title') or '').strip() for i, x in got.items() if i in ids and str(x.get('title') or '').strip()}
+
+
+def translate_plots(client, lang, items):
+    """items: [{'id', 'title', 'plot', 'tagline'}] -> {id: (plot, tagline)} in lang."""
+    got = _items(client.ask(plot_prompt(lang), json.dumps({'items': items}, ensure_ascii=False), 12000))
+    ids = {x['id'] for x in items}
+    out = {}
+    for i, x in got.items():
+        p, t = str(x.get('plot') or '').strip(), str(x.get('tagline') or '').strip()
+        if i in ids and (p or t):
+            out[i] = (p, t)
+    return out
+
+
+def image_type(name):
+    return IMAGE_TYPES.get(os.path.splitext(name or '')[1].lower())
+
+
+def ocr_words(text):
+    """The text OCR found as a plain search: words of 2+ letters or digits, at most 8."""
+    return ' '.join(re.findall(r'[^\W_]{2,}', text or '')[:8])
+
+
+# Windows OCR (Windows.Media.Ocr) through Windows PowerShell 5.1, which can call WinRT; no Python package needed.
+# The picture's path comes in an environment variable, so nothing from outside is pasted into the script.
+_OCR_PS = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Wait-Op($op, $type) { $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(-1) | Out-Null; $t.Result }
+[void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+[void][Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+[void][Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
+$file = Wait-Op ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:MOVIESHELF_OCR_FILE)) ([Windows.Storage.StorageFile])
+$stream = Wait-Op ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$dec = Wait-Op ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$max = [Windows.Media.Ocr.OcrEngine]::MaxImageDimension
+$scale = [Math]::Min([Math]::Max(1.0, 1600.0 / [Math]::Max($dec.PixelWidth, $dec.PixelHeight)), $max / [Math]::Max($dec.PixelWidth, $dec.PixelHeight))
+$tr = New-Object Windows.Graphics.Imaging.BitmapTransform
+$tr.ScaledWidth = [uint32][Math]::Floor($dec.PixelWidth * $scale); $tr.ScaledHeight = [uint32][Math]::Floor($dec.PixelHeight * $scale)
+$bmp = Wait-Op ($dec.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied, $tr, [Windows.Graphics.Imaging.ExifOrientationMode]::RespectExifOrientation, [Windows.Graphics.Imaging.ColorManagementMode]::DoNotColorManage)) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if ($null -eq $eng) { $eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language 'en-US')) }
+$res = Wait-Op ($eng.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$res.Lines | ForEach-Object { $_.Text }
+"""
+
+
+def ocr(data, suffix='.png'):
+    """The text Windows OCR reads in a picture ('' elsewhere, or when it cannot read it)."""
+    if sys.platform != 'win32':
+        return ''
+    fd, path = tempfile.mkstemp(suffix=suffix)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+        r = subprocess.run([ps, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', _OCR_PS],
+                           capture_output=True, timeout=60, env={**os.environ, 'MOVIESHELF_OCR_FILE': path},
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        return r.stdout.decode('utf-8', 'replace').strip() if r.returncode == 0 else ''
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass

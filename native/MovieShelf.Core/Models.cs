@@ -46,6 +46,7 @@ public sealed class Movie
     public string? Res;                  // best resolution
     public string Conf = "none";
     public bool HasPoster, Fav, Watched;
+    public Dictionary<string, string> TrTitles = new();   // AI titles stored per language (ai_text), shown with Settings → AI → Show titles in
 
     // search helpers, filled by Prepare()
     public string Hay = "", TKey = "", FDir = "", FWri = "", FCast = "", FTitle = "", FFile = "";
@@ -53,6 +54,9 @@ public sealed class Movie
 
     public bool IsSeries => Type is "tvSeries" or "tvMiniSeries";
     public string Display => En ?? Title;
+
+    /// <summary>The title to show: the stored title in <paramref name="lang"/> when there is one, else <see cref="Display"/>.</summary>
+    public string TitleIn(string? lang) => !string.IsNullOrEmpty(lang) && TrTitles.TryGetValue(lang, out var t) ? t : Display;
     public string PosterKey => K;
     public string YearSpan => Year == null ? "" : IsSeries && EndYear != null && EndYear != Year ? $"{Year}–{EndYear}" : Year.ToString()!;
     public bool NeedsReview => Matcher.Unsure.Contains(Conf);
@@ -113,7 +117,7 @@ public sealed class Movie
         {
             Title, En, Orig, FaTitle, string.Join(' ', Akas), PTitle, PAlt, Year?.ToString(), Tconst == null ? null : K,
             people, chars, string.Join(' ', TmdbCast), string.Join(' ', Files.Select(f => f.Raw)),
-            string.Join(' ', Genres), string.Join(' ', Countries), Collection,
+            string.Join(' ', Genres), string.Join(' ', Countries), Collection, string.Join(' ', TrTitles.Values),
         }.Select(x => x ?? "")));
         TKey = Fold(En ?? Title);
         FDir = Names(Dir);

@@ -14,6 +14,8 @@ public sealed class Settings
     public string RenamePattern = RenamePlanner.DefaultPattern;
     // Settings → AI: provider key (anthropic, openai, deepseek, google, ollama or "" for off), its API key, model, server address, translation language
     public string AiProvider = "", AiKey = "", AiModel = "", AiUrl = "", AiLang = "Persian";
+    // the language whose stored AI titles the grid, list and movie pane show ("" = the original titles)
+    public string TitleLang = "";
 
     public static string DefaultListDir() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "MovieShelf", "lists");
@@ -72,6 +74,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
     {
         ("titles", "rt", "INT"), ("titles", "mc", "INT"), ("titles", "scores_at", "TEXT"), ("titles", "omdb_done", "INT DEFAULT 0"),
         ("user", "watched_at", "TEXT"), ("people", "birth", "INT"), ("people", "death", "INT"), ("people", "prof", "TEXT"),
+        ("ai_text", "title", "TEXT"),   // 1.0.6: AI title translations; runs after AiSchema, so old ai_text tables get the column
     };
 
     /// <summary>The folder for the database, posters, IMDb data and settings (<paramref name="appDir"/> null: the folder of the running program).</summary>
@@ -194,6 +197,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         s.AiModel = (string?)o["ai_model"] ?? "";
         s.AiUrl = (string?)o["ai_url"] ?? "";
         s.AiLang = (string?)o["ai_lang"] ?? "Persian";
+        s.TitleLang = (string?)o["title_lang"] ?? "";
         if (o["media_dirs"] is JsonArray md) s.MediaDirs = md.Select(x => (string?)x ?? "").Where(x => x.Length > 0).ToList();
         return s;
     }
@@ -219,6 +223,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         o["ai_model"] = s.AiModel;
         o["ai_url"] = s.AiUrl;
         o["ai_lang"] = s.AiLang;
+        o["title_lang"] = s.TitleLang;
         o["media_dirs"] = new JsonArray(s.MediaDirs.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
         WriteSettingsJson(o);
     }
@@ -685,6 +690,15 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         using (var c = Cmd(rd, "SELECT tconst, title FROM fa_titles", Array.Empty<object?>()))
         using (var r = c.ExecuteReader())
             while (r.Read()) if (!r.IsDBNull(1)) fa[r.GetInt32(0)] = r.GetString(1);
+        var trt = new Dictionary<int, Dictionary<string, string>>();
+        using (var c = Cmd(rd, "SELECT tconst, lang, title FROM ai_text WHERE coalesce(title, '') != '' AND lang IS NOT NULL", Array.Empty<object?>()))
+        using (var r = c.ExecuteReader())
+            while (r.Read())
+            {
+                int tc = r.GetInt32(0);
+                if (!trt.TryGetValue(tc, out var d)) trt[tc] = d = new();
+                d[r.GetString(1)] = r.GetString(2);
+            }
         var info = new Dictionary<string, List<(string Path, long Size)>>();
         using (var c = Cmd(rd, "SELECT raw, path, size FROM fileinfo ORDER BY path", Array.Empty<object?>()))
         using (var r = c.ExecuteReader())
@@ -774,6 +788,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
                 m.Rt = t.Int("rt");
                 m.Mc = t.Int("mc");
                 m.HasPoster = !string.IsNullOrEmpty(t.Str("poster"));
+                if (trt.TryGetValue(tc0.Value, out var tr)) m.TrTitles = tr;
             }
             else
             {

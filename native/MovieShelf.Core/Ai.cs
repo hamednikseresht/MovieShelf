@@ -9,8 +9,9 @@ namespace MovieShelf.Core;
 /// <summary>One AI provider the user can choose in Settings → AI. The same keys and request shapes as the Python app (movieshelf/ai.py).</summary>
 public sealed record AiProvider(string Key, string Label, string DefaultModel, bool NeedsKey, string DefaultUrl);
 
-/// <summary>What AI search made of a request: a query in the search language, IMDb ids of films it named (only the ones in the library show), a short note.</summary>
-public sealed record AiSearchResult(string Query, List<string> Imdb, string Note);
+/// <summary>What AI search made of a request: a query in the search language, IMDb ids of films it named (only the ones in the library show), a short note.
+/// <see cref="Ocr"/>: for a search by picture, the text Windows OCR read in it (null for a typed request).</summary>
+public sealed record AiSearchResult(string Query, List<string> Imdb, string Note, string? Ocr = null);
 
 /// <summary>Talks to the chosen AI provider over plain HTTPS: Anthropic (Messages API), OpenAI and DeepSeek (chat completions), Google (Gemini generateContent)
 /// and Ollama on this PC (/api/chat). No SDK: one small request per feature, and the app has no extra dependency.</summary>
@@ -26,6 +27,9 @@ public sealed class AiClient
     };
 
     public static AiProvider? Find(string? key) => Providers.FirstOrDefault(p => p.Key == key);
+
+    /// <summary>True for providers whose models can read a picture (DeepSeek's chat model cannot).</summary>
+    public static bool ReadsImages(string? key) => key is "anthropic" or "openai" or "google" or "ollama";
 
     readonly OnlineClient net;
     readonly AiProvider provider;
@@ -70,9 +74,15 @@ public sealed class AiClient
     }
 
     /// <summary>One question, one answer (text). Blocking for the network: call it off the UI thread.</summary>
-    public async Task<string> AskAsync(string system, string user, int maxTokens = 4000, CancellationToken ct = default)
+    public Task<string> AskAsync(string system, string user, int maxTokens = 4000, CancellationToken ct = default) =>
+        AskAsync(system, user, null, "", maxTokens, ct);
+
+    /// <summary>One question with a picture (<paramref name="mediaType"/> like image/jpeg), one answer (text). Only for providers that <see cref="ReadsImages"/>.</summary>
+    public async Task<string> AskAsync(string system, string user, byte[]? image, string mediaType, int maxTokens = 4000, CancellationToken ct = default)
     {
         if (model.Length == 0) throw new InvalidOperationException($"Choose a model for {provider.Label} in Settings → AI (press “List models”).");
+        if (image != null && !ReadsImages(provider.Key)) throw new InvalidOperationException($"{provider.Label} cannot read pictures.");
+        string b64 = image == null ? "" : Convert.ToBase64String(image);
         var h = new List<KeyValuePair<string, string>> { new("Accept", "application/json") };
         switch (provider.Key)
         {
@@ -83,7 +93,13 @@ public sealed class AiClient
                 var body = new JsonObject
                 {
                     ["model"] = model, ["max_tokens"] = maxTokens, ["system"] = system,
-                    ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = user }),
+                    ["messages"] = new JsonArray(new JsonObject
+                    {
+                        ["role"] = "user",
+                        ["content"] = image == null ? user : new JsonArray(
+                            new JsonObject { ["type"] = "image", ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = mediaType, ["data"] = b64 } },
+                            new JsonObject { ["type"] = "text", ["text"] = user }),
+                    }),
                 };
                 if (CurrentClaude(model)) body["output_config"] = new JsonObject { ["effort"] = "low" };   // short, simple tasks: quick answers
                 if (FallbackClaude(model))
@@ -103,7 +119,13 @@ public sealed class AiClient
                 var body = new JsonObject
                 {
                     ["model"] = model,
-                    ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = user }),
+                    ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject
+                    {
+                        ["role"] = "user",
+                        ["content"] = image == null ? user : new JsonArray(
+                            new JsonObject { ["type"] = "text", ["text"] = user },
+                            new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = $"data:{mediaType};base64,{b64}" } }),
+                    }),
                 };
                 var r = await PostAsync(url + "/chat/completions", body, h, ct).ConfigureAwait(false);
                 return (string?)r["choices"]?[0]?["message"]?["content"] ?? "";
@@ -114,7 +136,9 @@ public sealed class AiClient
                 var body = new JsonObject
                 {
                     ["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = system }) },
-                    ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = new JsonArray(new JsonObject { ["text"] = user }) }),
+                    ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = image == null
+                        ? new JsonArray(new JsonObject { ["text"] = user })
+                        : new JsonArray(new JsonObject { ["inline_data"] = new JsonObject { ["mime_type"] = mediaType, ["data"] = b64 } }, new JsonObject { ["text"] = user }) }),
                 };
                 string m = model.StartsWith("models/", StringComparison.Ordinal) ? model[7..] : model;
                 var r = await PostAsync($"{url}/models/{Uri.EscapeDataString(m)}:generateContent", body, h, ct).ConfigureAwait(false);
@@ -128,6 +152,7 @@ public sealed class AiClient
                     ["model"] = model, ["stream"] = false,
                     ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = user }),
                 };
+                if (image != null) body["messages"]![1]!["images"] = new JsonArray(b64);
                 var r = await PostAsync(url + "/api/chat", body, h, ct, timeout: 300).ConfigureAwait(false);
                 return (string?)r["message"]?["content"] ?? "";
             }
@@ -172,7 +197,7 @@ public sealed class AiClient
 
 public sealed partial class Library
 {
-    const string AiSchema = "CREATE TABLE IF NOT EXISTS ai_text(tconst INTEGER, lang TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang))";
+    const string AiSchema = "CREATE TABLE IF NOT EXISTS ai_text(tconst INTEGER, lang TEXT, title TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang))";
 
     /// <summary>True when an AI provider is set up (Settings → AI).</summary>
     public bool AiReady()
@@ -228,10 +253,94 @@ public sealed partial class Library
         if (string.IsNullOrWhiteSpace(request)) throw new InvalidOperationException("Type what you are looking for.");
         string extra = genres == null ? "" : "\nGenres in this library: " + string.Join(", ", genres.Take(60));
         string answer = await Ai().AskAsync(AiSearchPrompt + extra, request.Trim(), 4000, ct).ConfigureAwait(false);
+        return ReadSearch(answer, null);
+    }
+
+    static AiSearchResult ReadSearch(string answer, string? ocr)
+    {
         var o = AiClient.JsonIn(answer) ?? throw new InvalidOperationException("The AI did not answer in the expected form. Try again or rephrase.");
         var ids = (o["imdb"] as JsonArray ?? new()).Select(x => (string?)x).Where(x => x != null && Regex.IsMatch(x, @"^tt\d{5,9}$"))
             .Select(x => $"tt{int.Parse(x![2..], CultureInfo.InvariantCulture):0000000}").Distinct().Take(40).ToList();
-        return new AiSearchResult(((string?)o["query"] ?? "").Trim(), ids, ((string?)o["note"] ?? "").Trim());
+        return new AiSearchResult(((string?)o["query"] ?? "").Trim(), ids, ((string?)o["note"] ?? "").Trim(), ocr);
+    }
+
+    public const string ImageNote = "\nThe request is a picture (a poster, a scene, a cover or a photo of a list). Name the film or films it shows. " +
+                                    "Text read from the picture by OCR (may be wrong or empty): {0}";
+    public const string ImageAsk = "Which film or films does this picture show?";
+    public const long MaxImage = 8 * 1024 * 1024;
+
+    static readonly Dictionary<string, string> ImageTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png", [".webp"] = "image/webp", [".gif"] = "image/gif", [".bmp"] = "image/bmp",
+    };
+
+    /// <summary>The media type of a picture file, or why it cannot be used (checked before OCR reads it).</summary>
+    public static string ImageType(string name, long size)
+    {
+        if (!ImageTypes.TryGetValue(Path.GetExtension(name ?? ""), out var mt)) throw new InvalidOperationException("Choose a picture: JPG, PNG, WebP, GIF or BMP.");
+        if (size > MaxImage) throw new InvalidOperationException("The picture is too large (8 MB at most).");
+        return mt;
+    }
+
+    /// <summary>The text OCR found as a plain search: words of 2+ letters or digits, at most 8.</summary>
+    public static string OcrWords(string? text) =>
+        string.Join(' ', Regex.Matches(text ?? "", @"[\p{L}\p{N}]{2,}").Select(m => m.Value).Take(8));
+
+    static string NormName(string? s) => string.Join(' ', Regex.Matches((s ?? "").ToLowerInvariant(), @"\w+").Select(m => m.Value));
+
+    /// <summary>Library movies whose title is written in the picture (OCR text): any of its names (titles.title, en_title, orig, fa_title, stored AI titles) of 4+ characters
+    /// standing as whole words. At most 40 ids, in library order. The same rule as the Python app.</summary>
+    public List<string> TitlesIn(string? ocr)
+    {
+        string hay = " " + NormName(ocr) + " ";
+        var found = new List<string>();
+        if (hay.Length < 6) return found;
+        var names = new Dictionary<int, List<string?>>();
+        var order = new List<int>();
+        using (var rd = Reader())
+        {
+            using (var c = Cmd(rd, "SELECT t.tconst, t.title, t.en_title, t.orig, t.fa_title FROM titles t WHERE t.tconst IN (SELECT tconst FROM files WHERE present=1 AND tconst IS NOT NULL AND tconst != 0) ORDER BY t.tconst",
+                       Array.Empty<object?>()))
+            using (var r = c.ExecuteReader())
+                while (r.Read())
+                {
+                    int tc = r.GetInt32(0);
+                    order.Add(tc);
+                    names[tc] = Enumerable.Range(1, 4).Select(i => r.IsDBNull(i) ? null : r.GetString(i)).ToList();
+                }
+            using (var c = Cmd(rd, "SELECT tconst, title FROM ai_text WHERE coalesce(title, '') != ''", Array.Empty<object?>()))
+            using (var r = c.ExecuteReader())
+                while (r.Read())
+                    if (!r.IsDBNull(1) && names.TryGetValue(r.GetInt32(0), out var l)) l.Add(r.GetString(1));
+        }
+        foreach (int tc in order)
+        {
+            if (names[tc].Select(NormName).Any(n => n.Length >= 4 && hay.Contains(" " + n + " ", StringComparison.Ordinal))) found.Add($"tt{tc:0000000}");
+            if (found.Count == 40) break;
+        }
+        return found;
+    }
+
+    /// <summary>AI search by picture (a poster, a scene, a cover, a photo of a list). <paramref name="ocr"/> is the text Windows OCR read in it. A provider that reads
+    /// pictures names the film(s); otherwise the OCR text becomes a plain search. Blocking: call it off the UI thread.</summary>
+    public async Task<AiSearchResult> ImageSearchAsync(byte[] data, string name, string ocr, IEnumerable<string>? genres = null, CancellationToken ct = default)
+    {
+        string mt = ImageType(name, data.Length);
+        ocr = (ocr ?? "").Trim();
+        var s = LoadSettings();
+        if (AiReady() && AiClient.ReadsImages(s.AiProvider))
+        {
+            var g = genres?.ToList();
+            string extra = g is { Count: > 0 } ? "\nGenres in this library: " + string.Join(", ", g.Take(60)) : "";
+            extra += string.Format(CultureInfo.InvariantCulture, ImageNote, ocr.Length > 0 ? ocr : "(none)");
+            string answer = await Ai(s).AskAsync(AiSearchPrompt + extra, ImageAsk, data, mt, 4000, ct).ConfigureAwait(false);
+            return ReadSearch(answer, ocr);
+        }
+        var named = TitlesIn(ocr);
+        if (named.Count > 0) return new AiSearchResult("", named, $"Films named in the picture: {named.Count}", ocr);
+        string words = OcrWords(ocr);
+        if (words.Length == 0) throw new InvalidOperationException("No text was found in the picture. Set up an AI model in Settings → AI to recognise posters and scenes.");
+        return new AiSearchResult(words, new(), "Text read from the picture: " + words, ocr);
     }
 
     /// <summary>The plot and tagline of a title in the translation language (Settings → AI), from the cache or the AI. Blocking: call it off the UI thread.</summary>
@@ -243,7 +352,8 @@ public sealed partial class Library
         using (var rd = Reader())
         {
             if (!again)
-                using (var c = Cmd(rd, "SELECT plot, tagline FROM ai_text WHERE tconst=? AND lang=?", new object?[] { tconst, lang }))
+                // a row with only a batch-translated title is no cached plot
+                using (var c = Cmd(rd, "SELECT plot, tagline FROM ai_text WHERE tconst=? AND lang=? AND (plot IS NOT NULL OR tagline IS NOT NULL)", new object?[] { tconst, lang }))
                 using (var r = c.ExecuteReader())
                     if (r.Read()) return (r.IsDBNull(0) ? "" : r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1));
             using (var c = Cmd(rd, "SELECT plot, tagline, coalesce(en_title, title) FROM titles WHERE tconst=?", new object?[] { tconst }))
@@ -261,7 +371,7 @@ public sealed partial class Library
         var o = AiClient.JsonIn(await Ai(s).AskAsync(system, user, 8000, ct).ConfigureAwait(false))
                 ?? throw new InvalidOperationException("The AI did not answer in the expected form. Try again.");
         string p2 = ((string?)o["plot"] ?? "").Trim(), t2 = ((string?)o["tagline"] ?? "").Trim();
-        lock (Lock) Exec("INSERT OR REPLACE INTO ai_text(tconst, lang, plot, tagline, made) VALUES (?,?,?,?,?)", tconst, lang, p2, t2, Now());
+        lock (Lock) Exec(PlotUpsert, tconst, lang, p2, t2, Now());
         return (p2, t2);
     }
 }

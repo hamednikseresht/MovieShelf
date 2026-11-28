@@ -76,19 +76,23 @@ public sealed partial class MainWindow
         FaEditor.Visibility = Visibility.Collapsed;
         PosterBox.Visibility = Visibility.Collapsed;
 
-        DetailTitle.Text = m.Display;
-        bool showOrig = !string.IsNullOrEmpty(m.Orig) && Movie.Fold(m.Orig) != Movie.Fold(m.Display);
-        bool showPrim = m.Title.Length > 0 && Movie.Fold(m.Title) != Movie.Fold(m.Display) && (string.IsNullOrEmpty(m.Orig) || Movie.Fold(m.Title) != Movie.Fold(m.Orig));
+        // Settings → AI → Show titles in: the stored title in that language heads the pane, and the title it replaces shows below it
+        string shown = m.TitleIn(MovieItem.TitleLang), prim = shown != m.Display ? m.Display : m.Title;
+        DetailTitle.Text = shown;
+        if (shown != m.Display) DetailTitle.FlowDirection = WinKit.DirOf(shown);
+        else DetailTitle.ClearValue(FrameworkElement.FlowDirectionProperty);
+        bool showOrig = !string.IsNullOrEmpty(m.Orig) && Movie.Fold(m.Orig) != Movie.Fold(shown);
+        bool showPrim = prim.Length > 0 && Movie.Fold(prim) != Movie.Fold(shown) && (string.IsNullOrEmpty(m.Orig) || Movie.Fold(prim) != Movie.Fold(m.Orig));
         OrigRow.Visibility = U2.Vis(showOrig);
         OrigText.Text = m.Orig ?? "";
         OrigText.FlowDirection = WinKit.DirOf(m.Orig);
         PrimRow.Visibility = U2.Vis(showPrim);
-        PrimText.Text = m.Title;
+        PrimText.Text = prim;
         FaRow.Visibility = U2.Vis(matched);
         FaText.Text = m.FaTitle ?? Loc.T("none");
         FaText.FontStyle = m.FaTitle == null ? Windows.UI.Text.FontStyle.Italic : Windows.UI.Text.FontStyle.Normal;
         DetailPoster.Source = m.HasPoster ? PosterImage(lib.PosterPath(m), m.K, 260) : null;
-        DetailPlaceholder.Text = m.HasPoster ? "" : m.Year != null ? $"{m.Display}\n{m.Year}" : m.Display;
+        DetailPlaceholder.Text = m.HasPoster ? "" : m.Year != null ? $"{shown}\n{m.Year}" : shown;
         DetailBackdrop.Source = Uri.TryCreate(m.Backdrop, UriKind.Absolute, out var backdrop) ? new BitmapImage { DecodePixelWidth = 440, UriSource = backdrop } : null;
 
         FillMeta(m);
