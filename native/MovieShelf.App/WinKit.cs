@@ -76,6 +76,14 @@ internal static class WinKit
     /// <summary>A strip for the running job: what it does, how far it is, and Stop when it can be stopped. Fills the space of a window that hides the main job bar.</summary>
     public static FrameworkElement JobStrip(Window w)
     {
+        var g = JobStrip(w.DispatcherQueue, out var detach);
+        w.Closed += (_, _) => detach();
+        return g;
+    }
+
+    /// <summary>The job strip for a panel inside a window; call <paramref name="detach"/> when the panel goes away.</summary>
+    public static FrameworkElement JobStrip(Microsoft.UI.Dispatching.DispatcherQueue queue, out Action detach)
+    {
         var lib = App.Lib;
         var text = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
         var bar = new ProgressBar();
@@ -102,10 +110,9 @@ internal static class WinKit
             stop.Content = Loc.T("Stop");
             stop.Visibility = j.Stoppable && !j.Stopping ? Visibility.Visible : Visibility.Collapsed;
         }
-        var queue = w.DispatcherQueue;
         Action changed = () => queue.TryEnqueue(Update);
         lib.JobChanged += changed;
-        w.Closed += (_, _) => lib.JobChanged -= changed;
+        detach = () => lib.JobChanged -= changed;
         Update();
         return g;
     }

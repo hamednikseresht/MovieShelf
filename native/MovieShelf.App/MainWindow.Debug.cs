@@ -250,6 +250,38 @@ public sealed partial class MainWindow
                 File.AppendAllText(log, "done\n");
                 Environment.Exit(0);
             }
+            if (only == "panel")
+            {
+                // Settings is one panel inside the main window: pressing Settings again shows the same one, Esc closes it
+                OnSettings(this, new RoutedEventArgs());
+                await Task.Delay(2500);
+                await Shot(dir, "p1-settings", Root);
+                OnSettings(this, new RoutedEventArgs());
+                OnJobLog(this, new RoutedEventArgs());
+                await Task.Delay(1500);
+                await Shot(dir, "p2-settings-log", Root);
+                int panels = Tree(Root).OfType<SettingsWindow>().Count();
+                File.AppendAllText(log, $"settings panels after three presses: {panels}, open {SettingsWindow.IsOpen}\n");
+                var hit = Microsoft.UI.Xaml.Media.VisualTreeHelper.FindElementsInHostCoordinates(new Windows.Foundation.Point(60, 300), Root).FirstOrDefault();
+                File.AppendAllText(log, $"top element at the filters: {hit?.GetType().Name} {(hit as Panel)?.Background}\n");
+                bool esc = EscapeChain();
+                await Task.Delay(500);
+                File.AppendAllText(log, $"esc closed it: {esc && !SettingsWindow.IsOpen}, panels left {Tree(Root).OfType<SettingsWindow>().Count()}\n");
+                var pp = new ProblemsWindow(_ => { });
+                pp.Activate();
+                var ppw = Stopwatch.StartNew();
+                await Task.Delay(500);
+                while (pp.Busy && ppw.Elapsed.TotalSeconds < 150) await Task.Delay(300);
+                ((Microsoft.UI.Xaml.Controls.Grid)pp.Content).Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
+                pp.ShowTab("other", "mismatch", false);
+                await Task.Delay(2000);
+                await Shot(dir, "p3-mismatch", (FrameworkElement)pp.Content);
+                pp.ShowTab("other", "samename", false);
+                await Task.Delay(2000);
+                await Shot(dir, "p4-samename", (FrameworkElement)pp.Content);
+                File.AppendAllText(log, "done\n");
+                Environment.Exit(0);
+            }
             if (only == "tools")
             {
                 await ToolShots(dir, log);

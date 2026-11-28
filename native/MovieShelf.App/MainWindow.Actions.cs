@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using MovieShelf.Core;
 
 namespace MovieShelf.App;
@@ -166,6 +167,32 @@ public sealed partial class MainWindow
     static extern bool EnableWindow(IntPtr hwnd, bool enable);
 
     /// <summary>While a dialog window is open over this one, this window is blurred and takes no input.</summary>
+    Grid? overlay;
+
+    /// <summary>Shows a panel (Settings) in the middle of the window over a dimmed background. Nothing behind it can be clicked until it closes.</summary>
+    public void ShowOverlay(FrameworkElement panel)
+    {
+        overlay = new Grid { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x99, 0, 0, 0)) };
+        Grid.SetRowSpan(overlay, 3);
+        Canvas.SetZIndex(overlay, 200);
+        var card = new Border
+        {
+            Child = panel, MaxWidth = 920, MaxHeight = 860, Margin = new Thickness(24), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+            Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["SurfaceStrokeColorDefaultBrush"],
+        };
+        overlay.Children.Add(card);
+        Root.Children.Add(overlay);
+    }
+
+    public void HideOverlay(FrameworkElement panel)
+    {
+        if (overlay == null || (overlay.Children[0] as Border)?.Child != panel) return;
+        Root.Children.Remove(overlay);
+        overlay = null;
+        SearchBox.Focus(FocusState.Programmatic);
+    }
+
     public void SetModal(bool on)
     {
         EnableWindow(WinRT.Interop.WindowNative.GetWindowHandle(this), !on);

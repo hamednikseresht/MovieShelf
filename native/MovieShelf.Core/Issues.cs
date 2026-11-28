@@ -28,6 +28,8 @@ public sealed class IssueRow
 {
     public string Kind = "", IKey = "", Note = "", K = "", Title = "";
     public string? Sub, Tt;
+    /// <summary>Serious mismatch: the IMDb title (tt…) that is probably the right film, and its name.</summary>
+    public string? Better, BetterTitle;
     public int? Year, Votes;
     public double? Rating;
     public long Wasted;
@@ -76,7 +78,7 @@ public sealed class IssueReport
     {
         "dupes" => OpenDupes().Count,
         "quality" => new[] { "lowq", "unknownq", "realq" }.Sum(OpenCount),
-        "other" => new[] { "novideo", "namediff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename" }.Sum(OpenCount),
+        "other" => new[] { "novideo", "namediff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename", "mismatch" }.Sum(OpenCount),
         _ => 0,
     };
 
@@ -98,7 +100,31 @@ public sealed class IssueReport
 /// the bigger one, the same file in two folders is reported, and wasted space is added up.</summary>
 public static class Issues
 {
-    public static readonly string[] Kinds = { "novideo", "dupes", "lowq", "unknownq", "dubonly", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "namediff", "nodata", "samename" };
+    public static readonly string[] Kinds = { "novideo", "dupes", "lowq", "unknownq", "dubonly", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "namediff", "nodata", "samename", "mismatch" };
+
+    /// <summary>Serious mismatch: another IMDb title with the same name and year is very likely the film the file really is when it has at least
+    /// this many votes and this many times the votes of the match (as in movieshelf/issues.py).</summary>
+    const int MismatchVotes = 500, MismatchRatio = 5;
+
+    /// <summary>Another IMDb title with the same name and year as a matched title.</summary>
+    public sealed record Twin(string Tt, string? Title, int Year, string? Type, long Votes, double? Rating)
+    {
+        public string Text => $"{Tt} ({Type ?? "title"}, {Votes.ToString("N0", CultureInfo.InvariantCulture)} votes)";
+    }
+
+    /// <summary>The twin that is very likely the right film rather than the match: far more votes, a feature film while the match is a short, video or
+    /// TV title, or an IMDb rating while the match has none. The most voted twin that fits wins; null when none does.</summary>
+    public static (Twin Twin, string Why)? BetterTwin(string? type, long? votes, double? rating, IEnumerable<Twin> twins)
+    {
+        long cv = votes ?? 0;
+        foreach (var w in twins.OrderByDescending(w => w.Votes).ThenBy(w => w.Tt, StringComparer.Ordinal))
+        {
+            if (w.Votes >= MismatchVotes && w.Votes >= MismatchRatio * Math.Max(cv, 1)) return (w, "votes");
+            if (type != "movie" && w.Type == "movie" && w.Votes >= Math.Max(cv, 100)) return (w, "type");
+            if (rating == null && w.Rating != null && w.Votes >= 100) return (w, "rating");
+        }
+        return null;
+    }
 
     static readonly HashSet<string> SeriesTypes = new() { "tvSeries", "tvMiniSeries", "tvEpisode" };   // several files of these are episodes, not copies
     static readonly Dictionary<string, string> TvTypes = new() { ["tvEpisode"] = "TV episode", ["tvSpecial"] = "TV special", ["tvShort"] = "TV short" };
@@ -482,14 +508,29 @@ public static class Issues
                 if (t.Runtime is null or 0) lacking.Add("length");
                 if (lacking.Count > 0) Add(Row("nodata", Say("Missing: {0}", string.Join(", ", lacking))));
                 if (sameName.TryGetValue(f0.Tconst, out var twins))
-                    Add(Row("samename", Say("IMDb has other titles with this name and year: {0}", string.Join("; ", twins))));
+                {
+                    Add(Row("samename", Say("IMDb has other titles with this name and year: {0}", string.Join("; ", twins.Select(w => w.Text)))));
+                    if (!fs.Any(f => f.Manual) && BetterTwin(t.Type, t.Votes, t.Rating, twins) is var (w, why))
+                    {
+                        string name = $"{w.Tt} “{w.Title}”", ov = w.Votes.ToString("N0", CultureInfo.InvariantCulture), cv = (t.Votes ?? 0).ToString("N0", CultureInfo.InvariantCulture);
+                        var row = Row("mismatch", why switch
+                        {
+                            "votes" => Say("Probably the wrong film: {0} has {1} votes, the match has {2}", name, ov, cv),
+                            "type" => Say("Probably the wrong film: {0} is a feature film, the match is a {1}", name, t.Type ?? "title"),
+                            _ => Say("Probably the wrong film: the match has no IMDb rating, {0} has one ({1} votes)", name, ov),
+                        }, why);
+                        row.Better = w.Tt;
+                        row.BetterTitle = w.Title;
+                        Add(row);
+                    }
+                }
                 if (FaTitles.IsLatinOnly(t.Fa)) Add(Row("fatitle", Say("The Persian title is written in Latin letters: {0}", t.Fa)));
             }
         }
         foreach (var k in new[] { "lowq", "dubonly" })
             report.Kinds[k] = report.Kinds[k].OrderByDescending(r => r.Votes ?? 0).ThenBy(r => r.Title, StringComparer.Ordinal).ToList();
         report.Kinds["dupes"] = report.Kinds["dupes"].OrderByDescending(r => r.Wasted).ThenBy(r => PyLower(r.Title), StringComparer.Ordinal).ToList();
-        foreach (var k in new[] { "novideo", "unknownq", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "nodata", "samename" })
+        foreach (var k in new[] { "novideo", "unknownq", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "nodata", "samename", "mismatch" })
             report.Kinds[k] = report.Kinds[k].OrderBy(r => PyLower(r.Title), StringComparer.Ordinal).ToList();
         report.Kinds["namediff"] = report.Kinds["namediff"].OrderBy(r => r.Sim).ThenBy(r => PyLower(r.Title), StringComparer.Ordinal).ToList(); // the most different names first
         report.Ignored = Kinds.Sum(k => report.Kinds[k].Count(r => r.Ignored));
@@ -498,13 +539,14 @@ public static class Issues
     }
 
     /// <summary>For every matched title: the other IMDb titles that have the same name and the same year (so the file may belong to either). Needs the offline index.
-    /// Text of each twin: tt number, type and votes.</summary>
+    /// All of them are kept, with their type, votes and rating.</summary>
     // tconst -> (its names and year, the answer) for one index file; see SameNameOnImdb
     static readonly object sameLock = new();
     static (string Path, DateTime Time, long Size)? sameStamp;
-    static readonly Dictionary<int, ((string?, string?, string?, int?) Sig, List<string> Twins)> sameBy = new();
+    static readonly Dictionary<int, ((string?, string?, string?, int?) Sig, List<Twin> Twins)> sameBy = new();
+    static readonly Dictionary<int, string> TypeNames = ImdbIndex.Types.ToDictionary(kv => kv.Value, kv => kv.Key);
 
-    static Dictionary<int, List<string>> SameNameOnImdb(Matcher matcher, Dictionary<int, T> titles, HashSet<int> used)
+    static Dictionary<int, List<Twin>> SameNameOnImdb(Matcher matcher, Dictionary<int, T> titles, HashSet<int> used)
     {
         // Every IMDb title has a match key for its name and its original name (keys, src 0); names equal when lowercased share
         // a key, so only titles sharing a key are read, not every title of every year. The answer for a title depends only on
@@ -525,7 +567,7 @@ public static class Issues
                 foreach (int tc in todo)
                 {
                     var t = titles[tc];
-                    sameBy[tc] = (sig[tc], new List<string>());
+                    sameBy[tc] = (sig[tc], new List<Twin>());
                     if (t.Year is not > 0) continue;
                     foreach (var n in new[] { t.Title, t.Orig, t.EnTitle }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => PyLower(n!.Trim())).Distinct())
                     {
@@ -534,20 +576,20 @@ public static class Issues
                     }
                 }
                 var ks = want.Keys.Select(k => TitleKeys.Key(k.Name)).Where(k => k.Length > 0).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
-                var rows = new Dictionary<int, (int Id, string? Title, string? Orig, int Year, long Votes)>();
+                var rows = new Dictionary<int, (int Id, string? Title, string? Orig, int Year, long Votes, int? Type, double? Rating)>();
                 if (ks.Count > 0)
                     using (var ix = matcher.Open())
                         for (int i = 0; i < ks.Count; i += 500)
                         {
                             var part = ks.Skip(i).Take(500).ToList();
                             using var c = ix.CreateCommand();
-                            c.CommandText = "SELECT t.id, t.title, t.orig, t.year, t.votes FROM keys k JOIN titles t ON t.id = k.id WHERE k.src = 0 AND k.k IN ("
+                            c.CommandText = "SELECT t.id, t.title, t.orig, t.year, t.votes, t.type, t.rating FROM keys k JOIN titles t ON t.id = k.id WHERE k.src = 0 AND k.k IN ("
                                 + string.Join(",", part.Select((_, j) => "$k" + j)) + ")";
                             for (int j = 0; j < part.Count; j++) c.Parameters.AddWithValue("$k" + j, part[j]);
                             using var r = c.ExecuteReader();
                             while (r.Read())
                                 rows[r.GetInt32(0)] = (r.GetInt32(0), r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2),
-                                    r.IsDBNull(3) ? 0 : r.GetInt32(3), r.IsDBNull(4) ? 0 : r.GetInt64(4));
+                                    r.IsDBNull(3) ? 0 : r.GetInt32(3), r.IsDBNull(4) ? 0 : r.GetInt64(4), r.IsDBNull(5) ? null : r.GetInt32(5), r.IsDBNull(6) ? null : r.GetDouble(6));
                         }
                 var seen = new HashSet<(int, int)>();
                 foreach (var r in rows.Values.OrderBy(r => r.Year).ThenBy(r => r.Id))
@@ -557,8 +599,7 @@ public static class Issues
                         foreach (int own in owners)
                         {
                             if (own == r.Id || !seen.Add((own, r.Id))) continue;
-                            var l = sameBy[own].Twins;
-                            if (l.Count < 5) l.Add($"tt{r.Id:0000000} ({r.Votes.ToString("N0", CultureInfo.InvariantCulture)} votes)");
+                            sameBy[own].Twins.Add(new Twin($"tt{r.Id:0000000}", r.Title, r.Year, r.Type is int ty ? TypeNames.GetValueOrDefault(ty) : null, r.Votes, r.Rating));
                         }
                     }
             }

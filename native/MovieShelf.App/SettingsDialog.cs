@@ -1,5 +1,4 @@
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using MovieShelf.Core;
@@ -16,19 +15,17 @@ public static partial class Dialogs
     }
 }
 
-/// <summary>Every setting and maintenance action of the Python app, on its tabs. A change is saved as it is made, as in Python. The window is modal: it opens in the middle
-/// of the main window, which stays blurred behind it, and a running job can be followed on its own job strip. It shows at once; settings, numbers and sizes are read off
-/// the UI thread and fill in afterwards.</summary>
-internal sealed class SettingsWindow : Window
+/// <summary>Every setting and maintenance action of the Python app, on its tabs. A change is saved as it is made, as in Python. Settings is a panel inside the main
+/// window, over a dimmed background, so there is only ever one and it cannot get lost behind other windows; Esc or the close button closes it. A running job can be
+/// followed on its own job strip. It shows at once; settings, numbers and sizes are read off the UI thread and fill in afterwards.</summary>
+internal sealed class SettingsWindow : UserControl
 {
-    const int Width = 920, Height = 860, OwnerIndex = -8;   // GWLP_HWNDPARENT
-
     static SettingsWindow? instance;
 
-    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
-    static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+    /// <summary>True while the Settings panel is showing.</summary>
+    internal static bool IsOpen => instance != null;
 
-    /// <summary>For the timing run (MOVIESHELF_PERF).</summary>
+    /// <summary>For the timing run (MOVIESHELF_PERF) and Esc.</summary>
     internal static void CloseForTest() => instance?.Close();
 
     public static void Open(MainWindow main, string? tab)
@@ -36,24 +33,10 @@ internal sealed class SettingsWindow : Window
         if (instance == null)
         {
             instance = new SettingsWindow(main, tab);
-            instance.ShowOverMain();
+            main.ShowOverlay(instance);
         }
         else if (tab != null) instance.ShowTab(tab);
-        instance.Activate();
-    }
-
-    void ShowOverMain()
-    {
-        SetWindowLongPtr(WinRT.Interop.WindowNative.GetWindowHandle(this), OwnerIndex, WinRT.Interop.WindowNative.GetWindowHandle(main));
-        if (AppWindow.Presenter is OverlappedPresenter p) p.IsMinimizable = p.IsMaximizable = p.IsResizable = false;
-        double scale = (main.Content as FrameworkElement)?.XamlRoot?.RasterizationScale ?? 1;
-        var work = DisplayArea.GetFromWindowId(main.AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-        int w = Math.Min((int)(Width * scale), work.Width), h = Math.Min((int)(Height * scale), work.Height);
-        var m = main.AppWindow;
-        int x = Math.Clamp(m.Position.X + (m.Size.Width - w) / 2, work.X, work.X + work.Width - w);
-        int y = Math.Clamp(m.Position.Y + (m.Size.Height - h) / 2, work.Y, work.Y + work.Height - h);
-        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, w, h));
-        main.SetModal(true);
+        instance.tabs.Focus(FocusState.Programmatic);
     }
 
     static readonly (string Key, string Label)[] TabDefs =
@@ -64,12 +47,15 @@ internal sealed class SettingsWindow : Window
     readonly Library lib = App.Lib;
     readonly MainWindow main;
     readonly Grid root = new();
-    readonly TitleBar bar = new() { IsBackButtonVisible = false, IsPaneToggleButtonVisible = false };
+    readonly TextBlock title = new() { FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+    readonly Button help = new() { Content = "?", Padding = new Thickness(11, 3, 11, 4) };
+    readonly Button close = new() { Content = new FontIcon { Glyph = "\uE711", FontSize = 14 }, Padding = new Thickness(10, 7, 10, 7) };
     readonly SelectorBar tabs = new();
     readonly ScrollViewer scroll = new() { HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     readonly InfoBar info = new() { IsOpen = false, IsClosable = true, Margin = new Thickness(16, 4, 16, 8) };
     readonly DispatcherQueueTimer infoTimer;
     readonly Dictionary<string, FrameworkElement> panes = new();
+    readonly Action detachJob;
     TextBlock? log;
     Settings? s;
     string tab;
@@ -85,7 +71,21 @@ internal sealed class SettingsWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.Children.Add(bar);
+
+        // header: the title, help and close
+        var head = new Grid { Padding = new Thickness(24, 14, 12, 6), ColumnSpacing = 8 };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.Children.Add(title);
+        Grid.SetColumn(help, 1);
+        head.Children.Add(help);
+        Grid.SetColumn(close, 2);
+        head.Children.Add(close);
+        help.Click += (_, _) => HelpWindow.Open("settings");
+        close.Click += (_, _) => Close();
+        root.Children.Add(head);
+
         var tabHost = new ScrollViewer
         {
             Content = tabs, Padding = new Thickness(16, 0, 16, 0), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -97,12 +97,15 @@ internal sealed class SettingsWindow : Window
         root.Children.Add(scroll);
         Grid.SetRow(info, 3);
         root.Children.Add(info);
-        var job = WinKit.JobStrip(this);
+        var job = WinKit.JobStrip(DispatcherQueue, out detachJob);
         Grid.SetRow(job, 4);
         root.Children.Add(job);
         Content = root;
-        WinKit.Setup(this, bar, "Settings", Width, Height, Relocalise, "settings");
+        Titles();
         WinKit.Direction(root);
+        Chrome.Relocalised += Relocalise;
+        // what is built in code took its colours from the old theme, so a theme change redraws it like a language change
+        root.ActualThemeChanged += (_, _) => Relocalise();
 
         infoTimer = DispatcherQueue.CreateTimer();
         infoTimer.Interval = TimeSpan.FromSeconds(6);
@@ -118,14 +121,28 @@ internal sealed class SettingsWindow : Window
         filling = false;
         tabs.SelectionChanged += OnTabChanged;
         lib.JobChanged += OnJob;
-        Closed += (_, _) =>
-        {
-            lib.JobChanged -= OnJob;
-            instance = null;
-            main.SetModal(false);
-            main.Activate();
-        };
         _ = LoadAsync();
+    }
+
+    void Titles()
+    {
+        title.Text = Loc.T("Settings");
+        foreach (var (b, name) in new[] { (help, "Help"), (close, "Close") })
+        {
+            ToolTipService.SetToolTip(b, Loc.T(name));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Loc.T(name));
+        }
+    }
+
+    void Close()
+    {
+        if (instance != this) return;
+        instance = null;
+        lib.JobChanged -= OnJob;
+        Chrome.Relocalised -= Relocalise;
+        detachJob();
+        infoTimer.Stop();
+        main.HideOverlay(this);
     }
 
     async Task LoadAsync()
@@ -141,6 +158,7 @@ internal sealed class SettingsWindow : Window
 
     void Relocalise()
     {
+        Titles();
         WinKit.Direction(root);
         filling = true;
         foreach (var item in tabs.Items.Cast<SelectorBarItem>()) item.Text = Loc.T(TabDefs.First(t => t.Key == (string)item.Tag).Label);
@@ -294,7 +312,7 @@ internal sealed class SettingsWindow : Window
         {
             try
             {
-                var r = await Dialogs.LoadList(this, Content.XamlRoot);
+                var r = await Dialogs.LoadList(main, root.XamlRoot);
                 if (r != null)
                     Say(Fmt(r.Moved > 0 ? "{0} names loaded. {1} old list files put aside in “previous lists”. Updating…" : "{0} names loaded. Updating…", r.Names.ToString("N0"), r.Moved));
             }
@@ -316,7 +334,7 @@ internal sealed class SettingsWindow : Window
         {
             try
             {
-                if (await WinKit.PickFolder(this) is not string d) return;
+                if (await WinKit.PickFolder(main) is not string d) return;
                 folder.Text = d;
                 SaveFolder();
             }
@@ -335,7 +353,7 @@ internal sealed class SettingsWindow : Window
         {
             try
             {
-                if (await WinKit.PickFolder(this) is string d) { media.Text = media.Text.Trim().Length > 0 ? media.Text.TrimEnd() + "\r" + d : d; SaveDirs(); }
+                if (await WinKit.PickFolder(main) is string d) { media.Text = media.Text.Trim().Length > 0 ? media.Text.TrimEnd() + "\r" + d : d; SaveDirs(); }
             }
             catch (System.Runtime.InteropServices.COMException e) { Say(e.Message, InfoBarSeverity.Error); }
         });

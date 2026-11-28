@@ -94,7 +94,38 @@ public class ManualTests : IDisposable
         var row = Assert.Single(report.Kinds["samename"]);
         Assert.Equal("tt0000002", row.K);
         Assert.Contains("tt0000004", row.Note);
-        Assert.Contains("1,200 votes", row.Note);
+        Assert.Contains("tt0000004 (movie, 1,200 votes)", row.Note);
+        Assert.Empty(report.Kinds["mismatch"]);   // the match has far more votes than the twin
+    }
+
+    [Fact]
+    public void AMatchWithFarFewerVotesThanItsTwinIsASeriousMismatch()
+    {
+        using var lib = t.Open(true, "Heat.1995.720p");
+        lib.Update();
+        using (var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = lib.IndexPath, Pooling = false }.ToString()))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();   // added after the match, as when the index is updated
+            cmd.CommandText = "INSERT INTO titles VALUES (5, 0, 'Heat', 'Heat', 1995, NULL, 170, 'Crime', 8.3, 900000000); INSERT INTO keys VALUES ('heat', 5, 0)";
+            cmd.ExecuteNonQuery();
+        }
+        var row = Assert.Single(Issues.Build(lib).Kinds["mismatch"]);
+        Assert.Equal(("tt0000002", "tt0000005", "votes"), (row.K, row.Better, row.Sub));
+        Assert.StartsWith("Probably the wrong film: tt0000005 “Heat” has 900,000,000 votes", row.Note);
+
+        lib.ReviseMovie(row.Files.Select(f => f.Id), 5);   // Use the other title; a match set by hand is never listed
+        TempLibrary.WaitJob(lib);
+        Assert.Empty(Issues.Build(lib).Kinds["mismatch"]);
+    }
+
+    [Fact]
+    public void AShortOrUnratedMatchBesideARatedFilmIsAMismatch()
+    {
+        var twin = new Issues.Twin("tt0000009", "Heat", 1995, "movie", 150, 6.0);
+        Assert.Equal("type", Issues.BetterTwin("short", 0, null, new[] { twin })?.Why);
+        Assert.Equal("rating", Issues.BetterTwin("movie", 0, null, new[] { twin })?.Why);
+        Assert.Null(Issues.BetterTwin("movie", 100, 5.0, new[] { twin }));
     }
 
     [Fact]

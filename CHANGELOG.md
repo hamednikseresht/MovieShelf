@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.5 (2026-11-28)
+
+### 🎯 Serious mismatch (both apps)
+- New list under **Problems → Other**: movies that are probably matched to the wrong IMDb title. Another title with the same name and year has far more votes (at least 500, and 5 times the votes of the match), is a feature film while the match is a short, video or TV title, or has an IMDb rating while the match has none. Matches you set yourself are left out
+- **Use the other title** switches the movie to that title in one click and fetches its details; **View the other title** opens it on IMDb first
+- **Same name and year** now lists every other IMDb title with the same name and year (it showed at most five), each with its type and votes
+
+### 🪟 Windows app
+- **Settings** opens inside the main window, over a dimmed background, instead of as a separate window. There is only ever one; Esc or the close button closes it
+
 ## 1.0.4 (2026-11-19)
 
 ### 🤖 AI (optional, both apps)

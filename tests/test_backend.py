@@ -1337,7 +1337,31 @@ class AddAndRevise(TempLibrary):
         rows = issues.build(self.lib)['samename']
         self.assertEqual([r['k'] for r in rows], ['tt0000002'])
         self.assertIn('tt0000004', rows[0]['note'])
-        self.assertIn('1,200 votes', rows[0]['note'])
+        self.assertIn('tt0000004 (movie, 1,200 votes)', rows[0]['note'])
+
+    def test_a_match_with_far_fewer_votes_is_a_serious_mismatch(self):
+        self.title(4, 'Heat', 1995)  # the 1,200-vote Heat, while the 700,000-vote one has the same name and year
+        self.lib.db.execute("UPDATE titles SET type='movie', votes=1200, rating=6.1 WHERE tconst=4")
+        self.file('Heat.1995.720p', 4)
+        rows = issues.build(self.lib)['mismatch']
+        self.assertEqual([(r['k'], r['better'], r['sub']) for r in rows], [('tt0000004', 'tt0000002', 'votes')])
+        self.assertIn('700,000 votes, the match has 1,200', rows[0]['note'])
+
+    def test_the_most_voted_title_or_a_manual_match_is_not_a_mismatch(self):
+        self.title(2, 'Heat', 1995)
+        self.lib.db.execute("UPDATE titles SET type='movie', votes=700000, rating=8.3 WHERE tconst=2")
+        self.file('Heat.1995.720p', 2)
+        self.assertEqual(issues.build(self.lib)['mismatch'], [])
+        self.lib.db.execute("UPDATE files SET tconst=4, manual=1")
+        self.title(4, 'Heat', 1995)
+        self.assertEqual(issues.build(self.lib)['mismatch'], [])
+
+    def test_a_short_or_unrated_match_beside_a_rated_film_is_a_mismatch(self):
+        short = {'type': 'short', 'votes': 0, 'rating': None}
+        twin = {'tt': 'tt0000009', 'title': 'Heat', 'year': 1995, 'type': 'movie', 'votes': 150, 'rating': 6.0}
+        self.assertEqual(issues.better_twin(short, [twin])[1], 'type')
+        self.assertEqual(issues.better_twin({**short, 'type': 'movie'}, [twin])[1], 'rating')
+        self.assertEqual(issues.better_twin({**short, 'type': 'movie', 'rating': 5.0, 'votes': 100}, [twin]), (None, None))
 
     def test_missing_data_names_what_is_missing(self):
         self.title(2, 'Heat', 1995, poster='')

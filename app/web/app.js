@@ -1107,7 +1107,7 @@ const PR_AREAS = [['match', 'Matching'], ['dupes', 'Duplicates'], ['quality', 'Q
 const PR_SUBS = {
   dupes: [['all', 'All'], ['same', 'Same quality'], ['lower', 'Lower copy'], ['versions', 'Dubbed + original'], ['mixed', 'Different movies?'], ['copies', 'Same file twice'], ['series', 'Series']],
   quality: [['lowq', 'Low quality'], ['unknownq', 'Unknown quality'], ['realq', 'Name vs picture'], ['dubonly', 'Dubbed only']],
-  other: [['novideo', 'No video file'], ['namediff', 'Name differs'], ['yeardiff', 'Year differs'], ['runtime', 'Length differs'], ['fatitle', 'Persian title'], ['nonfilm', 'TV, not a film'], ['noposter', 'No poster'], ['nodata', 'Missing data'], ['samename', 'Same name and year']],
+  other: [['mismatch', 'Serious mismatch'], ['novideo', 'No video file'], ['namediff', 'Name differs'], ['yeardiff', 'Year differs'], ['runtime', 'Length differs'], ['fatitle', 'Persian title'], ['nonfilm', 'TV, not a film'], ['noposter', 'No poster'], ['nodata', 'Missing data'], ['samename', 'Same name and year']],
 };
 const PR_HELP = {
   all: 'Movies you have more than once. Each copy is marked Keep, Lower quality or Same quality. The app never deletes files: copy the names of the extra copies and remove them yourself, or ignore the movie if you want to keep both. If the copies are really different movies (Vol. 1 and Vol. 2, for example), use Fix match on the file that is the wrong movie.',
@@ -1127,6 +1127,7 @@ const PR_HELP = {
   runtime: 'The length of the file is far from IMDb\u2019s runtime: a cut-short download, a different cut, or the wrong movie. Needs ffprobe.',
   fatitle: 'The Persian title from TMDB is written in Latin letters. Open the movie and use Edit next to Persian to type the right one; your edit is kept.',
   nodata: 'Movies with something unusual missing: no poster, no cast, no IMDb rating, no genres or no length. A new film may simply not have them yet; for an old one the match is often wrong, so open the movie or use Revise to check it is the right IMDb title.',
+  mismatch: 'Movies that are probably matched to the wrong IMDb title: another title with the same name and year has far more votes, is a feature film while the match is a short, video or TV title, or has an IMDb rating while the match has none. Press Use the other title to switch, or open the movie to compare first. Ignore the row when the match is right. Matches you set yourself are not listed.',
   samename: 'IMDb has more than one title with the same name and the same year as these movies (a film and its remake or short, two films with one name). The file may belong to the other one: open the movie, compare, and use Fix match or Revise if it is wrong. Ignore the row when the match is right.',
   noposter: 'No poster was found for these. Retry downloads the missing ones from IMDb, or use Add a poster to choose an image file, or paste an image address.',
   novideo: 'The folder of this title (in your movie folders) has no video file: it is empty, or holds only junk such as .nfo, .jpg or .url files, or only a sample. Remove the title from your list. This hides it in the library; your list files and folders are not changed, and it stays out of every update. Needs your movie folders in Settings.',
@@ -1137,7 +1138,7 @@ const prOpen = kind => (PR.iss?.[kind] || []).filter(r => !r.ignored);
 const prDupes = () => prOpen('dupes').filter(r => r.sub !== 'series');  // series are listed in their own tab, not counted
 const prCount = a => a === 'match' ? PR.rows.length : a === 'dupes' ? prDupes().length
   : a === 'quality' ? prOpen('lowq').length + prOpen('unknownq').length + prOpen('realq').length
-  : prOpen('novideo').length + prOpen('namediff').length + prOpen('yeardiff').length + prOpen('runtime').length + prOpen('fatitle').length + prOpen('nonfilm').length + prOpen('noposter').length + prOpen('nodata').length + prOpen('samename').length;
+  : prOpen('novideo').length + prOpen('namediff').length + prOpen('yeardiff').length + prOpen('runtime').length + prOpen('fatitle').length + prOpen('nonfilm').length + prOpen('noposter').length + prOpen('nodata').length + prOpen('samename').length + prOpen('mismatch').length;
 function prIssueRows() {
   const sub = prSub(), kind = PR.area === 'dupes' ? 'dupes' : sub;
   let rows = PR.iss?.[kind] || [];
@@ -1159,7 +1160,7 @@ async function openProblems() {
 
 // Fix match is offered on a row when its match may be wrong. With several files the user picks which file is the wrong one
 // (the app cannot know: Keep / Lower quality only compares quality), so each file gets its own button and box.
-const issueCanFix = r => (PR.area === 'other' && ['namediff', 'yeardiff', 'runtime', 'samename'].includes(PR.sub.other)) || (PR.area === 'dupes' && r.sub !== 'versions' && r.sub !== 'copies');
+const issueCanFix = r => (PR.area === 'other' && ['namediff', 'yeardiff', 'runtime', 'samename', 'mismatch'].includes(PR.sub.other)) || (PR.area === 'dupes' && r.sub !== 'versions' && r.sub !== 'copies');
 const issueHtml = r => `<div class="ck iss${r.ignored ? ' done' : ''}" data-ik="${esc(r.ikey)}">
   <div style="min-width:0">
     <div class="im"><b>${esc(r.title)}</b> ${r.year || ''} <small>${[r.rating ? 'IMDb ' + r.rating : '', r.votes ? fmtVotes(r.votes) + ' votes' : ''].filter(Boolean).join(' · ')}</small>
@@ -1174,6 +1175,7 @@ const issueHtml = r => `<div class="ck iss${r.ignored ? ' done' : ''}" data-ik="
   <div class="isbtn">
     ${PR.area === 'dupes' && r.sub === 'series' ? `<button type="button" class="btn outline small" data-series="0" data-sk="${esc(r.k)}">Not a series</button>` : PR.area === 'dupes' ? `<button type="button" class="btn outline small" data-series="1" data-sk="${esc(r.k)}">This is a series</button>` : ''}
     <button type="button" class="btn danger small" data-rmrow="${esc(r.ikey)}">${r.files.length > 1 ? 'Remove all from list' : 'Remove from list'}</button>
+    ${r.better ? `<button type="button" class="btn small" data-switch="${esc(r.ikey)}" title="${esc(r.better + ' ' + (r.better_title || ''))}">${tr('Use the other title')}</button><a class="btn ghost small" href="${ttUrl(r.better)}" target="_blank">${tr('View the other title')}</a>` : ''}
     ${r.tt && PR.area === 'other' && PR.sub.other === 'noposter' ? `<button type="button" class="btn small" data-padd="${+r.tt.slice(2)}">Add a poster…</button>` : ''}
     ${ALL.some(m => m.k === r.k) ? `<button type="button" class="btn outline small" data-open="${esc(r.k)}">Open movie</button>` : ''}
     ${r.sub !== 'mixed' && r.sub !== 'copies' && r.files.some(f => f.verdict === 'lower' || f.verdict === 'same') ? `<button type="button" class="btn outline small" data-copy="${esc(r.ikey)}">${I('copy', 'sm')}Copy ${r.files.some(f => f.paths?.length) ? 'paths' : 'names'} to remove</button>` : ''}
@@ -1642,6 +1644,16 @@ const DIALOG_CLICKS = {
     }
     if (await posterClick(t, async () => { PR.iss = await api('/api/issues'); probList(); poll(); })) return;
     if (t.dataset.open) { const m = ALL.find(x => x.k === t.dataset.open); if (m) { closeModal(); openMovie(m); } return; }
+    if (t.dataset.switch) {  // Serious mismatch: every file of the movie gets the other IMDb title
+      const r = prIssueRows().rows.find(x => x.ikey === t.dataset.switch); if (!r) return;
+      t.disabled = true; t.textContent = tr('Saving…');
+      await api('/api/revise', { ids: r.files.map(f => f.id), imdb: r.better });
+      toast(tr('Match changed. The details of the new title are being fetched.'), 'info');
+      for (const k of Object.keys(PR.iss)) if (Array.isArray(PR.iss[k])) PR.iss[k] = PR.iss[k].filter(x => x.k !== r.k);
+      probList(); poll();
+      setTimeout(async () => { PR.iss = await api('/api/issues'); if ($('#dlg').dataset.mode === 'problems') probList(); load(true); }, 2500);
+      return;
+    }
     if (t.dataset.ign !== undefined || t.dataset.restore !== undefined) {
       const ikey = t.dataset.ign ?? t.dataset.restore, undo = t.dataset.restore !== undefined;
       await api('/api/issue/dismiss', { ikey, undo });

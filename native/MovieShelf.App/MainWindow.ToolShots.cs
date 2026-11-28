@@ -70,7 +70,7 @@ public sealed partial class MainWindow
 
         // settings, every tab, in both languages
         Log($"settings window {await Timed(() => SettingsWindow.Open(this, null)):0} ms");
-        var set = Wnd<SettingsWindow>();
+        Window set = this;
         await Snap("s1-general-en", set, 2500);
         foreach (var tab in new[] { "appearance", "online", "maintenance", "log" })
         {

@@ -183,6 +183,10 @@
                     <StackPanel Grid.Column="1" Spacing="4" Width="170">
                         <Button Content="{x:Bind SeriesLabel}" Tag="{x:Bind}" Click="OnSeries" Visibility="{x:Bind SeriesVis}" Style="{StaticResource RowButton}" />
                         <Button Content="{x:Bind RemoveLabel}" Tag="{x:Bind}" Click="OnRemoveRow" Style="{StaticResource RowButton}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                        <Button Tag="{x:Bind}" Click="OnUseBetter" Visibility="{x:Bind BetterVis}" Style="{StaticResource RowButton}" ToolTipService.ToolTip="{x:Bind BetterTip}">
+                            <TextBlock Text="{x:Bind BetterLabel}" TextWrapping="Wrap" TextAlignment="Center" />
+                        </Button>
+                        <Button Content="{x:Bind BetterViewLabel}" Tag="{x:Bind}" Click="OnViewBetter" Visibility="{x:Bind BetterVis}" Style="{StaticResource RowButton}" />
                         <Button Content="{x:Bind PosterLabel}" Tag="{x:Bind}" Click="OnAddPoster" Visibility="{x:Bind PosterVis}" Style="{StaticResource RowButton}" />
                         <Button Content="{x:Bind OpenLabel}" Tag="{x:Bind}" Click="OnOpenMovie" Visibility="{x:Bind OpenVis}" Style="{StaticResource RowButton}" />
                         <Button Tag="{x:Bind}" Click="OnCopy" Visibility="{x:Bind CopyVis}" Style="{StaticResource RowButton}">

@@ -212,6 +212,10 @@ public sealed class IssueVm : INotifyPropertyChanged
     public string SeriesLabel => Loc.T(R.Sub == "series" ? "Not a series" : "This is a series");
     public Visibility SeriesVis => U2.Vis(area == "dupes");
     public string RemoveLabel => Loc.T(R.Files.Count > 1 ? "Remove all from list" : "Remove from list");
+    public string BetterLabel => Loc.T("Use the other title");
+    public string BetterViewLabel => Loc.T("View the other title");
+    public string BetterTip => $"{R.Better} {R.BetterTitle}";
+    public Visibility BetterVis => U2.Vis(R.Better != null && !used);
     public string PosterLabel => Loc.T("Add a poster…");
     public Visibility PosterVis => U2.Vis(R.Tconst != null && sub == "noposter");
     public string OpenLabel => Loc.T("Open movie");
@@ -222,7 +226,7 @@ public sealed class IssueVm : INotifyPropertyChanged
     public Visibility WishVis => U2.Vis(area == "quality" && sub == "lowq");
     public string FixLabel => Loc.T(area == "dupes" ? "Not the same movie? Fix match" : "Wrong movie? Fix match");
     /// <summary>Fix match is offered when the match may be wrong. With several files the user picks which one is wrong (the app cannot know), so each file has its own button.</summary>
-    public bool CanFix => (area == "other" && sub is "namediff" or "yeardiff" or "runtime" or "samename") || (area == "dupes" && R.Sub is not ("versions" or "copies"));
+    public bool CanFix => (area == "other" && sub is "namediff" or "yeardiff" or "runtime" or "samename" or "mismatch") || (area == "dupes" && R.Sub is not ("versions" or "copies"));
     public Visibility FixVis => U2.Vis(CanFix && R.Files.Count <= 1);
     public string IgnoreLabel => Loc.T(R.Ignored ? "Restore" : "Ignore");
     public double RowOpacity => R.Ignored || used ? 0.55 : 1;
@@ -232,6 +236,7 @@ public sealed class IssueVm : INotifyPropertyChanged
     {
         used = true;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RowOpacity)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BetterVis)));
     }
 }
 
@@ -253,7 +258,7 @@ public sealed partial class ProblemsWindow : Window
         ["quality"] = new[] { ("lowq", "Low quality"), ("unknownq", "Unknown quality"), ("realq", "Name vs picture"), ("dubonly", "Dubbed only") },
         ["other"] = new[]
         {
-            ("novideo", "No video file"), ("namediff", "Name differs"), ("yeardiff", "Year differs"), ("runtime", "Length differs"), ("fatitle", "Persian title"), ("nonfilm", "TV, not a film"), ("noposter", "No poster"), ("nodata", "Missing data"), ("samename", "Same name and year"),
+            ("mismatch", "Serious mismatch"), ("novideo", "No video file"), ("namediff", "Name differs"), ("yeardiff", "Year differs"), ("runtime", "Length differs"), ("fatitle", "Persian title"), ("nonfilm", "TV, not a film"), ("noposter", "No poster"), ("nodata", "Missing data"), ("samename", "Same name and year"),
         },
     };
     static readonly Dictionary<string, string> Help = new()
@@ -275,6 +280,7 @@ public sealed partial class ProblemsWindow : Window
         ["runtime"] = "The length of the file is far from IMDb’s runtime: a cut-short download, a different cut, or the wrong movie. Needs ffprobe.",
         ["fatitle"] = "The Persian title from TMDB is written in Latin letters. Open the movie and use Edit next to Persian to type the right one; your edit is kept.",
         ["nodata"] = "Movies with something unusual missing: no poster, no cast, no IMDb rating, no genres or no length. A new film may simply not have them yet; for an old one the match is often wrong, so open the movie or use Revise to check it is the right IMDb title.",
+        ["mismatch"] = "Movies that are probably matched to the wrong IMDb title: another title with the same name and year has far more votes, is a feature film while the match is a short, video or TV title, or has an IMDb rating while the match has none. Press Use the other title to switch, or open the movie to compare first. Ignore the row when the match is right. Matches you set yourself are not listed.",
         ["samename"] = "IMDb has more than one title with the same name and the same year as these movies (a film and its remake or short, two films with one name). The file may belong to the other one: open the movie, compare, and use Fix match or Revise if it is wrong. Ignore the row when the match is right.",
         ["noposter"] = "No poster was found for these. Retry downloads the missing ones from IMDb, or use Add a poster to choose an image file, or paste an image address.",
         ["novideo"] = "The folder of this title (in your movie folders) has no video file: it is empty, or holds only junk such as .nfo, .jpg or .url files, or only a sample. Remove the title from your list. This hides it in the library; your list files and folders are not changed, and it stays out of every update. Needs your movie folders in Settings.",
@@ -793,6 +799,25 @@ public sealed partial class ProblemsWindow : Window
             Say(Loc.T("Match updated"), InfoBarSeverity.Success);
             changed?.Invoke();
         });
+    }
+
+    /// <summary>Serious mismatch: every file of the movie gets the IMDb title that is probably the right one, and its details are fetched.</summary>
+    async void OnUseBetter(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is not IssueVm { R.Better: string tt } v || !int.TryParse(tt.AsSpan(2), out int tc)) return;
+        await Guard(async () =>
+        {
+            var ids = v.R.Files.Select(f => f.Id).ToList();
+            await Task.Run(() => lib.ReviseMovie(ids, tc));
+            v.MarkUsed();
+            Say(Loc.T("Match changed. The details of the new title are being fetched."), InfoBarSeverity.Success);
+            changed?.Invoke();
+        });
+    }
+
+    void OnViewBetter(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is IssueVm { R.Better: string tt }) U2.Launch($"https://www.imdb.com/title/{tt}/");
     }
 
     async void OnFixFile(object sender, RoutedEventArgs e)

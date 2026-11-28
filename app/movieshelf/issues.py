@@ -12,14 +12,17 @@ from rapidfuzz import fuzz
 
 from .checker import EPISODE_RE, RES_RANK, compare_quality, quality_label
 from .probe import real_height_class
+from . import imdb_index
 from .fatitles import is_latin_only
 from .matcher import UNSURE
 from .parse import EDITION_WORDS, key, norm
 
-KINDS = ['novideo', 'dupes', 'lowq', 'unknownq', 'dubonly', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'namediff', 'nodata', 'samename']
+KINDS = ['novideo', 'dupes', 'lowq', 'unknownq', 'dubonly', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'namediff', 'nodata', 'samename', 'mismatch']
 # TV series and mini-series have their own section (Series) and are not problems; these are the rest
 SERIES_TYPES = {'tvSeries', 'tvMiniSeries', 'tvEpisode'}  # several files of these are episodes, not copies
 TV_TYPES = {'tvEpisode': 'TV episode', 'tvSpecial': 'TV special', 'tvShort': 'TV short'}
+# Serious mismatch: another IMDb title with the same name and year is very likely the film the file really is
+MISMATCH_VOTES, MISMATCH_RATIO = 500, 5  # it has at least this many votes, and this many times the votes of the match
 NAME_CLOSE = 70  # similarity from which a different file name counts as a small difference, not another name
 LOW = RES_RANK['576p']  # 576p, 480p and SD count as low quality
 EXTRA_WORDS = re.compile(r'\b(extras?|bonus|featurette|trailer|sample)\b', re.I)
@@ -137,12 +140,32 @@ def _key(f):
     return f'tt{f["tconst"]:07d}' if f['tconst'] else f'f{f["id"]}'
 
 
-_same_cache = {'stamp': None, 'by': {}}  # tconst -> ((title, orig, en_title, year), [text, ...]) for one index file
+_same_cache = {'stamp': None, 'by': {}}  # tconst -> ((title, orig, en_title, year), [twin, ...]) for one index file
+
+
+def twin_text(w):
+    return f'{w["tt"]} ({w["type"] or "title"}, {w["votes"] or 0:,} votes)'
+
+
+def better_twin(t, twins):
+    """(twin, why) when another IMDb title with the same name and year is very likely the right film rather than the match t:
+    it has far more votes, it is a feature film while the match is a short, video or TV title, or the match has no IMDb rating
+    and it has one. (None, None) otherwise. The most voted twin that fits wins."""
+    cv = t['votes'] or 0
+    for w in sorted(twins, key=lambda w: (-(w['votes'] or 0), w['tt'])):
+        ov = w['votes'] or 0
+        if ov >= MISMATCH_VOTES and ov >= MISMATCH_RATIO * max(cv, 1):
+            return w, 'votes'
+        if t['type'] != 'movie' and w['type'] == 'movie' and ov >= max(cv, 100):
+            return w, 'type'
+        if t['rating'] is None and w['rating'] is not None and ov >= 100:
+            return w, 'rating'
+    return None, None
 
 
 def same_name_on_imdb(lib, titles, used):
-    """{tconst: [text, ...]}: for every matched title, the other IMDb titles with the same name and the same year
-    (the file may belong to either). Needs the offline index. Each text: tt number and votes.
+    """{tconst: [twin, ...]}: for every matched title, all the other IMDb titles with the same name and the same year
+    (the file may belong to either). Needs the offline index. Each twin: tt, title, year, type, votes, rating.
     Every IMDb title has a match key for its name and its original name (keys, src 0), and two names that are equal
     when lowercased have the same key, so only the titles sharing a key are read, not every title of every year.
     The answer for a title depends only on its own names and year, so it is kept until the index file changes:
@@ -172,7 +195,7 @@ def same_name_on_imdb(lib, titles, used):
             try:
                 for i in range(0, len(ks), 500):
                     part = ks[i:i + 500]
-                    for r in ix.execute(f'SELECT t.id, t.title, t.orig, t.year, t.votes FROM keys k JOIN titles t ON t.id = k.id '
+                    for r in ix.execute(f'SELECT t.id, t.type, t.title, t.orig, t.year, t.votes, t.rating FROM keys k JOIN titles t ON t.id = k.id '
                                         f'WHERE k.src = 0 AND k.k IN ({",".join("?" * len(part))})', part):
                         rows[r['id']] = r
             finally:
@@ -184,9 +207,8 @@ def same_name_on_imdb(lib, titles, used):
                     if own == r['id'] or (own, r['id']) in seen:
                         continue
                     seen.add((own, r['id']))
-                    lst = by[own][1]
-                    if len(lst) < 5:
-                        lst.append(f'tt{r["id"]:07d} ({r["votes"] or 0:,} votes)')
+                    by[own][1].append({'tt': f'tt{r["id"]:07d}', 'title': r['title'], 'year': r['year'], 'type': imdb_index.TYPE_NAMES.get(r['type']),
+                                       'votes': r['votes'], 'rating': r['rating']})
     return {tc: by[tc][1] for tc in used if tc in by and by[tc][1]}
 
 
@@ -280,15 +302,23 @@ def build(lib, db=None):
                                                   ('genres', not t['genres']), ('length', not t['runtime'])) if missing]
             if lacking:
                 add('nodata', 'Missing: ' + ', '.join(lacking))
-            if f0['tconst'] in same_name:
-                add('samename', 'IMDb has other titles with this name and year: ' + '; '.join(same_name[f0['tconst']]))
+            twins = same_name.get(f0['tconst'])
+            if twins:
+                add('samename', 'IMDb has other titles with this name and year: ' + '; '.join(twin_text(w) for w in twins))
+                w, why = better_twin(t, twins) if not any(f['manual'] for f in fs) else (None, None)
+                if w:
+                    name = f'{w["tt"]} “{w["title"]}”'
+                    note = {'votes': f'Probably the wrong film: {name} has {w["votes"] or 0:,} votes, the match has {t["votes"] or 0:,}',
+                            'type': f'Probably the wrong film: {name} is a feature film, the match is a {t["type"] or "title"}',
+                            'rating': f'Probably the wrong film: the match has no IMDb rating, {name} has one ({w["votes"] or 0:,} votes)'}[why]
+                    add('mismatch', note, why, better=w['tt'], better_title=w['title'])
             if is_latin_only(t['fa']):
                 add('fatitle', f'The Persian title is written in Latin letters: {t["fa"]}')
     by_votes = lambda r: (-(r['votes'] or 0), r['title'] or '')
     for k in ('lowq', 'dubonly'):
         out[k].sort(key=by_votes)
     out['dupes'].sort(key=lambda r: (-(r['wasted'] or 0), (r['title'] or '').lower()))
-    for k in ('novideo', 'unknownq', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'nodata', 'samename'):
+    for k in ('novideo', 'unknownq', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'nodata', 'samename', 'mismatch'):
         out[k].sort(key=lambda r: (r['title'] or '').lower())
     out['namediff'].sort(key=lambda r: (r['sim'], (r['title'] or '').lower()))  # the most different names first
     out['ignored'] = len([1 for k in KINDS for r in out[k] if r['ignored']])

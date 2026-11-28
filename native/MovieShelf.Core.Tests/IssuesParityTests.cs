@@ -80,7 +80,7 @@ public class IssuesParity : IDisposable
     public void EveryKindMatchesPython(string kind)
     {
         var expected = Fixture.GetProperty("report");
-        if (kind != "samename") Assert.NotEmpty(expected.GetProperty(kind).EnumerateArray());   // same name and year needs the IMDb index, which this fixture has no room for: ManualTests covers it
+        if (kind is not ("samename" or "mismatch")) Assert.NotEmpty(expected.GetProperty(kind).EnumerateArray());   // same name and year needs the IMDb index, which this fixture has no room for: ManualTests covers it
         Same(kind, Issues.Build(lib), expected);
     }
 
@@ -141,7 +141,7 @@ public class IssuesParity : IDisposable
     {
         var r = Issues.Build(lib);
         Assert.Equal(r.OpenCount("lowq") + r.OpenCount("unknownq") + r.OpenCount("realq"), r.AreaCount("quality"));
-        Assert.Equal(new[] { "novideo", "namediff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename" }.Sum(r.OpenCount), r.AreaCount("other"));
+        Assert.Equal(new[] { "novideo", "namediff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename", "mismatch" }.Sum(r.OpenCount), r.AreaCount("other"));
         Assert.Equal(r.OpenDupes().Count, r.SubCount("dupes", "all"));
         Assert.True(r.SubCount("dupes", "series") > 0);
         Assert.DoesNotContain(r.Rows("dupes", "all"), x => x.Sub == "series");

@@ -191,7 +191,8 @@ public sealed partial class MainWindow
     /// <summary>Esc closes the nearest thing: the search tips, the movie pane, selection mode, then the search text. False when there was nothing to close.</summary>
     bool EscapeChain()
     {
-        if (SearchPanelOpen) ShowSearchPanel(false);
+        if (SettingsWindow.IsOpen) SettingsWindow.CloseForTest();
+        else if (SearchPanelOpen) ShowSearchPanel(false);
         else if (DetailSplit.IsPaneOpen) CloseDetailPane();
         else if (selecting) SetSelecting(false);
         else if (SearchBox.Text.Length > 0 || F.Q.Length > 0)

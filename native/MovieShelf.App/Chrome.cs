@@ -49,7 +49,11 @@ internal static class Chrome
     public static void Relocalise()
     {
         foreach (var e in Open.ToList()) e.Relocalise?.Invoke();
+        Relocalised?.Invoke();
     }
+
+    /// <summary>For panels inside a window (Settings), which redraw their own text after a language change.</summary>
+    public static event Action? Relocalised;
 
     static void Paint(Window w)
     {

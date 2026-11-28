@@ -187,6 +187,14 @@ public static partial class Loc
         ["Connect an AI model to search in plain words (“funny 90s films with Jim Carrey”, “films like Inception”) and to translate plots. Choose a provider, paste its API key, pick a model and press Test & save."] = "یک مدل هوش مصنوعی وصل کنید تا با زبان ساده جستجو کنید («فیلم‌های کمدی دهه ۹۰ با جیم کری»، «فیلم‌هایی شبیه تلقین») و خلاصه داستان‌ها را ترجمه کنید. سرویس‌دهنده را انتخاب کنید، کلید API را بچسبانید، مدل را برگزینید و «آزمایش و ذخیره» را بزنید.",
         ["Ollama runs models on this PC and needs no key; its address is usually http://localhost:11434. The other providers need an account and an API key from their website, and charge for use."] = "Ollama مدل‌ها را روی همین رایانه اجرا می‌کند و کلید نمی‌خواهد؛ نشانی آن معمولاً http://localhost:11434 است. سرویس‌های دیگر حساب کاربری و کلید API از وب‌سایت خودشان می‌خواهند و هزینه دارند.",
         ["Privacy: what you type into AI search, and the plot of a movie you translate, are sent to the provider you choose. Your library list, files and notes are not sent."] = "حریم خصوصی: آنچه در جستجوی هوشمند می‌نویسید و خلاصه داستان فیلمی که ترجمه می‌کنید به سرویس‌دهنده انتخابی فرستاده می‌شود. فهرست کتابخانه، فایل‌ها و یادداشت‌های شما فرستاده نمی‌شود.",
+        ["Serious mismatch"] = "ناهمخوانی جدی",
+        ["Use the other title"] = "استفاده از عنوان دیگر",
+        ["View the other title"] = "دیدن عنوان دیگر",
+        ["Match changed. The details of the new title are being fetched."] = "تطبیق عوض شد. اطلاعات عنوان تازه در حال دریافت است.",
+        ["Probably the wrong film: {0} has {1} votes, the match has {2}"] = "احتمالاً فیلم اشتباه است: {0} {1} رأی دارد و تطبیق فعلی {2} رأی",
+        ["Probably the wrong film: {0} is a feature film, the match is a {1}"] = "احتمالاً فیلم اشتباه است: {0} فیلم بلند است و تطبیق فعلی {1} است",
+        ["Probably the wrong film: the match has no IMDb rating, {0} has one ({1} votes)"] = "احتمالاً فیلم اشتباه است: تطبیق فعلی امتیاز IMDb ندارد ولی {0} دارد ({1} رأی)",
+        ["Movies that are probably matched to the wrong IMDb title: another title with the same name and year has far more votes, is a feature film while the match is a short, video or TV title, or has an IMDb rating while the match has none. Press Use the other title to switch, or open the movie to compare first. Ignore the row when the match is right. Matches you set yourself are not listed."] = "فیلم‌هایی که احتمالاً به عنوان اشتباهی در IMDb وصل شده‌اند: عنوان دیگری با همین نام و سال رأی بسیار بیشتری دارد، فیلم بلند است در حالی که تطبیق فعلی فیلم کوتاه، ویدیو یا عنوان تلویزیونی است، یا امتیاز IMDb دارد و تطبیق فعلی ندارد. برای عوض کردن «استفاده از عنوان دیگر» را بزنید، یا اول فیلم را باز کنید و مقایسه کنید. اگر تطبیق درست است، ردیف را نادیده بگیرید. تطبیق‌هایی که خودتان انتخاب کرده‌اید فهرست نمی‌شوند.",
         ["Queued: runs after the current job"] = "در صف: پس از کار فعلی اجرا می‌شود",
     };
 }
