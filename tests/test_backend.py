@@ -1680,5 +1680,50 @@ class Updates(TempLibrary):
         self.assertFalse(self.lib.update_info()['newer'])
 
 
+class CustomAiProviders(TempLibrary):
+    """Settings -> AI -> Custom (OpenAI- or Anthropic-compatible): the address is required, the key optional, and only the
+    official Anthropic API gets the effort and fallback fields. A fake opener answers; nothing leaves the test."""
+
+    def fake(self, answer):
+        calls = []
+        return calls, lambda req, timeout=0: (calls.append(req), _Resp(json.dumps(answer).encode('utf-8')))[1]
+
+    def test_openai_compatible_uses_the_address_and_sends_a_key_only_when_given(self):
+        calls, op = self.fake({'choices': [{'message': {'content': 'OK'}}]})
+        self.assertEqual(ai.Client('openai_compat', '', 'm-1', 'http://box:1234/v1/', opener=op).ask('s', 'u'), 'OK')
+        self.assertEqual(calls[0].full_url, 'http://box:1234/v1/chat/completions')
+        self.assertNotIn('authorization', {k.lower() for k, _ in calls[0].header_items()})
+        calls, op = self.fake({'choices': [{'message': {'content': 'OK'}}]})
+        ai.Client('openai_compat', 'sk-1', 'm-1', 'https://openrouter.ai/api/v1', opener=op).ask('s', 'u')
+        self.assertEqual(dict((k.lower(), v) for k, v in calls[0].header_items())['authorization'], 'Bearer sk-1')
+
+    def test_anthropic_compatible_gets_the_plain_messages_shape(self):
+        calls, op = self.fake({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 'OK'}]})
+        self.assertEqual(ai.Client('anthropic_compat', '', 'claude-opus-5-5', 'http://proxy:8080', opener=op).ask('s', 'u'), 'OK')
+        req = calls[0]
+        self.assertEqual(req.full_url, 'http://proxy:8080/v1/messages')
+        h = {k.lower(): v for k, v in req.header_items()}
+        self.assertEqual(h['anthropic-version'], '2026-10-21')
+        self.assertNotIn('x-api-key', h)
+        self.assertNotIn('anthropic-beta', h)
+        body = json.loads(req.data)
+        self.assertNotIn('output_config', body)
+        self.assertNotIn('fallbacks', body)
+
+    def test_a_custom_provider_needs_an_address_and_is_ready_only_with_one(self):
+        with self.assertRaises(ai.AiError) as cm:
+            ai.Client('openai_compat', 'k', 'm', '')
+        self.assertIn('address', str(cm.exception))
+        self.lib.save_settings({'ai_provider': 'anthropic_compat', 'ai_key': ''})
+        self.assertFalse(self.lib.ai_ready())
+        self.lib.save_settings({'ai_url': 'http://proxy:8080'})
+        self.assertTrue(self.lib.ai_ready())
+
+    def test_models_are_listed_from_the_custom_address(self):
+        calls, op = self.fake({'data': [{'id': 'llama-3'}, {'id': 'qwen'}]})
+        self.assertEqual(ai.Client('openai_compat', '', 'x', 'http://box:1234/v1', opener=op).models(), ['llama-3', 'qwen'])
+        self.assertEqual(calls[0].full_url, 'http://box:1234/v1/models')
+
+
 if __name__ == '__main__':
     unittest.main()

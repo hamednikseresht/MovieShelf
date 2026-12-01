@@ -557,7 +557,7 @@ public sealed partial class MainWindow : Window
         void Action(string text, Action click, bool accent = false)
         {
             var b = new Button { Content = Loc.T(text) };
-            if (accent) b.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+            if (accent) b.Primary();
             b.Click += (_, _) => click();
             EmptyButtons.Children.Add(b);
         }

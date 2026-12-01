@@ -6,10 +6,46 @@
 
     <Grid x:Name="Root">
         <Grid.Resources>
-            <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="FontSize" Value="12" />
-                <Setter Property="Padding" Value="10,3" />
-                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <!-- row actions by role (App.xaml), regular size: about 34 px high, 14 px text -->
+            <Style x:Key="RowPrimary" TargetType="Button" BasedOn="{StaticResource RolePrimaryButtonStyle}">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Padding" Value="12,6" />
+                <Setter Property="MinHeight" Value="34" />
+            </Style>
+            <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource RoleSecondaryButtonStyle}">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Padding" Value="12,6" />
+                <Setter Property="MinHeight" Value="34" />
+            </Style>
+            <Style x:Key="RowSubtle" TargetType="Button" BasedOn="{StaticResource RoleSubtleButtonStyle}">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Padding" Value="12,6" />
+                <Setter Property="MinHeight" Value="34" />
+            </Style>
+            <Style x:Key="RowDanger" TargetType="Button" BasedOn="{StaticResource RoleDangerButtonStyle}">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Padding" Value="12,6" />
+                <Setter Property="MinHeight" Value="34" />
+            </Style>
+            <!-- each row a card: about 16 x 20 px padding, 10 px between rows -->
+            <Style x:Key="RowCard" TargetType="Border">
+                <Setter Property="Padding" Value="20,16" />
+                <Setter Property="Margin" Value="0,5" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="RowActions" TargetType="Border">
+                <Setter Property="BorderThickness" Value="0,1,0,0" />
+                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="Padding" Value="0,12,0,0" />
+                <Setter Property="Margin" Value="0,12,0,0" />
+            </Style>
+            <Style x:Key="RowItem" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Padding" Value="16,0" />
+                <Setter Property="MinHeight" Value="0" />
             </Style>
             <Style x:Key="SmallLink" TargetType="HyperlinkButton" BasedOn="{StaticResource DefaultHyperlinkButtonStyle}">
                 <Setter Property="FontSize" Value="12" />
@@ -24,14 +60,15 @@
             </Style>
 
             <DataTemplate x:Key="MatchTemplate" x:DataType="local:MatchVm">
-                <Grid Padding="4,10" ColumnSpacing="12">
+                <Border Style="{StaticResource RowCard}">
+                <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Spacing="5">
+                    <StackPanel Spacing="6">
                         <local:WrapPanel HorizontalSpacing="6" VerticalSpacing="0">
-                            <TextBlock Text="{x:Bind Raw}" FontWeight="SemiBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Bind Raw}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" FlowDirection="LeftToRight" VerticalAlignment="Center" />
                             <HyperlinkButton NavigateUri="{x:Bind GoogleUri}" ToolTipService.ToolTip="{x:Bind GoogleTip}" Style="{StaticResource SmallLink}" AutomationProperties.Name="{x:Bind GoogleTip}">
                                 <FontIcon Glyph="&#xE721;" FontSize="12" />
                             </HyperlinkButton>
@@ -53,12 +90,12 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind Reason}" TextWrapping="Wrap" TextReadingOrder="UseFlowDirection" FontSize="13" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Reason}" TextWrapping="Wrap" TextReadingOrder="UseFlowDirection" FontSize="14" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                         </Grid>
                         <TextBlock Text="{x:Bind DoneText, Mode=OneWay}" Visibility="{x:Bind DoneVis, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
                         <StackPanel Spacing="5" Visibility="{x:Bind OpenVis, Mode=OneWay}">
                             <local:WrapPanel HorizontalSpacing="6" VerticalSpacing="2" Visibility="{x:Bind CurrentVis}">
-                                <TextBlock Text="{x:Bind NowLabel}" VerticalAlignment="Center" FontSize="13" />
+                                <TextBlock Text="{x:Bind NowLabel}" VerticalAlignment="Center" FontSize="14" />
                                 <HyperlinkButton Content="{x:Bind CurrentTitle}" Tag="{x:Bind}" Click="OnCurrentImdb" Style="{StaticResource SmallLink}" FlowDirection="LeftToRight" />
                                 <TextBlock Text="{x:Bind CurrentMeta}" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <Button Tag="{x:Bind}" Click="OnAccept" Style="{StaticResource RowButton}">
@@ -79,37 +116,37 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel FlowDirection="LeftToRight">
-                                                <TextBlock Text="{x:Bind Text}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Text="{x:Bind Text}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                 <TextBlock Text="{x:Bind Detail}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                             </StackPanel>
-                                            <HyperlinkButton Grid.Column="1" Content="{x:Bind ViewLabel}" Tag="{x:Bind}" Click="OnCandImdb" Style="{StaticResource SmallLink}" />
-                                            <Button Grid.Column="2" Content="{x:Bind UseLabel}" Tag="{x:Bind}" Click="OnUseCandidate" Style="{StaticResource RowButton}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="1" Content="{x:Bind ViewLabel}" Tag="{x:Bind}" Click="OnCandImdb" Style="{StaticResource RowSubtle}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Content="{x:Bind UseLabel}" Tag="{x:Bind}" Click="OnUseCandidate" Style="{StaticResource RowPrimary}" VerticalAlignment="Center" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
-                                <Button Content="{x:Bind SearchLabel}" Tag="{x:Bind}" Click="OnSearch" Style="{StaticResource RowButton}" />
-                                <Button Content="{x:Bind NotImdbLabel}" Tag="{x:Bind}" Click="OnNotImdb" Style="{StaticResource RowButton}" />
-                                <Button Content="{x:Bind RemoveLabel}" Tag="{x:Bind}" Click="OnRemoveMatch" Style="{StaticResource RowButton}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                            </StackPanel>
+                            <Border Style="{StaticResource RowActions}" Margin="0,6,0,0">
+                                <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                                    <Button Content="{x:Bind SearchLabel}" Tag="{x:Bind}" Click="OnSearch" Style="{StaticResource RowSubtle}" />
+                                    <Button Content="{x:Bind NotImdbLabel}" Tag="{x:Bind}" Click="OnNotImdb" Style="{StaticResource RowSubtle}" />
+                                    <Button Content="{x:Bind RemoveLabel}" Tag="{x:Bind}" Click="OnRemoveMatch" Style="{StaticResource RowDanger}" />
+                                </local:WrapPanel>
+                            </Border>
                         </StackPanel>
                     </StackPanel>
                     <Border Grid.Column="1" Style="{StaticResource Tag}" VerticalAlignment="Top" Background="{x:Bind ConfBg}">
                         <TextBlock Text="{x:Bind ConfLabel}" FontSize="12" Foreground="{x:Bind ConfFg}" />
                     </Border>
                 </Grid>
+                </Border>
             </DataTemplate>
 
             <DataTemplate x:Key="IssueTemplate" x:DataType="local:IssueVm">
-                <Grid Padding="4,10" ColumnSpacing="14" Opacity="{x:Bind RowOpacity, Mode=OneWay}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Spacing="4">
+                <Border Style="{StaticResource RowCard}" Opacity="{x:Bind RowOpacity, Mode=OneWay}">
+                <StackPanel>
+                    <StackPanel Spacing="6">
                         <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="0">
-                            <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" VerticalAlignment="Center" FlowDirection="LeftToRight" IsTextSelectionEnabled="True" />
+                            <TextBlock Text="{x:Bind Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" FlowDirection="LeftToRight" IsTextSelectionEnabled="True" />
                             <TextBlock Text="{x:Bind Year}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <TextBlock Text="{x:Bind Meta}" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <HyperlinkButton NavigateUri="{x:Bind GoogleUri}" ToolTipService.ToolTip="{x:Bind GoogleTip}" Style="{StaticResource SmallLink}" AutomationProperties.Name="{x:Bind GoogleTip}">
@@ -125,7 +162,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" VerticalAlignment="Top" Margin="0,3,0,0" Visibility="{x:Bind AlertVis}" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind Note}" TextWrapping="Wrap" TextReadingOrder="UseFlowDirection" FontSize="13" Foreground="{x:Bind NoteBrush}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Note}" TextWrapping="Wrap" TextReadingOrder="UseFlowDirection" FontSize="14" Foreground="{x:Bind NoteBrush}" />
                         </Grid>
                         <ItemsControl ItemsSource="{x:Bind Junk}" Visibility="{x:Bind JunkVis}">
                             <ItemsControl.ItemTemplate>
@@ -180,28 +217,30 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="4" Width="170">
-                        <Button Content="{x:Bind SeriesLabel}" Tag="{x:Bind}" Click="OnSeries" Visibility="{x:Bind SeriesVis}" Style="{StaticResource RowButton}" />
-                        <Button Content="{x:Bind RemoveLabel}" Tag="{x:Bind}" Click="OnRemoveRow" Style="{StaticResource RowButton}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                        <Button Tag="{x:Bind}" Click="OnUseBetter" Visibility="{x:Bind BetterVis}" Style="{StaticResource RowButton}" ToolTipService.ToolTip="{x:Bind BetterTip}">
-                            <TextBlock Text="{x:Bind BetterLabel}" TextWrapping="Wrap" TextAlignment="Center" />
-                        </Button>
-                        <Button Content="{x:Bind BetterViewLabel}" Tag="{x:Bind}" Click="OnViewBetter" Visibility="{x:Bind BetterVis}" Style="{StaticResource RowButton}" />
-                        <Button Content="{x:Bind PosterLabel}" Tag="{x:Bind}" Click="OnAddPoster" Visibility="{x:Bind PosterVis}" Style="{StaticResource RowButton}" />
-                        <Button Content="{x:Bind OpenLabel}" Tag="{x:Bind}" Click="OnOpenMovie" Visibility="{x:Bind OpenVis}" Style="{StaticResource RowButton}" />
-                        <Button Tag="{x:Bind}" Click="OnCopy" Visibility="{x:Bind CopyVis}" Style="{StaticResource RowButton}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <FontIcon Glyph="&#xE8C8;" FontSize="11" />
-                                <TextBlock Text="{x:Bind CopyLabel}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Button>
-                        <Button Content="{x:Bind WishLabel}" Tag="{x:Bind}" Click="OnWish" Visibility="{x:Bind WishVis}" Style="{StaticResource RowButton}" />
-                        <Button Tag="{x:Bind}" Click="OnFixIssue" Visibility="{x:Bind FixVis}" Style="{StaticResource RowButton}">
-                            <TextBlock Text="{x:Bind FixLabel}" TextWrapping="Wrap" TextAlignment="Center" />
-                        </Button>
-                        <Button Content="{x:Bind IgnoreLabel}" Tag="{x:Bind}" Click="OnIgnore" Style="{StaticResource RowButton}" />
-                    </StackPanel>
-                </Grid>
+                    <!-- the actions under the row, left to right (right to left in Persian): the fix action (primary), the other actions,
+                         Ignore / Restore (subtle), Remove from list (destructive) last -->
+                    <Border Style="{StaticResource RowActions}">
+                        <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                            <Button Content="{x:Bind BetterLabel}" Tag="{x:Bind}" Click="OnUseBetter" Visibility="{x:Bind BetterVis, Mode=OneWay}" Style="{StaticResource RowPrimary}" ToolTipService.ToolTip="{x:Bind BetterTip}" />
+                            <Button Content="{x:Bind PosterLabel}" Tag="{x:Bind}" Click="OnAddPoster" Visibility="{x:Bind PosterVis}" Style="{StaticResource RowPrimary}" />
+                            <Button Content="{x:Bind WishLabel}" Tag="{x:Bind}" Click="OnWish" Visibility="{x:Bind WishVis}" Style="{StaticResource RowPrimary}" />
+                            <Button Content="{x:Bind FixLabel}" Tag="{x:Bind}" Click="OnFixIssue" Visibility="{x:Bind FixPrimaryVis, Mode=OneWay}" Style="{StaticResource RowPrimary}" />
+                            <Button Content="{x:Bind OpenLabel}" Tag="{x:Bind}" Click="OnOpenMovie" Visibility="{x:Bind OpenVis}" Style="{StaticResource RowButton}" />
+                            <Button Content="{x:Bind BetterViewLabel}" Tag="{x:Bind}" Click="OnViewBetter" Visibility="{x:Bind BetterVis, Mode=OneWay}" Style="{StaticResource RowButton}" />
+                            <Button Content="{x:Bind FixLabel}" Tag="{x:Bind}" Click="OnFixIssue" Visibility="{x:Bind FixSecondaryVis, Mode=OneWay}" Style="{StaticResource RowButton}" />
+                            <Button Tag="{x:Bind}" Click="OnCopy" Visibility="{x:Bind CopyVis}" Style="{StaticResource RowButton}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="13" />
+                                    <TextBlock Text="{x:Bind CopyLabel}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Content="{x:Bind SeriesLabel}" Tag="{x:Bind}" Click="OnSeries" Visibility="{x:Bind SeriesVis}" Style="{StaticResource RowButton}" />
+                            <Button Content="{x:Bind IgnoreLabel}" Tag="{x:Bind}" Click="OnIgnore" Style="{StaticResource RowSubtle}" />
+                            <Button Content="{x:Bind RemoveLabel}" Tag="{x:Bind}" Click="OnRemoveRow" Style="{StaticResource RowDanger}" />
+                        </local:WrapPanel>
+                    </Border>
+                </StackPanel>
+                </Border>
             </DataTemplate>
         </Grid.Resources>
         <Grid.RowDefinitions>
@@ -232,8 +271,8 @@
                 <CheckBox x:Name="ShowIgnored" Grid.Column="1" Click="OnShowIgnored" MinWidth="0" Visibility="Collapsed" />
             </Grid>
             <StackPanel x:Name="BulkRow" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
-                <Button x:Name="RemoveAllBtn" Click="OnRemoveAll" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                <Button x:Name="PostersBtn" Click="OnRetryPosters" Style="{StaticResource AccentButtonStyle}">
+                <Button x:Name="RemoveAllBtn" Click="OnRemoveAll" Style="{StaticResource RoleDangerButtonStyle}" />
+                <Button x:Name="PostersBtn" Click="OnRetryPosters" Style="{StaticResource RolePrimaryButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE896;" FontSize="13" />
                         <TextBlock x:Name="PostersText" />
@@ -243,8 +282,8 @@
         </StackPanel>
 
         <Grid Grid.Row="3">
-            <ListView x:Name="MatchList" ItemTemplate="{StaticResource MatchTemplate}" SelectionMode="None" />
-            <ListView x:Name="IssueList" ItemTemplate="{StaticResource IssueTemplate}" SelectionMode="None" Visibility="Collapsed" />
+            <ListView x:Name="MatchList" ItemTemplate="{StaticResource MatchTemplate}" ItemContainerStyle="{StaticResource RowItem}" SelectionMode="None" />
+            <ListView x:Name="IssueList" ItemTemplate="{StaticResource IssueTemplate}" ItemContainerStyle="{StaticResource RowItem}" SelectionMode="None" Visibility="Collapsed" />
             <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Visibility="Collapsed" Padding="24">
                 <FontIcon x:Name="EmptyIcon" Glyph="&#xE73E;" FontSize="32" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
                 <TextBlock x:Name="EmptyText" TextWrapping="Wrap" TextAlignment="Center" />

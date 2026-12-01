@@ -48,7 +48,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="NewTitle" PlaceholderText="Title (Year), for example Heat (1995)" KeyDown="OnNewKey" />
-                <Button x:Name="AddBtn" Grid.Column="1" Content="Add" Style="{StaticResource AccentButtonStyle}" Click="OnAdd" />
+                <Button x:Name="AddBtn" Grid.Column="1" Content="Add" Style="{StaticResource RolePrimaryButtonStyle}" Click="OnAdd" />
             </Grid>
         </StackPanel>
 

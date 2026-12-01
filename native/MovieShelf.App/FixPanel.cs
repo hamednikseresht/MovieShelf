@@ -29,7 +29,7 @@ public sealed class FixPanel : StackPanel
         Margin = new Thickness(0, 8, 0, 0);
         input = new TextBox { Text = firstQuery ?? "", PlaceholderText = Loc.T("Title and year, or IMDb link / tt-number") };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(input, Loc.T("Search IMDb"));
-        var go = new Button { Content = Loc.T("Search") };
+        var go = new Button { Content = Loc.T("Search") }.Primary();
         var row = new Grid { ColumnSpacing = 8 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -53,7 +53,7 @@ public sealed class FixPanel : StackPanel
 
     Button UseButton(int? tconst)
     {
-        var b = new Button { Content = Loc.T("Use this") };
+        var b = new Button { Content = Loc.T("Use this") }.Primary();
         b.Click += async (_, _) => await Use(b, tconst);
         return b;
     }
@@ -92,7 +92,7 @@ public sealed class FixPanel : StackPanel
         cands.Children.Clear();
         if (found.Count == 0) cands.Children.Add(Note(Loc.T("Nothing found. Try another spelling or paste the IMDb link.")));
         foreach (var c in found) cands.Children.Add(Row(c));
-        var none = new Button { Content = Loc.T("Mark as not on IMDb") };
+        var none = new Button { Content = Loc.T("Mark as not on IMDb") }.Subtle();
         none.Click += async (_, _) => await Use(none, null);
         cands.Children.Add(none);
     }
@@ -120,7 +120,7 @@ public sealed class FixPanel : StackPanel
             FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, FlowDirection = FlowDirection.LeftToRight,
         });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 4, 0, 0) };
-        var view = new Button { Content = Loc.T("View") };
+        var view = new Button { Content = Loc.T("View") }.Subtle();
         view.Click += (_, _) => U2.Launch(U2.ImdbTitleUrl(c.Tconst));
         buttons.Children.Add(view);
         buttons.Children.Add(UseButton(c.Tconst));
@@ -139,7 +139,7 @@ public sealed class FixPanel : StackPanel
         cands.Children.Add(new TextBlock { Text = Loc.T("This file keeps no IMDb data (no poster, cast or ratings). You can fix it again later."), TextWrapping = TextWrapping.Wrap });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var no = new Button { Content = Loc.T("Cancel") };
-        var yes = new Button { Content = Loc.T("Mark as not on IMDb"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var yes = new Button { Content = Loc.T("Mark as not on IMDb") }.Primary();
         void Done(bool result)
         {
             cands.Children.Clear();

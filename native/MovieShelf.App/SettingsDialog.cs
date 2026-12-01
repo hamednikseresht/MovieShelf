@@ -236,7 +236,7 @@ internal sealed class SettingsWindow : ShellPage
     static Button Btn(string text, RoutedEventHandler click, bool accent = false)
     {
         var b = new Button { Content = Loc.T(text) };
-        if (accent) b.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+        if (accent) b.Primary();
         b.Click += click;
         return b;
     }
@@ -580,20 +580,25 @@ internal sealed class SettingsWindow : ShellPage
         var p = Pane();
         var prov = new ComboBox { Header = Loc.T("Provider"), HorizontalAlignment = HorizontalAlignment.Stretch };
         prov.Items.Add(new ComboBoxItem { Content = Loc.T("Off"), Tag = "" });
-        foreach (var x in AiClient.Providers) prov.Items.Add(new ComboBoxItem { Content = x.Label, Tag = x.Key });
+        foreach (var x in AiClient.Providers) prov.Items.Add(new ComboBoxItem { Content = Loc.T(x.Label), Tag = x.Key });
         prov.SelectedIndex = Math.Max(0, prov.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (string)i.Tag == s!.AiProvider));
         var key = new PasswordBox { Header = Loc.T("API key"), PlaceholderText = Loc.T(s!.AiKey != "" ? "Key saved – paste a new one to replace" : "API key") };
         var model = new ComboBox { Header = Loc.T("Model"), IsEditable = true, Text = s.AiModel, HorizontalAlignment = HorizontalAlignment.Stretch };
         var url = new TextBox { Header = Loc.T("Server address (optional)"), Text = s.AiUrl, FlowDirection = FlowDirection.LeftToRight };
         var lang = new TextBox { Header = Loc.T("Translate into"), Text = s.AiLang, PlaceholderText = "Persian" };
         var msg = Note();
+        // a custom provider (any server that speaks the OpenAI or the Anthropic API) has no default address: it must be typed, and the key is optional
+        var customHint = Note(Loc.T("For example https://openrouter.ai/api/v1 (OpenAI-compatible) or your proxy's address. The key is optional for servers that do not need one."));
         string Prov() => prov.SelectedItem is ComboBoxItem { Tag: string t } ? t : "";
         void Shape()
         {
             var pr = AiClient.Find(Prov());
-            key.IsEnabled = pr?.NeedsKey == true;
+            bool custom = AiClient.IsCustom(pr?.Key);
+            key.IsEnabled = pr?.NeedsKey == true || custom;
             model.IsEnabled = url.IsEnabled = lang.IsEnabled = pr != null;
-            url.PlaceholderText = pr?.DefaultUrl ?? "";
+            url.Header = Loc.T(custom ? "Server address" : "Server address (optional)");
+            customHint.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
+            url.PlaceholderText = custom ? "https://openrouter.ai/api/v1" : pr?.DefaultUrl ?? "";
             if (pr != null && string.IsNullOrWhiteSpace(model.Text)) model.Text = pr.DefaultModel;
         }
         Shape();
@@ -644,7 +649,7 @@ internal sealed class SettingsWindow : ShellPage
         }, accent: true);
         Add(p, Heading("AI (optional)"),
             Note(Loc.T("Connect an AI model to search in plain words (“funny 90s films with Jim Carrey”, “films like Inception”) and to translate plots. Choose a provider, paste its API key, pick a model and press Test & save.")),
-            prov, key, Line(model, list), url,
+            prov, key, Line(model, list), url, customHint,
             Note(Loc.T("Ollama runs models on this PC and needs no key; its address is usually http://localhost:11434. The other providers need an account and an API key from their website, and charge for use.")),
             lang, Row(test), msg,
             Note(Loc.T("Privacy: what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you choose. Your library list, files and notes are not sent.")));

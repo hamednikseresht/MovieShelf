@@ -365,7 +365,7 @@ public sealed partial class BackupsWindow : ShellPage
         {
             bool first = lib.FirstRun;
             if (ask && !first && !await WinKit.Confirm(Root.XamlRoot, "Replace your library with this backup?",
-                    "Your current library and the parts you ticked are replaced. A safety copy is saved first, so this can be undone.", "Restore")) return;
+                    "Your current library and the parts you ticked are replaced. A safety copy is saved first, so this can be undone.", "Restore", danger: true)) return;
             var opts = new FullBackupOptions { Settings = On(RsSettings), Keys = On(RsKeys), Lists = On(RsLists), Posters = On(RsPosters), Imdb = On(RsImdb) };
             if (!lib.StartRestoreFullBackup(zipPath, opts))
             {

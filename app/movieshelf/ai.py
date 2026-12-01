@@ -22,7 +22,12 @@ PROVIDERS = [
     ('deepseek', 'DeepSeek', 'deepseek-chat', True, 'https://api.deepseek.com'),
     ('google', 'Google (Gemini)', '', True, 'https://generativelanguage.googleapis.com/v1beta'),
     ('ollama', 'Ollama (on this PC)', '', False, 'http://localhost:11434'),
+    # any service that speaks the OpenAI or the Anthropic API (OpenRouter, Groq, LM Studio, a company proxy …): the address is required,
+    # the key optional
+    ('openai_compat', 'Custom (OpenAI-compatible)', '', False, ''),
+    ('anthropic_compat', 'Custom (Anthropic-compatible)', '', False, ''),
 ]
+CUSTOM = {'openai_compat', 'anthropic_compat'}
 BY_KEY = {p[0]: p for p in PROVIDERS}
 
 SEARCH_PROMPT = '''You turn a request for a personal movie library into the library's search language. Reply with one JSON object only:
@@ -46,7 +51,7 @@ Rules:
 IMAGE_NOTE = ('\nThe request is a picture (a poster, a scene, a cover or a photo of a list). Name the film or films it shows. '
               'Text read from the picture by OCR (may be wrong or empty): {ocr}')
 IMAGE_ASK = 'Which film or films does this picture show?'
-VISION = {'anthropic', 'openai', 'google', 'ollama'}  # providers whose models can read a picture (DeepSeek's chat model cannot)
+VISION = {'anthropic', 'openai', 'google', 'ollama', 'openai_compat', 'anthropic_compat'}  # providers whose models can read a picture (DeepSeek's chat model cannot)
 IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp'}
 MAX_IMAGE = 8 * 1024 * 1024
 
@@ -111,6 +116,8 @@ class Client:
         self.open = opener or urllib.request.urlopen  # tests pass their own
         if p[3] and not self.key:
             raise AiError(f'Add your {p[1]} API key in Settings → AI.')
+        if p[0] in CUSTOM and not self.url:
+            raise AiError('Type the address of your custom provider in Settings → AI.')
 
     def _call(self, url, body=None, headers=None, timeout=120):
         h = {'User-Agent': UA, 'Accept': 'application/json', **(headers or {})}
@@ -135,23 +142,24 @@ class Client:
         if image and k not in VISION:
             raise AiError(f'{self.p[1]} cannot read pictures.')
         b64, mt = (base64.b64encode(image[0]).decode('ascii'), image[1]) if image else (None, None)
-        if k == 'anthropic':
-            h = {'x-api-key': self.key, 'anthropic-version': '2026-10-21'}
+        if k in ('anthropic', 'anthropic_compat'):
+            h = {'anthropic-version': '2026-10-21', **({'x-api-key': self.key} if self.key else {})}
             content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': mt, 'data': b64}}, {'type': 'text', 'text': user}] if image else user
             body = {'model': self.model, 'max_tokens': max_tokens, 'system': system, 'messages': [{'role': 'user', 'content': content}]}
-            if _current_claude(self.model):
+            official = k == 'anthropic'   # effort and the refusal fallback exist on Anthropic's own API only
+            if official and _current_claude(self.model):
                 body['output_config'] = {'effort': 'low'}  # short, simple tasks: quick answers
-            if _fallback_claude(self.model):
+            if official and _fallback_claude(self.model):
                 h['anthropic-beta'] = 'server-side-fallback-2026-07-01'
                 body['fallbacks'] = 'default'
             r = self._call(self.url + '/v1/messages', body, h)
             if r.get('stop_reason') == 'refusal':
                 raise AiError('Claude declined this request.')
             return ''.join(b.get('text') or '' for b in r.get('content') or [] if b.get('type') == 'text')
-        if k in ('openai', 'deepseek'):
+        if k in ('openai', 'deepseek', 'openai_compat'):
             content = [{'type': 'text', 'text': user}, {'type': 'image_url', 'image_url': {'url': f'data:{mt};base64,{b64}'}}] if image else user
             body = {'model': self.model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': content}]}
-            r = self._call(self.url + '/chat/completions', body, {'Authorization': 'Bearer ' + self.key})
+            r = self._call(self.url + '/chat/completions', body, {'Authorization': 'Bearer ' + self.key} if self.key else {})
             return ((r.get('choices') or [{}])[0].get('message') or {}).get('content') or ''
         if k == 'google':
             m = self.model[7:] if self.model.startswith('models/') else self.model
@@ -168,11 +176,11 @@ class Client:
     def models(self):
         """The models this key can use, as the provider lists them."""
         k = self.p[0]
-        if k == 'anthropic':
-            r = self._call(self.url + '/v1/models?limit=100', headers={'x-api-key': self.key, 'anthropic-version': '2026-10-21'}, timeout=30)
+        if k in ('anthropic', 'anthropic_compat'):
+            r = self._call(self.url + '/v1/models?limit=100', headers={'anthropic-version': '2026-10-21', **({'x-api-key': self.key} if self.key else {})}, timeout=30)
             names = [m.get('id') for m in r.get('data') or []]
-        elif k in ('openai', 'deepseek'):
-            r = self._call(self.url + '/models', headers={'Authorization': 'Bearer ' + self.key}, timeout=30)
+        elif k in ('openai', 'deepseek', 'openai_compat'):
+            r = self._call(self.url + '/models', headers={'Authorization': 'Bearer ' + self.key} if self.key else {}, timeout=30)
             names = [m.get('id') for m in r.get('data') or []]
         elif k == 'google':
             r = self._call(self.url + '/models?pageSize=200', headers={'x-goog-api-key': self.key}, timeout=30)

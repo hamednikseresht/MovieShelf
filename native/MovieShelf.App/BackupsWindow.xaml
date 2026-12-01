@@ -99,7 +99,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="SvSummary" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <Button x:Name="SaveFullBtn" Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="OnSaveFull">
+                                <Button x:Name="SaveFullBtn" Grid.Column="1" Style="{StaticResource RolePrimaryButtonStyle}" Click="OnSaveFull">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon Glyph="&#xE896;" FontSize="14" />
                                         <TextBlock Text="Save backup…" />

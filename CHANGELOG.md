@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.10 (2026-12-02)
+
+### 🔘 Buttons that show what they do (both apps)
+- Four clear roles in dialogs, forms and pages: the main action is a filled accent button, other actions (and Cancel) are neutral with a border, low-priority actions are plain accent text, and destructive ones are red: a red button in a confirm dialog, red text and border inside a list
+- Windows dialogs make the main action the default button; Cancel is never the highlighted one, and a red confirm has no default, so Enter never removes anything
+
+### 🤖 Custom AI providers (both apps)
+- **Settings → AI:** **Custom (OpenAI-compatible)** and **Custom (Anthropic-compatible)** for OpenRouter, Groq, LM Studio, a company proxy or any service that speaks either API. Type its server address; the key is optional
+
+### 🩺 Problems
+- The actions sit in one row under each problem instead of a column on the right: the fix first, then the other actions, Ignore, and Remove from list last. Rows and buttons are a little larger
+
 ## 1.0.9 (2026-12-01)
 
 ### 👋 First-run intro (both apps)

@@ -88,7 +88,7 @@ public static partial class Dialogs
                 Grid.SetColumn(back, 2);
                 buttons.Children.Add(back);
             }
-            var next = new Button { Content = Loc.T(last ? "Get started" : "Next"), MinWidth = 110, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+            var next = new Button { Content = Loc.T(last ? "Get started" : "Next"), MinWidth = 110 }.Primary();
             next.Click += (_, _) =>
             {
                 if (last) dlg.Hide();

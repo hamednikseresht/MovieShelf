@@ -197,4 +197,93 @@ public class AiTests : IDisposable
         s.AiProvider = "ollama"; s.AiKey = ""; lib.SaveSettings(s);
         Assert.True(lib.AiReady());
     }
+
+    // ---------- custom providers: any server that speaks the OpenAI or the Anthropic API ----------
+
+    [Fact]
+    public void OpenAiCompatibleSendsTheKeyOnlyWhenGiven()
+    {
+        using var lib = Lib("openai_compat", "m-1", key: "", url: "http://localhost:1234/v1/");
+        answers.Enqueue("""{"choices":[{"message":{"content":"OK"}}]}""");
+        var r = lib.TestAiAsync("openai_compat", "", "m-1", "http://localhost:1234/v1/").Result;
+        Assert.True(r.Ok, r.Message);
+        var (_, url, body, req) = http.Calls.Last();
+        Assert.Equal("http://localhost:1234/v1/chat/completions", url);
+        Assert.False(req.Headers.Contains("Authorization"));
+        Assert.Equal("system", (string?)JsonNode.Parse(body)!["messages"]?[0]?["role"]);
+
+        answers.Enqueue("""{"choices":[{"message":{"content":"OK"}}]}""");
+        Assert.True(lib.TestAiAsync("openai_compat", "k-9", "m-1", "https://openrouter.ai/api/v1").Result.Ok);
+        Assert.Equal("https://openrouter.ai/api/v1/chat/completions", http.Calls.Last().Url);
+        Assert.Equal("Bearer k-9", Header(http.Calls.Last().Req, "Authorization"));
+    }
+
+    [Fact]
+    public void AnthropicCompatibleGetsThePlainMessagesApi()
+    {
+        using var lib = Lib("anthropic_compat", "claude-opus-5-5", key: "", url: "https://proxy.example/");
+        answers.Enqueue("""{"stop_reason":"end_turn","content":[{"type":"text","text":"OK"}]}""");
+        var r = lib.TestAiAsync("anthropic_compat", "", "claude-opus-5-5", "https://proxy.example/").Result;
+        Assert.True(r.Ok, r.Message);
+        var (_, url, body, req) = http.Calls.Last();
+        Assert.Equal("https://proxy.example/v1/messages", url);
+        Assert.Equal("2026-10-21", Header(req, "anthropic-version"));
+        Assert.False(req.Headers.Contains("x-api-key"));
+        Assert.False(req.Headers.Contains("anthropic-beta"));
+        var o = JsonNode.Parse(body)!;
+        Assert.Null(o["output_config"]);
+        Assert.Null(o["fallbacks"]);
+
+        answers.Enqueue("""{"stop_reason":"end_turn","content":[{"type":"text","text":"OK"}]}""");
+        Assert.True(lib.TestAiAsync("anthropic_compat", "k-2", "claude-opus-5-5", "https://proxy.example").Result.Ok);
+        Assert.Equal("k-2", Header(http.Calls.Last().Req, "x-api-key"));
+
+        answers.Enqueue("""{"stop_reason":"refusal","content":[]}""");
+        Assert.False(lib.TestAiAsync("anthropic_compat", "", "claude-opus-5-5", "https://proxy.example").Result.Ok);
+    }
+
+    [Theory]
+    [InlineData("openai_compat")]
+    [InlineData("anthropic_compat")]
+    public void ACustomProviderNeedsAnAddressAndAModel(string provider)
+    {
+        using var lib = Lib(provider, "m", key: "");
+        int before = http.Calls.Count;
+        Assert.Equal("Type the address of your custom provider in Settings → AI.", lib.TestAiAsync(provider, "", "m", "  ").Result.Message);
+        Assert.Contains("Choose a model", lib.TestAiAsync(provider, "", "", "http://box/v1").Result.Message);
+        var e = Record.Exception(() => lib.AiModelsAsync(provider, "", "").Result);
+        Assert.Contains("address", (e as AggregateException)?.InnerException?.Message ?? e?.Message);
+        Assert.Equal(before, http.Calls.Count);
+    }
+
+    [Fact]
+    public void CustomProvidersAreReadyWithAnAddressAndNoKey()
+    {
+        using var lib = Lib("openai_compat", key: "", url: "");
+        Assert.False(lib.AiReady());
+        var s = lib.LoadSettings(); s.AiUrl = "http://localhost:1234/v1"; lib.SaveSettings(s);
+        Assert.True(lib.AiReady());
+        s.AiProvider = "anthropic_compat"; s.AiUrl = " "; lib.SaveSettings(s);
+        Assert.False(lib.AiReady());
+        s.AiUrl = "https://proxy.example"; s.AiKey = "k"; lib.SaveSettings(s);
+        Assert.True(lib.AiReady());
+        Assert.True(AiClient.ReadsImages("openai_compat") && AiClient.ReadsImages("anthropic_compat"));
+        Assert.Equal(new[] { "Custom (OpenAI-compatible)", "Custom (Anthropic-compatible)" },
+            new[] { AiClient.Find("openai_compat")!.Label, AiClient.Find("anthropic_compat")!.Label });
+    }
+
+    [Fact]
+    public void CustomProvidersListTheirModels()
+    {
+        using var lib = Lib("openai_compat", key: "");
+        answers.Enqueue("""{"data":[{"id":"llama-3"},{"id":"qwen-2"}]}""");
+        Assert.Equal(new[] { "llama-3", "qwen-2" }, lib.AiModelsAsync("openai_compat", "", "http://localhost:1234/v1").Result);
+        Assert.Equal("http://localhost:1234/v1/models", http.Calls.Last().Url);
+        Assert.False(http.Calls.Last().Req.Headers.Contains("Authorization"));
+        answers.Enqueue("""{"data":[{"id":"claude-x"}]}""");
+        Assert.Equal(new[] { "claude-x" }, lib.AiModelsAsync("anthropic_compat", "k-3", "https://proxy.example/").Result);
+        Assert.Equal("https://proxy.example/v1/models", http.Calls.Last().Url);
+        Assert.Equal("k-3", Header(http.Calls.Last().Req, "x-api-key"));
+        Assert.Equal("2026-10-21", Header(http.Calls.Last().Req, "anthropic-version"));
+    }
 }

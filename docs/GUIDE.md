@@ -299,6 +299,8 @@ Connect a model in **Settings → AI**: choose the **Provider**, paste the **API
 | **DeepSeek** | An API key from platform.deepseek.com. Default model: `deepseek-chat` |
 | **Google (Gemini)** | An API key from aistudio.google.com. Press **List models** and pick one |
 | **Ollama** | Free, runs on your own PC, no key. Install Ollama, pull a model (`ollama pull llama3.1`), keep the address `http://localhost:11434` |
+| **Custom (OpenAI-compatible)** | Any service that speaks the OpenAI API: OpenRouter (`https://openrouter.ai/api/v1`), Groq (`https://api.groq.com/openai/v1`), LM Studio (`http://localhost:1234/v1`) or a company proxy. Type its server address; the key is optional |
+| **Custom (Anthropic-compatible)** | Any service or proxy that speaks the Anthropic Messages API. Type its server address (without `/v1`); the key is optional |
 
 The paid providers charge for what you use.
 

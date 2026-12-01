@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace MovieShelf.App;
 
-/// <summary>Lays children out left to right and wraps to a new line when the row is full.</summary>
+/// <summary>Lays children out left to right and wraps to a new line when the row is full. Collapsed children take no room and no spacing.</summary>
 public sealed class WrapPanel : Panel
 {
     public double HorizontalSpacing { get; set; }
@@ -14,6 +14,7 @@ public sealed class WrapPanel : Panel
         double x = 0, rowH = 0, w = 0, h = 0;
         foreach (var c in Children)
         {
+            if (c.Visibility == Visibility.Collapsed) continue;
             c.Measure(new Windows.Foundation.Size(available.Width, available.Height));
             var d = c.DesiredSize;
             if (x > 0 && x + d.Width > available.Width)
@@ -35,6 +36,7 @@ public sealed class WrapPanel : Panel
         double x = 0, y = 0, rowH = 0;
         foreach (var c in Children)
         {
+            if (c.Visibility == Visibility.Collapsed) { c.Arrange(new Windows.Foundation.Rect(0, 0, 0, 0)); continue; }
             var d = c.DesiredSize;
             if (x > 0 && x + d.Width > final.Width)
             {

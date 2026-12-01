@@ -1124,7 +1124,7 @@ class Library:
     def ai_ready(self):
         s = self.settings()
         p = ai.BY_KEY.get(s.get('ai_provider') or '')
-        return bool(p) and (not p[3] or bool(s.get('ai_key')))
+        return bool(p) and (not p[3] or bool(s.get('ai_key'))) and (p[0] not in ai.CUSTOM or bool((s.get('ai_url') or '').strip()))
 
     def _ai(self):
         s = self.settings()

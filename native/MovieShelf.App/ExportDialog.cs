@@ -336,8 +336,7 @@ public static partial class Dialogs
             HelpWindow.Open("export");
         };
         // Enter in a text box must not start an export
-        dlg.DefaultButton = ContentDialogButton.None;
-        dlg.PrimaryButtonStyle = (Style)Application.Current.Resources["AccentButtonStyle"];
+        dlg.Buttons(enterSubmits: false);
         dlg.IsPrimaryButtonEnabled = false;
         if (main.Content is FrameworkElement fe) dlg.RequestedTheme = fe.RequestedTheme;
 

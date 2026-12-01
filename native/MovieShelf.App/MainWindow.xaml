@@ -434,7 +434,7 @@
                                     <StackPanel x:Name="FaEditor" Visibility="Collapsed" Spacing="6">
                                         <TextBox x:Name="FaInput" PlaceholderText="عنوان فارسی" FlowDirection="RightToLeft" />
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <Button Content="Save" Click="OnFaSave" Style="{StaticResource AccentButtonStyle}" />
+                                            <Button Content="Save" Click="OnFaSave" Style="{StaticResource RolePrimaryButtonStyle}" />
                                             <Button Content="Reset" Click="OnFaReset" ToolTipService.ToolTip="Go back to the title from TMDB" />
                                             <HyperlinkButton Content="Cancel" Click="OnFaCancel" />
                                         </StackPanel>
@@ -477,7 +477,7 @@
                                         </StackPanel>
                                     </local:WrapPanel>
                                     <local:WrapPanel x:Name="LinksPanel" HorizontalSpacing="6" VerticalSpacing="6">
-                                        <Button x:Name="ImdbLink" Click="OnOpenImdb" Style="{StaticResource AccentButtonStyle}" />
+                                        <Button x:Name="ImdbLink" Click="OnOpenImdb" Style="{StaticResource RolePrimaryButtonStyle}" />
                                         <Button x:Name="LetterboxdLink" Content="Letterboxd" Click="OnOpenLetterboxd" />
                                         <Button x:Name="TmdbLink" Content="TMDB" Click="OnOpenTmdb" />
                                         <Button x:Name="TrailerLink" Content="Trailer" Click="OnOpenTrailer" />
@@ -656,7 +656,7 @@
                                 <Button Content="Remove from list" Tag="remove" Click="OnBulk" />
                                 <HyperlinkButton Content="Select all results" Tag="all" Click="OnBulk" />
                                 <HyperlinkButton Content="Clear" Tag="none" Click="OnBulk" />
-                                <Button Content="Done" Tag="done" Click="OnBulk" Style="{StaticResource AccentButtonStyle}" />
+                                <Button Content="Done" Tag="done" Click="OnBulk" Style="{StaticResource RolePrimaryButtonStyle}" />
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

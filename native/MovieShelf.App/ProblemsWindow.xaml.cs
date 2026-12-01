@@ -228,6 +228,10 @@ public sealed class IssueVm : INotifyPropertyChanged
     /// <summary>Fix match is offered when the match may be wrong. With several files the user picks which one is wrong (the app cannot know), so each file has its own button.</summary>
     public bool CanFix => (area == "other" && sub is "namediff" or "yeardiff" or "runtime" or "samename" or "mismatch") || (area == "dupes" && R.Sub is not ("versions" or "copies"));
     public Visibility FixVis => U2.Vis(CanFix && R.Files.Count <= 1);
+    /// <summary>The row's fix action leads the button row as the primary button: Use the other title, Add a poster…, Add to wishlist, or else Fix match.</summary>
+    bool OtherFix => (R.Better != null && !used) || PosterVis == Visibility.Visible || WishVis == Visibility.Visible;
+    public Visibility FixPrimaryVis => U2.Vis(CanFix && R.Files.Count <= 1 && !OtherFix);
+    public Visibility FixSecondaryVis => U2.Vis(CanFix && R.Files.Count <= 1 && OtherFix);
     public string IgnoreLabel => Loc.T(R.Ignored ? "Restore" : "Ignore");
     public double RowOpacity => R.Ignored || used ? 0.55 : 1;
 
@@ -237,6 +241,8 @@ public sealed class IssueVm : INotifyPropertyChanged
         used = true;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RowOpacity)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BetterVis)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FixPrimaryVis)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FixSecondaryVis)));
     }
 }
 
@@ -646,7 +652,7 @@ public sealed partial class ProblemsWindow : ShellPage
 
     void OnCandImdb(object sender, RoutedEventArgs e)
     {
-        if (((HyperlinkButton)sender).Tag is CandVm c) U2.Launch(U2.ImdbTitleUrl(c.C.Tconst));
+        if (((FrameworkElement)sender).Tag is CandVm c) U2.Launch(U2.ImdbTitleUrl(c.C.Tconst));
     }
 
     // ---------- removing from the list ----------
@@ -655,7 +661,7 @@ public sealed partial class ProblemsWindow : ShellPage
     {
         if (ids.Count == 0) return;
         string title = ids.Count == 1 ? Loc.T("Remove this title from your list?") : string.Format(Loc.T("Remove {0} titles from your list?"), ids.Count.ToString("N0"));
-        if (!await WinKit.Confirm(Root.XamlRoot, title, "They are hidden from the library and no update brings them back. Your list files and your movie files are not changed.", "Remove from list")) return;
+        if (!await WinKit.Confirm(Root.XamlRoot, title, "They are hidden from the library and no update brings them back. Your list files and your movie files are not changed.", "Remove from list", danger: true)) return;
         // the rows go at once; the library is written and the lists are built again behind them
         var gone = ids.ToHashSet();
         matches.RemoveAll(p => gone.Contains(p.FileId));

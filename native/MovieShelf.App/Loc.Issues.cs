@@ -167,6 +167,12 @@ public static partial class Loc
         ["Model"] = "مدل",
         ["List models"] = "فهرست مدل‌ها",
         ["Server address (optional)"] = "نشانی سرور (اختیاری)",
+        ["Server address"] = "نشانی سرور",
+        ["Custom (OpenAI-compatible)"] = "سفارشی (سازگار با OpenAI)",
+        ["Custom (Anthropic-compatible)"] = "سفارشی (سازگار با Anthropic)",
+        ["For example https://openrouter.ai/api/v1 (OpenAI-compatible) or your proxy's address. The key is optional for servers that do not need one."] =
+            "برای نمونه https://openrouter.ai/api/v1 (سازگار با OpenAI) یا نشانی پراکسی خودتان. برای سرورهایی که کلید نمی‌خواهند، کلید اختیاری است.",
+        ["Type the address of your custom provider in Settings → AI."] = "نشانی ارائه‌دهنده سفارشی خود را در تنظیمات ← هوش مصنوعی بنویسید.",
         ["Translate into"] = "ترجمه به",
         ["Translate"] = "ترجمه",
         ["Translate again"] = "ترجمه دوباره",

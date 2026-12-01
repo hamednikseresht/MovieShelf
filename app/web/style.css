@@ -806,3 +806,32 @@ html[lang=fa] .ri[aria-current=page]::before { left: auto; right: 0; }
 .intro-dots i.on { width: 18px; background: var(--primary); }
 .intro-btns { display: flex; align-items: center; gap: 8px; }
 .intro-btns .sp { flex: 1; }
+
+/* ---------- 1.0.10: four button roles that look different (Fluent) ----------
+   primary: accent fill, semibold · secondary (outline): neutral surface with a border and a darker bottom edge
+   subtle (ghost): transparent, accent text · destructive: red fill in a confirm, red text and border in a list row */
+.btn { font-weight: 600; box-shadow: none; }
+.btn:not(.outline):not(.ghost):not(.plain):not(.danger):not(.danger-soft) { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.btn.outline { background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-bottom-color: color-mix(in srgb, var(--foreground) 22%, transparent); font-weight: 400; }
+.btn.outline:hover { background: color-mix(in srgb, var(--card) 92%, var(--foreground) 8%); }
+.btn.ghost { background: transparent; color: var(--primary); border-color: transparent; font-weight: 400; }
+.btn.ghost:hover { background: var(--accent); }
+.btn.danger { background: var(--destructive); color: var(--destructive-foreground); border-color: transparent; }
+.btn.danger-soft { background: var(--card); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent); font-weight: 400; }
+.btn.danger-soft:hover { background: var(--bad-bg); }
+.btn:disabled { opacity: .4; }
+/* dialog button rows: the primary action stands out against Cancel and the rest */
+.btns { gap: 8px; }
+
+/* ---------- Problems: the actions in one row under each problem; rows and buttons a little larger ---------- */
+.ck.iss, .ck-list > .ck { font-size: 14px; padding: 16px 20px; }
+.ck.iss { grid-template-columns: 1fr; gap: 10px; }
+.ck-list { gap: 10px; }
+.ck .im b, .ck .nm { font-size: 15px; }
+.isbtn { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); }
+.isbtn .btn { height: 34px; font-size: 14px; padding: 0 14px; }
+.isbtn-sp { flex: 1; }
+.cand .btn { height: 34px; font-size: 14px; }
+@media (max-width: 640px) { .isbtn-sp { display: none; } }
+/* Settings -> AI: the key and the server address get room for a full address */
+#s-aik, #s-aiu { width: min(560px, 100%); }

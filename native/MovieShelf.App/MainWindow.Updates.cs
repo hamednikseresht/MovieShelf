@@ -99,7 +99,7 @@ public sealed partial class MainWindow
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 12) };
         if (u.CanApply)
         {
-            var now = new Button { Content = Loc.T(updBusy ? "Updating…" : "Install the update"), Style = (Style)Application.Current.Resources["AccentButtonStyle"], IsEnabled = !updBusy };
+            var now = new Button { Content = Loc.T(updBusy ? "Updating…" : "Install the update"), IsEnabled = !updBusy }.Primary();
             now.Click += async (_, _) => await UpdateNow();
             row.Children.Add(now);
         }

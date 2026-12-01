@@ -84,7 +84,7 @@
             <TextBlock Text="Franchises in your library, and the movies of each that you do not have yet. The list of parts comes from TMDB."
                        TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <StackPanel Orientation="Horizontal" Spacing="12">
-                <Button x:Name="FetchBtn" Click="OnFetch" Style="{StaticResource AccentButtonStyle}">
+                <Button x:Name="FetchBtn" Click="OnFetch" Style="{StaticResource RolePrimaryButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE896;" FontSize="14" />
                         <TextBlock Text="Fetch collection details" />

@@ -697,13 +697,20 @@ let STAB = 'general';
 // Settings -> AI: key, label, default model, needs a key, default address (the same list as movieshelf/ai.py)
 const AI_PROVIDERS = [['anthropic', 'Anthropic (Claude)', 'claude-opus-5-5', true, 'https://api.anthropic.com'], ['openai', 'OpenAI', '', true, 'https://api.openai.com/v1'],
   ['deepseek', 'DeepSeek', 'deepseek-chat', true, 'https://api.deepseek.com'], ['google', 'Google (Gemini)', '', true, 'https://generativelanguage.googleapis.com/v1beta'],
-  ['ollama', 'Ollama (on this PC)', '', false, 'http://localhost:11434']];
+  ['ollama', 'Ollama (on this PC)', '', false, 'http://localhost:11434'],
+  ['openai_compat', 'Custom (OpenAI-compatible)', '', false, ''], ['anthropic_compat', 'Custom (Anthropic-compatible)', '', false, '']];
+const AI_CUSTOM = new Set(['openai_compat', 'anthropic_compat']);
 let AI_READY = false, TITLE_LANG = '';
 function aiShape(changed) {
   const p = AI_PROVIDERS.find(x => x[0] === $('#s-aip').value);
-  $('#s-aik').disabled = !p || !p[3];
+  const custom = p && AI_CUSTOM.has(p[0]);
+  $('#s-aik').disabled = !p || (!p[3] && !custom);   // a custom server may want a key: the box stays open, empty is fine
   ['#s-aim', '#s-aiu', '#s-ail', '#s-ai-list', '#s-ai-save'].forEach(s => { $(s).disabled = !p; });
-  $('#s-aiu').placeholder = p ? p[4] : '';
+  $('#s-aiu').placeholder = p ? (custom ? 'https://openrouter.ai/api/v1' : p[4]) : '';
+  $('label[for=s-aiu]').textContent = tr(custom ? 'Server address' : 'Server address (optional)');
+  $('#s-aiu-hint').textContent = tr(custom
+    ? 'For example https://openrouter.ai/api/v1 (OpenAI-compatible) or your proxy’s address. The key is optional for servers that do not need one.'
+    : 'Ollama runs models on this PC and needs no key; its address is usually http://localhost:11434. The other providers need an account and an API key from their website, and charge for use.');
   if (p && (changed || !$('#s-aim').value)) $('#s-aim').value = p[2];
 }
 const aiBody = () => ({ provider: $('#s-aip').value, key: $('#s-aik').value.trim(), model: $('#s-aim').value.trim(), url: $('#s-aiu').value.trim(), lang: $('#s-ail').value.trim() });
@@ -860,7 +867,7 @@ async function openSettings(tab) {
           <div class="line"><input type="text" id="s-aim" list="s-aim-list" dir="ltr" value="${esc(s.ai_model || '')}" autocomplete="off"><datalist id="s-aim-list"></datalist><button type="button" class="btn outline" id="s-ai-list">List models</button></div></div>
         <div class="setrow"><label for="s-aiu">Server address (optional)</label>
           <input type="text" id="s-aiu" dir="ltr" value="${esc(s.ai_url || '')}" autocomplete="off">
-          <div class="hint">Ollama runs models on this PC and needs no key; its address is usually http://localhost:11434. The other providers need an account and an API key from their website, and charge for use.</div></div>
+          <div class="hint" id="s-aiu-hint">Ollama runs models on this PC and needs no key; its address is usually http://localhost:11434. The other providers need an account and an API key from their website, and charge for use.</div></div>
         <div class="setrow"><label for="s-ail">Translate into</label>
           <input type="text" id="s-ail" value="${esc(s.ai_lang || 'Persian')}" placeholder="Persian"></div>
         <div class="btns"><button type="button" class="btn" id="s-ai-save">Test &amp; save</button></div>
@@ -1370,6 +1377,28 @@ async function openProblems() {
 // Fix match is offered on a row when its match may be wrong. With several files the user picks which file is the wrong one
 // (the app cannot know: Keep / Lower quality only compares quality), so each file gets its own button and box.
 const issueCanFix = r => (PR.area === 'other' && ['namediff', 'yeardiff', 'runtime', 'samename', 'mismatch'].includes(PR.sub.other)) || (PR.area === 'dupes' && r.sub !== 'versions' && r.sub !== 'copies');
+// The actions of a problem row, in one line under it: the row's fix first as the primary button, then the other actions,
+// Ignore (subtle), and Remove from list (destructive) last.
+function issueButtons(r) {
+  const noposter = r.tt && PR.area === 'other' && PR.sub.other === 'noposter', lowq = PR.area === 'quality' && PR.sub.quality === 'lowq';
+  const fix = r.files.length === 1 && issueCanFix(r);
+  const main = r.better ? 'switch' : noposter ? 'padd' : lowq ? 'pwish' : fix ? 'fix' : '';
+  const cls = k => k === main ? 'btn' : 'btn outline';
+  const out = [];
+  if (r.better) out.push(`<button type="button" class="${cls('switch')}" data-switch="${esc(r.ikey)}" title="${esc(r.better + ' ' + (r.better_title || ''))}">${tr('Use the other title')}</button>`);
+  if (noposter) out.push(`<button type="button" class="${cls('padd')}" data-padd="${+r.tt.slice(2)}">Add a poster…</button>`);
+  if (lowq) out.push(`<button type="button" class="${cls('pwish')}" data-pwish="${esc(r.ikey)}">Add to wishlist</button>`);
+  if (fix) out.push(`<button type="button" class="${cls('fix')}" data-fix="${r.files[0].id}">${PR.area === 'dupes' ? 'Not the same movie? Fix match' : 'Wrong movie? Fix match'}</button>`);
+  if (r.better) out.push(`<a class="btn ghost" href="${ttUrl(r.better)}" target="_blank">${tr('View the other title')}</a>`);
+  if (ALL.some(m => m.k === r.k)) out.push(`<button type="button" class="btn outline" data-open="${esc(r.k)}">Open movie</button>`);
+  if (r.sub !== 'mixed' && r.sub !== 'copies' && r.files.some(f => f.verdict === 'lower' || f.verdict === 'same'))
+    out.push(`<button type="button" class="btn outline" data-copy="${esc(r.ikey)}">${I('copy', 'sm')}Copy ${r.files.some(f => f.paths?.length) ? 'paths' : 'names'} to remove</button>`);
+  if (r.sub === 'copies') out.push(`<button type="button" class="btn outline" data-copy="${esc(r.ikey)}">${I('copy', 'sm')}Copy extra paths</button>`);
+  if (PR.area === 'dupes') out.push(r.sub === 'series' ? `<button type="button" class="btn outline" data-series="0" data-sk="${esc(r.k)}">Not a series</button>` : `<button type="button" class="btn outline" data-series="1" data-sk="${esc(r.k)}">This is a series</button>`);
+  out.push(r.ignored ? `<button type="button" class="btn ghost" data-restore="${esc(r.ikey)}">Restore</button>` : `<button type="button" class="btn ghost" data-ign="${esc(r.ikey)}">Ignore</button>`);
+  out.push(`<span class="isbtn-sp"></span><button type="button" class="btn danger-soft" data-rmrow="${esc(r.ikey)}">${r.files.length > 1 ? 'Remove all from list' : 'Remove from list'}</button>`);
+  return out.join('');
+}
 const issueHtml = r => `<div class="ck iss${r.ignored ? ' done' : ''}" data-ik="${esc(r.ikey)}">
   <div style="min-width:0">
     <div class="im"><b>${esc(r.title)}</b> ${r.year || ''} <small>${[r.rating ? 'IMDb ' + r.rating : '', r.votes ? fmtVotes(r.votes) + ' votes' : ''].filter(Boolean).join(' · ')}</small>
@@ -1381,24 +1410,14 @@ const issueHtml = r => `<div class="ck iss${r.ignored ? ' done' : ''}" data-ik="
     ${r.files.length > 1 ? '' : `<div class="fixbox" data-fixbox="${r.files[0].id}"></div>`}
     ${r.tt && PR.area === 'other' && PR.sub.other === 'noposter' ? `<div data-pbox="${+r.tt.slice(2)}"></div>` : ''}
   </div>
-  <div class="isbtn">
-    ${PR.area === 'dupes' && r.sub === 'series' ? `<button type="button" class="btn outline small" data-series="0" data-sk="${esc(r.k)}">Not a series</button>` : PR.area === 'dupes' ? `<button type="button" class="btn outline small" data-series="1" data-sk="${esc(r.k)}">This is a series</button>` : ''}
-    <button type="button" class="btn danger small" data-rmrow="${esc(r.ikey)}">${r.files.length > 1 ? 'Remove all from list' : 'Remove from list'}</button>
-    ${r.better ? `<button type="button" class="btn small" data-switch="${esc(r.ikey)}" title="${esc(r.better + ' ' + (r.better_title || ''))}">${tr('Use the other title')}</button><a class="btn ghost small" href="${ttUrl(r.better)}" target="_blank">${tr('View the other title')}</a>` : ''}
-    ${r.tt && PR.area === 'other' && PR.sub.other === 'noposter' ? `<button type="button" class="btn small" data-padd="${+r.tt.slice(2)}">Add a poster…</button>` : ''}
-    ${ALL.some(m => m.k === r.k) ? `<button type="button" class="btn outline small" data-open="${esc(r.k)}">Open movie</button>` : ''}
-    ${r.sub !== 'mixed' && r.sub !== 'copies' && r.files.some(f => f.verdict === 'lower' || f.verdict === 'same') ? `<button type="button" class="btn outline small" data-copy="${esc(r.ikey)}">${I('copy', 'sm')}Copy ${r.files.some(f => f.paths?.length) ? 'paths' : 'names'} to remove</button>` : ''}
-    ${r.sub === 'copies' ? `<button type="button" class="btn outline small" data-copy="${esc(r.ikey)}">${I('copy', 'sm')}Copy extra paths</button>` : ''}
-    ${PR.area === 'quality' && PR.sub.quality === 'lowq' ? `<button type="button" class="btn outline small" data-pwish="${esc(r.ikey)}">Add to wishlist</button>` : ''}
-    ${r.files.length === 1 && issueCanFix(r) ? `<button type="button" class="btn outline small" data-fix="${r.files[0].id}">${PR.area === 'dupes' ? 'Not the same movie? Fix match' : 'Wrong movie? Fix match'}</button>` : ''}
-    ${r.ignored ? `<button type="button" class="btn ghost small" data-restore="${esc(r.ikey)}">Restore</button>` : `<button type="button" class="btn ghost small" data-ign="${esc(r.ikey)}">Ignore</button>`}
+  <div class="isbtn">${issueButtons(r)}</div>
   </div></div>`;
 
 function probMatching() {
   const n = k => k === 'all' ? PR.rows.length : PR.rows.filter(r => r.conf === k).length;
   const rows = PR.rows.filter(r => PR.tab === 'all' || r.conf === PR.tab);
   const cand = (c, fid) => `<div class="cand"><div><b>${esc(c.title)}</b> ${c.year || ''}<small>${esc([TYPE_LABEL[c.type] || c.type, c.orig, c.rating ? 'IMDb ' + c.rating : '', c.votes ? fmtVotes(c.votes) + ' votes' : '', pad7(c.tconst)].filter(Boolean).join(' · '))}</small></div>
-      <a class="btn ghost small" href="${ttUrl(pad7(c.tconst))}" target="_blank">View</a><button type="button" class="btn small" data-use="${c.tconst}" data-f="${fid}">Use this</button></div>`;
+      <a class="btn ghost" href="${ttUrl(pad7(c.tconst))}" target="_blank">View</a><button type="button" class="btn" data-use="${c.tconst}" data-f="${fid}">Use this</button></div>`;
   return `<p class="pr-help">These names could not be matched for sure: a different name on IMDb, a wrong year, or several movies with the same title. Confirm the current match, pick another, or search.</p>
     <div class="tabs" role="group" aria-label="Show">${PR_TABS.filter(([k]) => k === 'all' || n(k)).map(([k, l]) => `<button type="button" class="chip${PR.tab === k ? ' on' : ''}" aria-pressed="${PR.tab === k}" data-ptab="${k}">${l}<small>${n(k)}</small></button>`).join('')}</div>
     <div class="ck-list">${rows.map(r => `<div class="ck${PR.done[r.id] ? ' done' : ''}" style="grid-template-columns:1fr auto" data-prow="${r.id}">
@@ -1410,7 +1429,7 @@ function probMatching() {
         ${r.current ? `<div class="im" style="margin-top:6px">Now matched to: <a href="${ttUrl(pad7(r.current.tconst))}" target="_blank">${esc(r.current.title)}</a> ${r.current.year || ''} <small>${[r.current.rating ? 'IMDb ' + r.current.rating : '', r.current.votes ? fmtVotes(r.current.votes) + ' votes' : ''].filter(Boolean).join(' · ')}</small>
           <button type="button" class="btn small" style="margin-left:6px" data-accept="${r.id}">${I('check', 'sm')}Looks right</button></div>` : ''}
         ${r.cands.length ? `<div class="sub" style="margin-top:6px">${r.current ? 'Or maybe' : 'Possible matches'}:</div>${r.cands.map(c => cand(c, r.id)).join('')}` : ''}
-        <div style="margin-top:6px"><button type="button" class="btn ghost small" data-fix="${r.id}">Search IMDb…</button> <button type="button" class="btn danger small" data-rmmatch="${r.id}">Remove from list</button></div>
+        <div class="isbtn"><button type="button" class="btn outline" data-fix="${r.id}">Search IMDb…</button><span class="isbtn-sp"></span><button type="button" class="btn danger-soft" data-rmmatch="${r.id}">Remove from list</button></div>
         <div class="fixbox" data-fixbox="${r.id}"></div>`}
       </div>
       <span class="st ${r.conf === 'none' ? 'unmatched' : 'better'}">${esc((CONF_LABEL[r.conf] || [r.conf])[0].replace(/ –.*/, ''))}</span></div>`).join('') || '<div style="color:var(--good)">Nothing to check. Every title is matched.</div>'}</div>`;

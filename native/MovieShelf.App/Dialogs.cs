@@ -9,12 +9,12 @@ namespace MovieShelf.App;
 /// <summary>The dialogs, built in code: Settings, Fix match, Export, Watch next and the questions before something risky.</summary>
 public static partial class Dialogs
 {
-    static ContentDialog NewDialog(XamlRoot root, string title) => new()
+    static ContentDialog NewDialog(XamlRoot root, string title) => new ContentDialog
     {
-        XamlRoot = root, Title = Loc.T(title), DefaultButton = ContentDialogButton.Primary,
+        XamlRoot = root, Title = Loc.T(title),
         FlowDirection = Loc.IsFa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
         RequestedTheme = (root.Content as FrameworkElement)?.RequestedTheme ?? ElementTheme.Default,   // a popup does not inherit the window's theme
-    };
+    }.Buttons();
 
     static void Pick(object picker, Window w) => InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(w));
 
@@ -25,14 +25,7 @@ public static partial class Dialogs
         dlg.Content = new TextBlock { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap, MaxWidth = 460 };
         dlg.PrimaryButtonText = Loc.T(ok);
         dlg.CloseButtonText = Loc.T("Cancel");
-        if (danger)
-        {
-            dlg.DefaultButton = ContentDialogButton.Close;
-            var red = new Style(typeof(Button)) { BasedOn = (Style)Application.Current.Resources["DefaultButtonStyle"] };
-            red.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xC4, 0x2B, 0x1C))));
-            red.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(Microsoft.UI.Colors.White)));
-            dlg.PrimaryButtonStyle = red;
-        }
+        if (danger) dlg.Buttons(danger: true);   // red confirm button (App.xaml), Cancel neutral, and Enter presses nothing
         return await dlg.ShowAsync() == ContentDialogResult.Primary;
     }
 
@@ -44,6 +37,7 @@ public static partial class Dialogs
     public static async Task<int?> FixMatch(XamlRoot root, Library lib, int fileId, string raw, string? firstQuery = null)
     {
         var dlg = NewDialog(root, "Fix match");
+        dlg.Resources["ContentDialogMaxWidth"] = 640d;   // room for the 540 px panel and its Search button
         dlg.CloseButtonText = Loc.T("Cancel");
         dlg.DefaultButton = ContentDialogButton.None;
         int? result = null;
@@ -72,7 +66,6 @@ public static partial class Dialogs
     {
         var dlg = NewDialog(main.Content.XamlRoot, "Watch next");
         dlg.CloseButtonText = Loc.T("Close");
-        dlg.DefaultButton = ContentDialogButton.Close;
         dlg.Resources["ContentDialogMaxWidth"] = 760d;   // room for three posters and more
         var rnd = new Random();
         var chosen = new List<Movie>();
@@ -92,7 +85,7 @@ public static partial class Dialogs
         var unseen = new CheckBox { Content = Loc.T("Only movies I have not watched"), IsChecked = wnUnseen };
         var hint = new TextBlock { Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
         var picks = new WrapPanel { HorizontalSpacing = 12, VerticalSpacing = 12 };
-        var again = new Button { Content = Loc.T("Pick again") };
+        var again = new Button { Content = Loc.T("Pick again") }.Primary();
         var history = new StackPanel { Spacing = 2 };
 
         List<Movie> Pool() => (wnPool == "all" ? all() : view()).Where(m => (!wnUnseen || !m.Watched) && (wnMaxRun == 0 || (m.Runtime != null && m.Runtime <= wnMaxRun)) && (wnMinRating == 0 || m.Rating >= wnMinRating)).ToList();

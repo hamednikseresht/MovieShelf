@@ -14,7 +14,7 @@ public sealed record AiProvider(string Key, string Label, string DefaultModel, b
 public sealed record AiSearchResult(string Query, List<string> Imdb, string Note, string? Ocr = null);
 
 /// <summary>Talks to the chosen AI provider over plain HTTPS: Anthropic (Messages API), OpenAI and DeepSeek (chat completions), Google (Gemini generateContent)
-/// and Ollama on this PC (/api/chat). No SDK: one small request per feature, and the app has no extra dependency.</summary>
+/// Ollama on this PC (/api/chat), and custom servers that speak the OpenAI or the Anthropic API (openai_compat, anthropic_compat). No SDK: one small request per feature, and the app has no extra dependency.</summary>
 public sealed class AiClient
 {
     public static readonly AiProvider[] Providers =
@@ -24,12 +24,19 @@ public sealed class AiClient
         new("deepseek", "DeepSeek", "deepseek-chat", true, "https://api.deepseek.com"),
         new("google", "Google (Gemini)", "", true, "https://generativelanguage.googleapis.com/v1beta"),
         new("ollama", "Ollama (on this PC)", "", false, "http://localhost:11434"),
+        new("openai_compat", "Custom (OpenAI-compatible)", "", false, ""),
+        new("anthropic_compat", "Custom (Anthropic-compatible)", "", false, ""),
     };
 
     public static AiProvider? Find(string? key) => Providers.FirstOrDefault(p => p.Key == key);
 
     /// <summary>True for providers whose models can read a picture (DeepSeek's chat model cannot).</summary>
-    public static bool ReadsImages(string? key) => key is "anthropic" or "openai" or "google" or "ollama";
+    public static bool ReadsImages(string? key) => key is "anthropic" or "openai" or "google" or "ollama" or "openai_compat" or "anthropic_compat";
+
+    /// <summary>True for the two custom providers (any server that speaks the OpenAI or the Anthropic API): they have no default address, so one must be typed.</summary>
+    public static bool IsCustom(string? key) => key is "openai_compat" or "anthropic_compat";
+
+    public const string NoAddress = "Type the address of your custom provider in Settings → AI.";
 
     readonly OnlineClient net;
     readonly AiProvider provider;
@@ -43,6 +50,7 @@ public sealed class AiClient
         this.model = (model ?? "").Trim().Length > 0 ? model!.Trim() : provider.DefaultModel;
         this.url = ((url ?? "").Trim().Length > 0 ? url!.Trim() : provider.DefaultUrl).TrimEnd('/');
         if (provider.NeedsKey && key.Length == 0) throw new InvalidOperationException($"Add your {provider.Label} API key in Settings → AI.");
+        if (this.url.Length == 0) throw new InvalidOperationException(NoAddress);
     }
 
     public string Model => model;
@@ -87,8 +95,10 @@ public sealed class AiClient
         switch (provider.Key)
         {
             case "anthropic":
+            case "anthropic_compat":
             {
-                h.Add(new("x-api-key", key));
+                bool own = provider.Key == "anthropic";   // output_config, fallbacks and the beta header are for Anthropic's own API only
+                if (own || key.Length > 0) h.Add(new("x-api-key", key));
                 h.Add(new("anthropic-version", "2026-10-21"));
                 var body = new JsonObject
                 {
@@ -101,8 +111,8 @@ public sealed class AiClient
                             new JsonObject { ["type"] = "text", ["text"] = user }),
                     }),
                 };
-                if (CurrentClaude(model)) body["output_config"] = new JsonObject { ["effort"] = "low" };   // short, simple tasks: quick answers
-                if (FallbackClaude(model))
+                if (own && CurrentClaude(model)) body["output_config"] = new JsonObject { ["effort"] = "low" };   // short, simple tasks: quick answers
+                if (own && FallbackClaude(model))
                 {
                     h.Add(new("anthropic-beta", "server-side-fallback-2026-07-01"));
                     body["fallbacks"] = "default";
@@ -114,8 +124,9 @@ public sealed class AiClient
             }
             case "openai":
             case "deepseek":
+            case "openai_compat":
             {
-                h.Add(new("Authorization", "Bearer " + key));
+                if (provider.Key != "openai_compat" || key.Length > 0) h.Add(new("Authorization", "Bearer " + key));
                 var body = new JsonObject
                 {
                     ["model"] = model,
@@ -167,7 +178,9 @@ public sealed class AiClient
         switch (provider.Key)
         {
             case "anthropic": address = url + "/v1/models?limit=100"; h.Add(new("x-api-key", key)); h.Add(new("anthropic-version", "2026-10-21")); break;
+            case "anthropic_compat": address = url + "/v1/models"; if (key.Length > 0) h.Add(new("x-api-key", key)); h.Add(new("anthropic-version", "2026-10-21")); break;
             case "openai": case "deepseek": address = url + "/models"; h.Add(new("Authorization", "Bearer " + key)); break;
+            case "openai_compat": address = url + "/models"; if (key.Length > 0) h.Add(new("Authorization", "Bearer " + key)); break;
             case "google": address = url + "/models?pageSize=200"; h.Add(new("x-goog-api-key", key)); break;
             default: address = url + "/api/tags"; break;
         }
@@ -204,7 +217,7 @@ public sealed partial class Library
     {
         var s = LoadSettings();
         var p = AiClient.Find(s.AiProvider);
-        return p != null && (!p.NeedsKey || s.AiKey.Length > 0);
+        return p != null && (!p.NeedsKey || s.AiKey.Trim().Length > 0) && (!AiClient.IsCustom(p.Key) || s.AiUrl.Trim().Length > 0);
     }
 
     AiClient Ai(Settings? s = null)

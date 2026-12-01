@@ -125,7 +125,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="PathBox" PlaceholderText="D:\Movies   or   C:\lists\new movies.txt" FlowDirection="LeftToRight" KeyDown="OnPathKey" />
-                            <Button x:Name="PathGo" Grid.Column="1" Content="Check" Click="OnCheckPath" Style="{StaticResource AccentButtonStyle}" />
+                            <Button x:Name="PathGo" Grid.Column="1" Content="Check" Click="OnCheckPath" Style="{StaticResource RolePrimaryButtonStyle}" />
                         </Grid>
                     </StackPanel>
                     <StackPanel Spacing="6">
@@ -191,7 +191,7 @@
                             <Button Content="Export report (CSV)" Click="OnExport" />
                             <Button x:Name="WishBtn" Content="Add selected to wishlist" Click="OnWish" />
                             <Button Content="Check another" Click="OnCheckAnother" />
-                            <Button x:Name="AddBtn" Click="OnAdd" Style="{StaticResource AccentButtonStyle}" />
+                            <Button x:Name="AddBtn" Click="OnAdd" Style="{StaticResource RolePrimaryButtonStyle}" />
                         </local:WrapPanel>
                     </StackPanel>
                 </Border>

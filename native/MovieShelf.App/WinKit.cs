@@ -144,22 +144,23 @@ internal static partial class WinKit
         return (await p.PickSingleFolderAsync())?.Path;
     }
 
-    /// <summary>A dialog with the app's direction and theme and a default button; the caller sets the buttons and content.</summary>
-    public static ContentDialog Dialog(XamlRoot root, string title) => new()
+    /// <summary>A dialog with the app's direction and theme and the button roles (the primary button is the default one, Cancel/Close never is);
+    /// the caller sets the buttons and content.</summary>
+    public static ContentDialog Dialog(XamlRoot root, string title) => new ContentDialog
     {
-        XamlRoot = root, Title = Loc.T(title), DefaultButton = ContentDialogButton.Close,
+        XamlRoot = root, Title = Loc.T(title),
         FlowDirection = Loc.IsFa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
         RequestedTheme = (root.Content as FrameworkElement)?.RequestedTheme ?? ElementTheme.Default,   // a popup does not inherit the window's theme
-    };
+    }.Buttons();
 
-    /// <summary>Asks a yes/no question. Returns true when the primary button was pressed.</summary>
-    public static async Task<bool> Confirm(XamlRoot root, string title, string text, string ok)
+    /// <summary>Asks a yes/no question. Returns true when the primary button was pressed. <paramref name="danger"/>: it removes or overwrites
+    /// something, so the button is red and nothing is the default button.</summary>
+    public static async Task<bool> Confirm(XamlRoot root, string title, string text, string ok, bool danger = false)
     {
-        var dlg = Dialog(root, title);
+        var dlg = Dialog(root, title).Buttons(danger);
         dlg.Content = new TextBlock { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap, MaxWidth = 460 };
         dlg.PrimaryButtonText = Loc.T(ok);
         dlg.CloseButtonText = Loc.T("Cancel");
-        dlg.DefaultButton = ContentDialogButton.Close;
         try { return await dlg.ShowAsync() == ContentDialogResult.Primary; }
         catch (System.Runtime.InteropServices.COMException) { return false; }   // a dialog is already open in this window
     }

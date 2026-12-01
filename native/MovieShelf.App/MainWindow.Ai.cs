@@ -126,9 +126,9 @@ public sealed partial class MainWindow
         var dlg = new ContentDialog
         {
             XamlRoot = Content.XamlRoot, Title = Loc.T("AI search"), Content = panel, PrimaryButtonText = Loc.T(ready ? "Search" : "Open Settings"), CloseButtonText = Loc.T("Cancel"),
-            DefaultButton = ContentDialogButton.Primary, FlowDirection = Loc.IsFa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+            FlowDirection = Loc.IsFa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
             RequestedTheme = (Content as FrameworkElement)?.RequestedTheme ?? ElementTheme.Default,
-        };
+        }.Buttons();
         AiSearchResult? result = null;
         bool openSettings = false, busy = false;
         void Busy(bool on)

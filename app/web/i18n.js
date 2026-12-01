@@ -48,6 +48,8 @@ const FA = {
   '{0} added. Fetching its details…': '{0} اضافه شد. در حال گرفتن اطلاعات…',
   'Missing data': 'اطلاعات ناقص',
   'Same name and year': 'نام و سال یکسان',
+  "Server address": "نشانی سرور",
+  "For example https://openrouter.ai/api/v1 (OpenAI-compatible) or your proxy’s address. The key is optional for servers that do not need one.": "مثلاً https://openrouter.ai/api/v1 (سازگار با OpenAI) یا نشانی پراکسی خودتان. برای سرورهایی که کلید نمی‌خواهند، کلید اختیاری است.",
   "Asking GitHub…": "در حال پرسیدن از GitHub…",
   "MovieShelf {0} is available; you have {1}.": "MovieShelf {0} آمده است؛ نسخه شما {1} است.",
   "You have the newest version, {1}.": "جدیدترین نسخه را دارید: {1}.",

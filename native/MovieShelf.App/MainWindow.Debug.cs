@@ -217,6 +217,84 @@ public sealed partial class MainWindow
         await Shot(dir, "drive-3-end", root);
     }
 
+    // MOVIESHELF_SHOT_ONLY=buttons: the four button roles (primary, secondary, subtle, destructive) in dialogs, Settings → AI with a custom provider,
+    // and the Problems rows with their actions under each row; light and dark, English and Persian. Nothing is saved or changed.
+    async Task ButtonShots(string dir, string log)
+    {
+        void Note(string s) => File.AppendAllText(log, s + "\n");
+        async Task Dlg(string name, Task shown, Action<ContentDialog>? fill = null)
+        {
+            await Task.Delay(1200);
+            var d = OpenDialog();
+            if (d != null) fill?.Invoke(d);
+            await Task.Delay(600);
+            await Shot(dir, name, d != null ? DialogBox() : Root);
+            Note($"{name}: dialog={(d != null)} default={d?.DefaultButton} primary='{d?.PrimaryButtonText}' close='{d?.CloseButtonText}'");
+            d?.Hide();
+            await shown;
+            await Task.Delay(400);
+        }
+        foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
+        {
+            Root.RequestedTheme = theme;
+            string t = theme == ElementTheme.Dark ? "dark-" : "";
+            await Task.Delay(800);
+            await Dlg($"b1-{t}confirm-danger", Dialogs.Confirm(Root.XamlRoot, "Remove 2 movies from the list?", "They are hidden from the library and no update brings them back. Your list files and your movie files are not changed.", "Remove from list", danger: true));
+            await Dlg($"b2-{t}confirm", WinKit.Confirm(Root.XamlRoot, "Re-match everything?", "Every automatically matched file is matched again. Matches you set yourself are kept. This takes a few minutes.", "Re-match"));
+            await Dlg($"b3-{t}add-movie", Dialogs.AddMovie(Root.XamlRoot), d => { if (Tree(d).OfType<TextBox>().FirstOrDefault() is { } box) box.Text = "tt0111161"; });
+            var fileId = all.SelectMany(m => m.Files).Select(f => f.Id).FirstOrDefault();
+            if (fileId != 0) await Dlg($"b4-{t}fix-match", Dialogs.FixMatch(Root.XamlRoot, lib, fileId, "Heat.1995.720p", "Heat"));
+        }
+        Root.RequestedTheme = ElementTheme.Default;
+        await Task.Delay(800);
+        // Settings → AI with the custom OpenAI-compatible provider chosen (not saved: only Test & save saves)
+        foreach (var fa in new[] { false, true })
+        {
+            if (fa) { WinKit.SetLanguage("fa"); await Task.Delay(1500); }
+            await Dialogs.Settings(this, "ai");
+            await Task.Delay(2000);
+            var prov = Tree(Root).OfType<ComboBox>().FirstOrDefault(c => c.Header as string == Loc.T("Provider"));
+            if (prov != null) prov.SelectedIndex = prov.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (string)i.Tag == "openai_compat");
+            await Task.Delay(1200);
+            await Shot(dir, fa ? "b5-fa-settings-ai-custom" : "b5-settings-ai-custom", Root);
+            Note($"settings ai: provider found={prov != null} url header={Tree(Root).OfType<TextBox>().Select(x => x.Header as string).FirstOrDefault(h => h?.Contains(Loc.T("Server address")) == true)}");
+            EscapeChain();
+            await Task.Delay(800);
+        }
+        WinKit.SetLanguage("en");
+        await Task.Delay(1500);
+        var p = new ProblemsWindow(_ => { });
+        p.Activate();
+        var pw = Stopwatch.StartNew();
+        await Task.Delay(500);
+        while (p.Busy && pw.Elapsed.TotalSeconds < 150) await Task.Delay(300);
+        var proot = (Grid)p.Content;
+        proot.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
+        async Task Tab(string name, string a, string? sub)
+        {
+            p.ShowTab(a, sub, false);
+            await Task.Delay(1800);
+            await Shot(dir, name, proot);
+            Note($"{name}: rows {((ItemsControl)proot.FindName("IssueList")).Items.Count} / {((ItemsControl)proot.FindName("MatchList")).Items.Count}");
+        }
+        await Tab("b6-problems-dupes", "dupes", "all");
+        await Tab("b7-problems-match", "match", null);
+        await Tab("b8-problems-other", "other", "noposter");
+        var light = proot.Background;
+        proot.RequestedTheme = ElementTheme.Dark;
+        proot.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20));   // the window backdrop of the dark theme
+        await Tab("b9-dark-problems-dupes", "dupes", "all");
+        proot.RequestedTheme = ElementTheme.Default;
+        proot.Background = light;
+        Loc.IsFa = true;
+        Chrome.Relocalise();
+        await Task.Delay(1500);
+        await Tab("b10-fa-problems-dupes", "dupes", "all");
+        Loc.IsFa = false;
+        Chrome.Relocalise();
+        await Task.Delay(800);
+    }
+
     async Task DebugShots(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -382,6 +460,12 @@ public sealed partial class MainWindow
                 pp.ShowTab("other", "samename", false);
                 await Task.Delay(2000);
                 await Shot(dir, "p4-samename", (FrameworkElement)pp.Content);
+                File.AppendAllText(log, "done\n");
+                Environment.Exit(0);
+            }
+            if (only == "buttons")
+            {
+                await ButtonShots(dir, log);
                 File.AppendAllText(log, "done\n");
                 Environment.Exit(0);
             }
