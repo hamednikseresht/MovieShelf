@@ -51,6 +51,21 @@ Rules:
 IMAGE_NOTE = ('\nThe request is a picture (a poster, a scene, a cover or a photo of a list). Name the film or films it shows. '
               'Text read from the picture by OCR (may be wrong or empty): {ocr}')
 IMAGE_ASK = 'Which film or films does this picture show?'
+# Other names of the same language, so a translation saved as "Persian" is found when the user types "Farsi", "fa" or "فارسی"
+LANG_ALIASES = {'fa': 'Persian', 'farsi': 'Persian', 'persian': 'Persian', 'فارسی': 'Persian', 'پارسی': 'Persian',
+                'en': 'English', 'english': 'English', 'ar': 'Arabic', 'arabic': 'Arabic', 'عربی': 'Arabic',
+                'de': 'German', 'german': 'German', 'deutsch': 'German', 'fr': 'French', 'french': 'French', 'français': 'French',
+                'es': 'Spanish', 'spanish': 'Spanish', 'español': 'Spanish', 'tr': 'Turkish', 'turkish': 'Turkish', 'türkçe': 'Turkish',
+                'it': 'Italian', 'italian': 'Italian', 'ru': 'Russian', 'russian': 'Russian', 'zh': 'Chinese', 'chinese': 'Chinese',
+                'ja': 'Japanese', 'japanese': 'Japanese', 'ko': 'Korean', 'korean': 'Korean'}
+
+
+def lang_name(lang):
+    """The usual name of a language the user typed: spaces tidied, a known other name ("farsi", "fa") becomes "Persian"."""
+    lang = ' '.join((lang or '').split())
+    return LANG_ALIASES.get(lang.casefold(), lang)
+
+
 VISION = {'anthropic', 'openai', 'google', 'ollama', 'openai_compat', 'anthropic_compat'}  # providers whose models can read a picture (DeepSeek's chat model cannot)
 IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp'}
 MAX_IMAGE = 8 * 1024 * 1024

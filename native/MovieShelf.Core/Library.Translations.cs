@@ -6,6 +6,10 @@ namespace MovieShelf.Core;
 /// <summary>One language stored for a title (Settings → AI translations): empty strings for the parts not translated.</summary>
 public sealed record AiText(string Lang, string Title, string Plot, string Tagline);
 
+/// <summary>What a batch translation has to do: the language name it is stored under, the chunks to send, the movies to send and the movies
+/// skipped because they are translated into that language already.</summary>
+public sealed record AiBatchPlan(string Lang, List<(string Kind, List<int> Chunk)> Work, int Todo, int Skipped);
+
 /// <summary>A language something is stored in, with how many titles and summaries.</summary>
 public sealed record AiLangCount(string Lang, int Titles, int Plots);
 
@@ -27,6 +31,38 @@ public sealed partial class Library
     public static string PlotPrompt(string lang) =>
         $"You translate movie descriptions into {lang}. Keep names of people and films as they are usually written in {lang}. " +
         "Reply with one JSON object only: {\"items\": [{\"id\": \"...\", \"plot\": \"...\", \"tagline\": \"...\"}, ...]} with the same ids (an empty string for a part that was empty).";
+
+    // Other names of the same language, so a translation saved as "Persian" is found when the user types "Farsi", "fa" or "فارسی" (as in the Python app)
+    static readonly Dictionary<string, string> LangAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["fa"] = "Persian", ["farsi"] = "Persian", ["persian"] = "Persian", ["فارسی"] = "Persian", ["پارسی"] = "Persian",
+        ["en"] = "English", ["english"] = "English", ["ar"] = "Arabic", ["arabic"] = "Arabic", ["عربی"] = "Arabic",
+        ["de"] = "German", ["german"] = "German", ["deutsch"] = "German", ["fr"] = "French", ["french"] = "French", ["français"] = "French",
+        ["es"] = "Spanish", ["spanish"] = "Spanish", ["español"] = "Spanish", ["tr"] = "Turkish", ["turkish"] = "Turkish", ["türkçe"] = "Turkish",
+        ["it"] = "Italian", ["italian"] = "Italian", ["ru"] = "Russian", ["russian"] = "Russian", ["zh"] = "Chinese", ["chinese"] = "Chinese",
+        ["ja"] = "Japanese", ["japanese"] = "Japanese", ["ko"] = "Korean", ["korean"] = "Korean",
+    };
+
+    /// <summary>The usual name of a language the user typed: spaces tidied, a known other name ("farsi", "fa") becomes "Persian".</summary>
+    public static string LangName(string? lang)
+    {
+        string l = string.Join(' ', (lang ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return LangAliases.TryGetValue(l, out var n) ? n : l;
+    }
+
+    /// <summary>The name a language is stored under, so a new translation finds what an earlier one saved: "persian", "Farsi" or "fa" are the
+    /// "Persian" already in the library (the exact name first, then one with other capitals or another name of the language).</summary>
+    public string StoredLang(string? lang)
+    {
+        string l = LangName(lang);
+        var stored = new List<string>();
+        using (var rd = Reader())
+        using (var c = Cmd(rd, "SELECT DISTINCT lang FROM ai_text", Array.Empty<object?>()))
+        using (var r = c.ExecuteReader())
+            while (r.Read()) if (!r.IsDBNull(0) && r.GetString(0).Length > 0) stored.Add(r.GetString(0));
+        if (stored.Contains(l)) return l;
+        return stored.FirstOrDefault(x => string.Equals(LangName(x), l, StringComparison.OrdinalIgnoreCase)) ?? l;
+    }
 
     /// <summary>Everything stored for one title, by language.</summary>
     public List<AiText> AiTexts(int tconst)
@@ -73,10 +109,23 @@ public sealed partial class Library
     /// A job: run it with StartOrQueue. Chunks of films per request, saved after each, so a stopped or failed run keeps its work and the next one continues.</summary>
     public void AiBatch(string lang, IReadOnlyCollection<string> fields, IReadOnlyList<int> tconsts, bool again = false)
     {
-        lang = (lang ?? "").Trim();
-        if (lang.Length == 0) throw new InvalidOperationException("Type the language to translate into.");
+        if (LangName(lang).Length == 0) throw new InvalidOperationException("Type the language to translate into.");
         var client = Ai();
+        var (plan, rows) = Plan(lang, fields, tconsts, again);
+        lang = plan.Lang;
+        var work = plan.Work;
         string stage = $"AI translation into {lang}";
+        if (plan.Skipped > 0) Log($"{stage}: {plan.Skipped.ToString("N0", CultureInfo.InvariantCulture)} movies already translated, skipped");
+        RunBatch(client, lang, stage, work, rows);
+    }
+
+    /// <summary>What a batch translation of these titles would send (only what is not translated yet into that language, unless again).</summary>
+    public AiBatchPlan AiBatchPlanFor(string lang, IReadOnlyCollection<string> fields, IReadOnlyList<int> tconsts, bool again = false) =>
+        Plan(lang, fields, tconsts, again).Plan;
+
+    (AiBatchPlan Plan, Dictionary<int, TrSource> Rows) Plan(string lang, IReadOnlyCollection<string> fields, IReadOnlyList<int> tconsts, bool again)
+    {
+        lang = StoredLang(lang);
         var rows = new Dictionary<int, TrSource>();
         var done = new Dictionary<int, (bool Title, bool Plot)>();
         using (var rd = Reader())
@@ -97,11 +146,24 @@ public sealed partial class Library
         }
         var work = new List<(string Kind, List<int> Chunk)>();
         var want = tconsts.Distinct().Where(rows.ContainsKey).ToList();
+        var todo = new HashSet<int>();
         if (fields.Contains("title"))
-            work.AddRange(want.Where(tc => again || !done.GetValueOrDefault(tc).Title).Chunk(TitleChunk).Select(c => ("title", c.ToList())));
+        {
+            var t = want.Where(tc => again || !done.GetValueOrDefault(tc).Title).ToList();
+            work.AddRange(t.Chunk(TitleChunk).Select(c => ("title", c.ToList())));
+            todo.UnionWith(t);
+        }
         if (fields.Contains("plot"))
-            work.AddRange(want.Where(tc => (rows[tc].Plot.Trim().Length > 0 || rows[tc].Tagline.Trim().Length > 0) && (again || !done.GetValueOrDefault(tc).Plot))
-                .Chunk(PlotChunk).Select(c => ("plot", c.ToList())));
+        {
+            var t = want.Where(tc => (rows[tc].Plot.Trim().Length > 0 || rows[tc].Tagline.Trim().Length > 0) && (again || !done.GetValueOrDefault(tc).Plot)).ToList();
+            work.AddRange(t.Chunk(PlotChunk).Select(c => ("plot", c.ToList())));
+            todo.UnionWith(t);
+        }
+        return (new AiBatchPlan(lang, work, todo.Count, want.Count - todo.Count), rows);
+    }
+
+    void RunBatch(AiClient client, string lang, string stage, List<(string Kind, List<int> Chunk)> work, Dictionary<int, TrSource> rows)
+    {
         int total = work.Sum(w => w.Chunk.Count), count = 0, fails = 0, titles = 0, plots = 0;
         Log($"{stage}: {total.ToString("N0", CultureInfo.InvariantCulture)} to do");
         static string Id(int tc) => $"tt{tc:0000000}";

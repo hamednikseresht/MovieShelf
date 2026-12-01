@@ -125,6 +125,25 @@ public class AiTranslationTests : IDisposable
     }
 
     [Fact]
+    public void OnlyTheMissingAreTranslatedWhateverTheLanguageIsCalled()
+    {
+        using var lib = Lib();
+        var ids = AddTitles(lib, 45);
+        reply = Echo;
+        lib.AiBatch("Persian", new[] { "title" }, ids.Take(40).ToList());
+        var plan = lib.AiBatchPlanFor("farsi", new[] { "title" }, ids);
+        Assert.Equal(("Persian", 5, 40), (plan.Lang, plan.Todo, plan.Skipped));
+        Assert.Empty(lib.AiBatchPlanFor(" PERSIAN ", new[] { "title" }, ids.Take(40).ToList()).Work);
+        Assert.Equal(40, lib.AiBatchPlanFor("fa", new[] { "title" }, ids.Take(40).ToList(), again: true).Todo);
+        int before = http.Calls.Count;
+        lib.AiBatch("فارسی", new[] { "title" }, ids);
+        var last = http.Calls.Skip(before).Where(c => c.Url.Contains("chat/completions")).ToList();
+        Assert.Single(last);
+        Assert.Equal(5, Items((string)JsonNode.Parse(last[0].Body)!["messages"]![1]!["content"]!).Count);   // only the five that were missing
+        Assert.Equal(new[] { "Persian" }, lib.AiLangs().Select(l => l.Lang));
+    }
+
+    [Fact]
     public void PlotsGoInChunksOf8AndKeepTheTitle()
     {
         using var lib = Lib();

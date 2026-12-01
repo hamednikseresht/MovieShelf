@@ -360,7 +360,7 @@ public sealed partial class Library
     public async Task<(string Plot, string Tagline)> TranslateAsync(int tconst, bool again = false, CancellationToken ct = default)
     {
         var s = LoadSettings();
-        string lang = s.AiLang.Trim().Length > 0 ? s.AiLang.Trim() : "Persian";
+        string lang = StoredLang(s.AiLang.Trim().Length > 0 ? s.AiLang : "Persian");
         string? plot, tag;
         using (var rd = Reader())
         {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.11 (2026-12-02)
+
+### 🌐 Translate only what is missing (both apps)
+- Translate many movies sends only the movies that are not translated yet into the chosen language. The ones already translated are skipped (tick "Translate again" to redo them).
+- The language name no longer has to match exactly: "persian", "Farsi", "fa" and "فارسی" all find the translations saved as "Persian" (also English, Arabic, German, French, Spanish, Turkish, Italian, Russian, Chinese, Japanese and Korean), so a new run never starts again from the beginning.
+- The start message says how many movies will be translated and how many are skipped; when everything chosen is translated already, nothing is sent and the app says so.
+
 ## 1.0.10 (2026-12-02)
 
 ### 🔘 Buttons that show what they do (both apps)

@@ -729,9 +729,12 @@ async function aiClick(t) {
     const scope = $('#b-scope').value;
     const r = await api('/api/ai/batch', { fields, scope, lang: $('#b-lang').value.trim(), again: $('#b-again').checked,
       y1: +$('#b-y1').value || null, y2: +$('#b-y2').value || +$('#b-y1').value || null, keys: scope === 'keys' ? VIEW.filter(m => m.tt).map(m => m.tt) : [] });
-    msg.textContent = r.error || (r.started ? tr('Started: {0} movies. Follow it on the job strip; you can close Settings.') : tr('Queued: {0} movies. It starts when the current job ends.')).replace('{0}', (r.movies || 0).toLocaleString());
+    const skip = r.skipped ? ' ' + tr('{0} already translated are skipped.').replace('{0}', r.skipped.toLocaleString()) : '';
+    msg.textContent = r.error || (r.nothing
+      ? tr('Everything you chose is already translated into {0}. Tick “Translate again” to redo it.').replace('{0}', r.lang)
+      : (r.started ? tr('Started: {0} movies to translate. Follow it on the job strip; you can close Settings.') : tr('Queued: {0} movies to translate. It starts when the current job ends.')).replace('{0}', (r.movies || 0).toLocaleString()) + skip);
     $('#b-msg').textContent = msg.textContent;
-    if (!r.error) poll();
+    if (!r.error && !r.nothing) poll();
     return true;
   }
   if (t.id === 's-ai-save') {
@@ -883,6 +886,7 @@ async function openSettings(tab) {
           <div class="line" id="b-years" style="display:none;margin-top:8px;align-items:center;gap:8px"><input type="number" id="b-y1" min="1880" max="2100" placeholder="2025" aria-label="From year" style="width:110px"> – <input type="number" id="b-y2" min="1880" max="2100" placeholder="2025" aria-label="To year" style="width:110px"></div></div>
         <div class="setrow"><label for="b-lang">Into</label><input type="text" id="b-lang" value="${esc(s.ai_lang || 'Persian')}"></div>
         <label class="check"><input type="checkbox" id="b-again"><span>Translate again what is already translated</span></label>
+        <div class="hint">Only movies not yet translated into this language are sent; the ones already translated are skipped, and a stopped run continues where it ended.</div>
         <div class="btns"><button type="button" class="btn" id="b-go">Start translating</button></div>
         <div class="hint" id="b-msg" role="status">${langs.length ? tr('Kept so far:') + ' ' + langs.map(l => `${esc(l.lang)}: ${l.titles.toLocaleString()} ${tr('titles')}, ${l.plots.toLocaleString()} ${tr('summaries')}`).join(' · ') : ''}</div>
         <div class="setrow" style="margin-top:16px"><label for="s-tl">Show titles in</label>

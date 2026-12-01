@@ -722,13 +722,28 @@ internal sealed class SettingsWindow : ShellPage
                 catch (Microsoft.Data.Sqlite.SqliteException e) { Say(e.Message, InfoBarSeverity.Error); return; }
             }
             if (ids.Count == 0) { Say(Loc.T("No movies to translate."), InfoBarSeverity.Warning); return; }
-            Act("AI translation", () => lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo), key: ("ai translation", lg, string.Join(",", fields))));
+            AiBatchPlan plan;
+            try { plan = await Task.Run(() => lib.AiBatchPlanFor(lg, fields, ids, redo)); }
+            catch (Microsoft.Data.Sqlite.SqliteException e) { Say(e.Message, InfoBarSeverity.Error); return; }
+            if (plan.Work.Count == 0)   // everything chosen is translated already: nothing is sent
+            {
+                Say(Fmt("Everything you chose is already translated into {0}. Tick “Translate again what is already stored” to redo it.", plan.Lang), InfoBarSeverity.Informational);
+                return;
+            }
+            try
+            {
+                bool started = lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo), key: ("ai translation", plan.Lang, string.Join(",", fields)));
+                string what = Fmt(started ? "Started: {0} movies to translate." : "Queued: {0} movies to translate. It starts when the current job ends.",
+                    plan.Todo.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
+                Say(plan.Skipped > 0 ? what + " " + Fmt("{0} already translated are skipped.", plan.Skipped.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)) : what);
+            }
+            catch (Exception e) when (e is InvalidOperationException or ArgumentException) { Say(e.Message, InfoBarSeverity.Error); }
         }, accent: true);
         Add(p, Heading("Translations"),
             Note(Loc.T("Titles and summaries translated by the AI are kept in the library. A movie's page shows them under Saved translations, and the search finds a movie by its translated title.")),
             show,
             Heading("Translate many movies"),
-            Note(Loc.T("Translates the titles and summaries of many movies at once, 40 titles or 8 summaries per request, and keeps them. Movies already translated are skipped, so a stopped run continues where it ended. They are sent to your AI provider, which may charge for use.")),
+            Note(Loc.T("Translates the titles and summaries of many movies at once, 40 titles or 8 summaries per request, and keeps them. Only movies not yet translated into this language are sent: the ones already translated are skipped, so a stopped run continues where it ended. They are sent to your AI provider, which may charge for use.")),
             lang, Row(titles, plots), all, Row(years, y1, new TextBlock { Text = "–", VerticalAlignment = VerticalAlignment.Center }, y2), shown, again, Row(go));
     }
 

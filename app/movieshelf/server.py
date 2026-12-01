@@ -401,8 +401,11 @@ def make_handler(lib: Library, web_dir):
                 tcs = lib.ai_batch_titles(str(b.get('scope') or 'all'), b.get('y1'), b.get('y2'), b.get('keys') or [])
                 if not tcs:
                     return self.send(400, {'error': 'No matched movies in that choice.'})
+                plan = lib.ai_batch_plan(lang, fields, tcs, bool(b.get('again')))
+                if not plan['work']:   # everything chosen is translated already: nothing is sent
+                    return self.send(200, {'ok': True, 'nothing': True, 'lang': plan['lang'], 'skipped': plan['skipped']})
                 started = lib.start(lib.ai_batch, lang, fields, tcs, bool(b.get('again')), queue=True)
-                return self.send(200, {'ok': True, 'started': started, 'movies': len(tcs)})
+                return self.send(200, {'ok': True, 'started': started, 'movies': plan['todo'], 'skipped': plan['skipped'], 'lang': plan['lang']})
             if path == '/api/ai/image':
                 try:
                     data = base64.b64decode(str(b.get('data') or ''), validate=False)

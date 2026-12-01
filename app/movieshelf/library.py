@@ -1150,11 +1150,21 @@ class Library:
             db.close()
         return ai.search(self._ai(), request, genres)
 
+    def _lang(self, db, lang):
+        """The name a language is stored under, so a new translation finds what an earlier one saved: "persian", "Farsi" or "fa" are
+        the "Persian" already in the library (the exact name first, then one with other capitals or another name of the language)."""
+        lang = ai.lang_name(lang)
+        stored = [l for (l,) in db.execute('SELECT DISTINCT lang FROM ai_text') if l]
+        if lang in stored:
+            return lang
+        key = lang.casefold()
+        return next((l for l in stored if ai.lang_name(l).casefold() == key), lang)
+
     def ai_translate(self, tconst, again=False):
         """{'plot', 'tagline'} in the translation language, from the cache or the AI."""
-        lang = (self.settings().get('ai_lang') or '').strip() or 'Persian'
         db = self.reader()
         try:
+            lang = self._lang(db, self.settings().get('ai_lang') or '') or 'Persian'
             if not again:
                 r = db.execute('SELECT plot, tagline FROM ai_text WHERE tconst=? AND lang=? AND (plot IS NOT NULL OR tagline IS NOT NULL)',
                                (tconst, lang)).fetchone()
@@ -1220,30 +1230,43 @@ class Library:
             have = [tc for tc in have if tc in want]
         return have
 
-    def ai_batch(self, lang, fields, tconsts, again=False):
-        """Settings -> AI -> Translate many movies (a job): titles and/or summaries of the given titles into lang, stored for good.
-        Chunks of films per request, saved after each one, so a stopped run keeps its work and the next run continues."""
-        lang = (lang or '').strip()
-        if not lang:
-            raise ai.AiError('Type the language to translate into.')
-        client = self._ai()
-        stage = f'AI translation into {lang}'
+    def ai_batch_plan(self, lang, fields, tconsts, again=False):
+        """What a batch translation has to do: {'lang' (the name it is stored under), 'work' [(kind, chunk), ...], 'todo' (movies to send),
+        'skipped' (movies already translated into that language, left out unless again), 'rows'}. Only what is missing is translated."""
         db = self.reader()
         try:
+            lang = self._lang(db, lang)
             rows = {r['tconst']: r for r in db.execute('SELECT tconst, title, en_title, orig, year, plot, tagline FROM titles')}
             done = {r['tconst']: r for r in db.execute('SELECT tconst, title, plot, tagline FROM ai_text WHERE lang=?', (lang,))}
         finally:
             db.close()
-        tid = lambda tc: f'tt{tc:07d}'
-        work = []
+        want = [tc for tc in dict.fromkeys(tconsts) if tc in rows]
+        work, todo = [], set()
         if 'title' in fields:
-            todo = [tc for tc in tconsts if tc in rows and (again or not (done.get(tc) and done[tc]['title']))]
-            work += [('title', todo[i:i + ai.TITLE_CHUNK]) for i in range(0, len(todo), ai.TITLE_CHUNK)]
+            t = [tc for tc in want if again or not (done.get(tc) and done[tc]['title'])]
+            work += [('title', t[i:i + ai.TITLE_CHUNK]) for i in range(0, len(t), ai.TITLE_CHUNK)]
+            todo.update(t)
         if 'plot' in fields:
-            todo = [tc for tc in tconsts if tc in rows and ((rows[tc]['plot'] or '').strip() or (rows[tc]['tagline'] or '').strip())
-                    and (again or not (done.get(tc) and (done[tc]['plot'] or done[tc]['tagline'])))]
-            work += [('plot', todo[i:i + ai.PLOT_CHUNK]) for i in range(0, len(todo), ai.PLOT_CHUNK)]
+            t = [tc for tc in want if ((rows[tc]['plot'] or '').strip() or (rows[tc]['tagline'] or '').strip())
+                 and (again or not (done.get(tc) and (done[tc]['plot'] or done[tc]['tagline'])))]
+            work += [('plot', t[i:i + ai.PLOT_CHUNK]) for i in range(0, len(t), ai.PLOT_CHUNK)]
+            todo.update(t)
+        return {'lang': lang, 'work': work, 'todo': len(todo), 'skipped': len(want) - len(todo), 'rows': rows}
+
+    def ai_batch(self, lang, fields, tconsts, again=False):
+        """Settings -> AI -> Translate many movies (a job): titles and/or summaries of the given titles into lang, stored for good.
+        Only what is not translated yet is sent (unless again). Chunks of films per request, saved after each one, so a stopped run
+        keeps its work and the next run continues."""
+        if not ai.lang_name(lang):
+            raise ai.AiError('Type the language to translate into.')
+        client = self._ai()
+        plan = self.ai_batch_plan(lang, fields, tconsts, again)
+        lang, work, rows = plan['lang'], plan['work'], plan['rows']
+        stage = f'AI translation into {lang}'
+        tid = lambda tc: f'tt{tc:07d}'
         total = sum(len(c) for _, c in work)
+        if plan['skipped']:
+            self.log(f'{stage}: {plan["skipped"]:,} movies already translated, skipped')
         n = {'title': 0, 'plot': 0}
         fails, count = 0, 0
         self.log(f'{stage}: {total:,} to do')

@@ -1518,6 +1518,19 @@ class AiBatchAndPictures(TempLibrary):
         self.assertEqual(m['trt'], {'Persian': 'فیلم 7'})
         self.assertEqual(self.lib.ai_langs(), [{'lang': 'Persian', 'titles': 45, 'plots': 0}])
 
+    def test_only_the_missing_are_translated_whatever_the_language_is_called(self):
+        self.movies(45)
+        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'فیلم {tc}'} for tc in range(1, 41)]})
+        self.lib.ai_batch('Persian', ['title'], list(range(1, 41)))
+        plan = self.lib.ai_batch_plan('farsi', ['title'], self.lib.ai_batch_titles())
+        self.assertEqual((plan['lang'], plan['todo'], plan['skipped']), ('Persian', 5, 40))
+        self.assertEqual(self.lib.ai_batch_plan(' PERSIAN ', ['title'], list(range(1, 41)))['work'], [])
+        self.assertEqual(self.lib.ai_batch_plan('fa', ['title'], list(range(1, 41)), again=True)['todo'], 40)
+        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'فیلم {tc}'} for tc in range(41, 46)]})
+        self.lib.ai_batch('فارسی', ['title'], self.lib.ai_batch_titles())
+        self.assertEqual(len(self.sent(1)['items']), 5)   # only the five that were missing
+        self.assertEqual(self.lib.ai_langs(), [{'lang': 'Persian', 'titles': 45, 'plots': 0}])
+
     def test_summaries_go_in_chunks_of_8_and_keep_the_title(self):
         self.movies(10, plot=True)
         self.title(11, 'No Plot', 2001)
