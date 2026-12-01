@@ -177,6 +177,7 @@ public sealed partial class MainWindow
     /// <summary>Shows only what this search finds, like a click on a collection's name.</summary>
     public void ShowSearch(string query)
     {
+        ShowLibrary();
         F.Clear();
         F.Q = query;
         SetSearchText(query);
@@ -194,6 +195,7 @@ public sealed partial class MainWindow
             OpenPerson(int.Parse(key), label);
             return;
         }
+        ShowLibrary();
         if (what == "country") F.Country = label;
         else
         {

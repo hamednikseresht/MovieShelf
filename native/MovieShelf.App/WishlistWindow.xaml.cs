@@ -38,8 +38,10 @@ public sealed class WishVm
 }
 
 /// <summary>The wishlist: movies to get or replace. One window at a time; <see cref="Changed"/> tells the main window to refresh its badge.</summary>
-public sealed partial class WishlistWindow : Window
+public sealed partial class WishlistWindow : ShellPage
 {
+    public override string? NavKey => "wishlist";
+
     static WishlistWindow? instance;
 
     /// <summary>Raised on the UI thread after the wishlist was changed from any window.</summary>

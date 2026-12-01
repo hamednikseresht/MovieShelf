@@ -194,7 +194,7 @@
         </Grid.RowDefinitions>
 
         <TitleBar x:Name="AppTitleBar" Title="MovieShelf" IsBackButtonVisible="False" IsPaneToggleButtonVisible="True"
-                  PaneToggleRequested="OnPaneToggleRequested">
+                  PaneToggleRequested="OnPaneToggleRequested" BackRequested="OnBackRequested">
             <TitleBar.Content>
                 <Grid x:Name="SearchHost" MaxWidth="600" ColumnSpacing="4" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
@@ -221,53 +221,6 @@
             </TitleBar.Content>
             <TitleBar.RightHeader>
                 <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
-                    <Button Style="{StaticResource TopButton}" Click="OnLoadList" ToolTipService.ToolTip="Load a list or folder of movie names into the library">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE8E5;" FontSize="16" />
-                            <TextBlock x:Name="LoadListLabel" Text="Load list" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource TopButton}" Click="OnAddMovie" ToolTipService.ToolTip="Add one movie by its IMDb link or number">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE710;" FontSize="16" />
-                            <TextBlock x:Name="AddMovieLabel" Text="Add movie" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource TopButton}" Click="OnCheckList" ToolTipService.ToolTip="Check a list or folder against the library">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE9D5;" FontSize="16" />
-                            <TextBlock x:Name="CheckLabel" Text="Check list" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="ProblemsBtn" Style="{StaticResource TopButton}" Click="OnProblems" ToolTipService.ToolTip="Problems: titles that need a check">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE7BA;" FontSize="16" />
-                            <TextBlock x:Name="ProblemsLabel" Text="Problems" />
-                            <Border x:Name="ProblemsBadge" Style="{StaticResource CountBadge}" Visibility="Collapsed">
-                                <TextBlock x:Name="ProblemsCount" FontSize="11" TextAlignment="Center" FlowDirection="LeftToRight" Style="{StaticResource ChipTextHi}" />
-                            </Border>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="WishlistBtn" Style="{StaticResource TopButton}" Click="OnWishlist" ToolTipService.ToolTip="Wishlist">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE8A4;" FontSize="16" />
-                            <Border x:Name="WishBadge" Style="{StaticResource CountBadge}" Visibility="Collapsed">
-                                <TextBlock x:Name="WishCount" FontSize="11" TextAlignment="Center" FlowDirection="LeftToRight" Style="{StaticResource ChipTextHi}" />
-                            </Border>
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource TopButton}" Click="OnCollections" ToolTipService.ToolTip="Collections: franchises and what is missing">
-                        <FontIcon Glyph="&#xE81E;" FontSize="16" />
-                    </Button>
-                    <Button Style="{StaticResource TopButton}" Click="OnStats" ToolTipService.ToolTip="Statistics">
-                        <FontIcon Glyph="&#xE9D2;" FontSize="16" />
-                    </Button>
-                    <Button Style="{StaticResource TopButton}" Click="OnSettings" ToolTipService.ToolTip="Settings and update">
-                        <SymbolIcon Symbol="Setting" />
-                    </Button>
-                    <Button Style="{StaticResource TopButton}" Click="OnHelp" ToolTipService.ToolTip="Help and guides">
-                        <SymbolIcon Symbol="Help" />
-                    </Button>
                     <Button x:Name="LangBtn" Style="{StaticResource TopButton}" Click="OnLanguageClick" Content="FA" FontWeight="SemiBold" ToolTipService.ToolTip="Language: English / فارسی" />
                     <Button x:Name="ThemeBtn" Style="{StaticResource TopButton}" ToolTipService.ToolTip="Theme">
                         <FontIcon x:Name="ThemeIcon" Glyph="&#xE706;" FontSize="16" />
@@ -297,7 +250,47 @@
             </Button>
         </Grid>
 
-        <SplitView x:Name="FilterSplit" Grid.Row="2" DisplayMode="Inline" IsPaneOpen="True" OpenPaneLength="300"
+        <NavigationView x:Name="NavView" Grid.Row="2" PaneDisplayMode="LeftCompact" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False"
+                        IsSettingsVisible="True" OpenPaneLength="260" IsTitleBarAutoPaddingEnabled="False" ItemInvoked="OnNavInvoked"
+                        PaneOpening="OnNavPaneChanged" PaneClosing="OnNavPaneChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NavLibrary" Content="Library" Tag="library" IsSelected="True">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavWatch" Content="Watch next" Tag="watch" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavWishlist" Content="Wishlist" Tag="wishlist">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE728;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavCollections" Content="Collections" Tag="collections">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE81E;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavStats" Content="Statistics" Tag="stats">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavProblems" Content="Problems" Tag="problems">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7BA;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemSeparator />
+                <NavigationViewItemHeader x:Name="NavToolsHeader" Content="Tools" />
+                <NavigationViewItem x:Name="NavCheck" Content="Check list" Tag="check">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D5;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavRename" Content="Rename plan" Tag="rename">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8AC;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavBackups" Content="Backups" Tag="backups">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="NavHelp" Content="Help" Tag="help">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE897;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+        <Grid x:Name="PageHost">
+        <SplitView x:Name="FilterSplit" DisplayMode="Inline" IsPaneOpen="True" OpenPaneLength="300"
                    PaneBackground="Transparent">
             <SplitView.Pane>
                 <ScrollViewer x:Name="FilterBody" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="12,4,8,12">
@@ -544,7 +537,7 @@
                     </Grid>
                 </SplitView.Pane>
 
-                <Grid Padding="8,0,8,0">
+                <Grid Padding="16,12,8,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -553,17 +546,19 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Grid ColumnSpacing="12" Margin="4,0,4,2">
+                    <Grid ColumnSpacing="16" Margin="4,0,4,4">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <SelectorBar x:Name="KindBar" SelectionChanged="OnKindChanged">
+                        <TextBlock x:Name="LibraryTitle" Text="Library" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
+                        <SelectorBar x:Name="KindBar" Grid.Column="1" SelectionChanged="OnKindChanged" VerticalAlignment="Center">
                             <SelectorBarItem x:Name="KindAll" Text="All" Tag="all" IsSelected="True" />
                             <SelectorBarItem x:Name="KindMovies" Text="Movies" Tag="movies" />
                             <SelectorBarItem x:Name="KindSeries" Text="Series" Tag="series" />
                         </SelectorBar>
-                        <TextBlock x:Name="CountText" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="CountText" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </Grid>
 
                     <Grid Grid.Row="1" ColumnSpacing="8" Margin="4,0,4,6">
@@ -608,6 +603,14 @@
                             </ToggleButton>
                         </StackPanel>
                         <CommandBar Grid.Column="4" DefaultLabelPosition="Right" Background="Transparent" HorizontalAlignment="Stretch" IsOpen="False">
+                            <AppBarToggleButton x:Name="FilterToggle" Label="Filters" IsChecked="True" Click="OnFilterToggle" ToolTipService.ToolTip="Show or hide the filters">
+                                <AppBarToggleButton.Icon><FontIcon Glyph="&#xE71C;" /></AppBarToggleButton.Icon>
+                            </AppBarToggleButton>
+                            <AppBarButton x:Name="AddMovieBtn" Icon="Add" Label="Add movie" Click="OnAddMovie" ToolTipService.ToolTip="Add one movie by its IMDb link or number" />
+                            <AppBarButton x:Name="LoadListBtn" Label="Load list" Click="OnLoadList" ToolTipService.ToolTip="Load a list or folder of movie names into the library">
+                                <AppBarButton.Icon><FontIcon Glyph="&#xE8E5;" /></AppBarButton.Icon>
+                            </AppBarButton>
+                            <AppBarSeparator />
                             <AppBarToggleButton x:Name="SelectBtn" Icon="Bullets" Label="Select" Click="OnSelectToggled" ToolTipService.ToolTip="Select several movies to change them together" />
                             <AppBarButton x:Name="ExportBtn" Icon="Share" Label="Export" Click="OnExport" ToolTipService.ToolTip="Export the movies shown to Excel or CSV" />
                             <AppBarButton x:Name="WatchNextBtn" Icon="Shuffle" Label="Watch next" Click="OnWatchNext" ToolTipService.ToolTip="Watch next: picks from the results" />
@@ -618,8 +621,7 @@
                                         <MenuFlyout x:Name="PosterSizeMenu" Opening="OnPosterSizeOpening" />
                                     </AppBarButton.Flyout>
                                 </AppBarButton>
-                                <AppBarButton Label="Rename plan" Click="OnRenamePlan" />
-                                <AppBarButton Label="Backups and restore" Click="OnBackups" />
+                                <AppBarButton Label="Check a list" Click="OnCheckList" />
                             </CommandBar.SecondaryCommands>
                         </CommandBar>
                     </Grid>
@@ -740,6 +742,8 @@
                 </Grid>
             </SplitView>
         </SplitView>
+        </Grid>
+        </NavigationView>
 
         <Button x:Name="ToTopBtn" Grid.Row="2" Visibility="Collapsed" Width="40" Height="40" Padding="0" CornerRadius="20" Margin="24"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="OnToTop" ToolTipService.ToolTip="Back to top">

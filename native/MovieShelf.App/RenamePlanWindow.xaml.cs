@@ -25,8 +25,10 @@ public sealed class RenameRowVm
 
 /// <summary>Shows the proposed file renames (old name to new name) and saves them as a .bat, a .csv and a list of new names.
 /// Nothing is renamed by the app: the user reads and runs the .bat.</summary>
-public sealed partial class RenamePlanWindow : Window
+public sealed partial class RenamePlanWindow : ShellPage
 {
+    public override string? NavKey => "rename";
+
     static RenamePlanWindow? current;
     const int Shown = 300;
 

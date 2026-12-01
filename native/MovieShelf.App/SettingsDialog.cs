@@ -15,27 +15,26 @@ public static partial class Dialogs
     }
 }
 
-/// <summary>Every setting and maintenance action of the Python app, on its tabs. A change is saved as it is made, as in Python. Settings is a panel inside the main
-/// window, over a dimmed background, so there is only ever one and it cannot get lost behind other windows; Esc or the close button closes it. A running job can be
-/// followed on its own job strip. It shows at once; settings, numbers and sizes are read off the UI thread and fill in afterwards.</summary>
-internal sealed class SettingsWindow : UserControl
+/// <summary>Every setting and maintenance action of the Python app, on its tabs. A change is saved as it is made, as in Python. Settings is a page of the main
+/// window (Settings at the foot of the navigation rail), like Settings in Windows 11, so there is only ever one; Esc or Back returns to the library. A running
+/// job shows on the main window's job strip. It shows at once; settings, numbers and sizes are read off the UI thread and fill in afterwards.</summary>
+internal sealed class SettingsWindow : ShellPage
 {
     static SettingsWindow? instance;
 
-    /// <summary>True while the Settings panel is showing.</summary>
+    public override string? NavKey => "settings";
+
+    /// <summary>True while the Settings page is showing.</summary>
     internal static bool IsOpen => instance != null;
 
-    /// <summary>For the timing run (MOVIESHELF_PERF) and Esc.</summary>
+    /// <summary>For the timing run (MOVIESHELF_PERF).</summary>
     internal static void CloseForTest() => instance?.Close();
 
     public static void Open(MainWindow main, string? tab)
     {
-        if (instance == null)
-        {
-            instance = new SettingsWindow(main, tab);
-            main.ShowOverlay(instance);
-        }
+        if (instance == null) instance = new SettingsWindow(main, tab);
         else if (tab != null) instance.ShowTab(tab);
+        instance.Activate();
         instance.tabs.Focus(FocusState.Programmatic);
     }
 
@@ -47,9 +46,8 @@ internal sealed class SettingsWindow : UserControl
     readonly Library lib = App.Lib;
     readonly MainWindow main;
     readonly Grid root = new();
-    readonly TextBlock title = new() { FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-    readonly Button help = new() { Content = "?", Padding = new Thickness(11, 3, 11, 4) };
-    readonly Button close = new() { Content = new FontIcon { Glyph = "\uE711", FontSize = 14 }, Padding = new Thickness(10, 7, 10, 7) };
+    readonly TextBlock title = new() { Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], VerticalAlignment = VerticalAlignment.Center };
+    readonly Button help = new() { Content = new FontIcon { Glyph = "\uE897", FontSize = 14 }, Padding = new Thickness(10, 7, 10, 7), VerticalAlignment = VerticalAlignment.Center };
     readonly SelectorBar tabs = new();
     readonly ScrollViewer scroll = new() { HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     readonly InfoBar info = new() { IsOpen = false, IsClosable = true, Margin = new Thickness(16, 4, 16, 8) };
@@ -72,23 +70,19 @@ internal sealed class SettingsWindow : UserControl
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // header: the title, help and close
-        var head = new Grid { Padding = new Thickness(24, 14, 12, 6), ColumnSpacing = 8 };
+        // header: the page title and help
+        var head = new Grid { Padding = new Thickness(24, 20, 24, 8), ColumnSpacing = 8 };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.Children.Add(title);
         Grid.SetColumn(help, 1);
         head.Children.Add(help);
-        Grid.SetColumn(close, 2);
-        head.Children.Add(close);
         help.Click += (_, _) => HelpWindow.Open("settings");
-        close.Click += (_, _) => Close();
         root.Children.Add(head);
 
         var tabHost = new ScrollViewer
         {
-            Content = tabs, Padding = new Thickness(16, 0, 16, 0), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = tabs, Padding = new Thickness(20, 0, 16, 0), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled,
         };
         Grid.SetRow(tabHost, 1);
@@ -97,7 +91,8 @@ internal sealed class SettingsWindow : UserControl
         root.Children.Add(scroll);
         Grid.SetRow(info, 3);
         root.Children.Add(info);
-        var job = WinKit.JobStrip(DispatcherQueue, out detachJob);
+        var job = new Grid { Visibility = Visibility.Collapsed };   // the main window's job strip is above every page
+        detachJob = () => { };
         Grid.SetRow(job, 4);
         root.Children.Add(job);
         Content = root;
@@ -121,28 +116,22 @@ internal sealed class SettingsWindow : UserControl
         filling = false;
         tabs.SelectionChanged += OnTabChanged;
         lib.JobChanged += OnJob;
+        Closed += (_, _) =>
+        {
+            if (instance == this) instance = null;
+            lib.JobChanged -= OnJob;
+            Chrome.Relocalised -= Relocalise;
+            detachJob();
+            infoTimer.Stop();
+        };
         _ = LoadAsync();
     }
 
     void Titles()
     {
         title.Text = Loc.T("Settings");
-        foreach (var (b, name) in new[] { (help, "Help"), (close, "Close") })
-        {
-            ToolTipService.SetToolTip(b, Loc.T(name));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Loc.T(name));
-        }
-    }
-
-    void Close()
-    {
-        if (instance != this) return;
-        instance = null;
-        lib.JobChanged -= OnJob;
-        Chrome.Relocalised -= Relocalise;
-        detachJob();
-        infoTimer.Stop();
-        main.HideOverlay(this);
+        ToolTipService.SetToolTip(help, Loc.T("Help"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(help, Loc.T("Help"));
     }
 
     async Task LoadAsync()
@@ -195,7 +184,11 @@ internal sealed class SettingsWindow : UserControl
                 "log" => LogPane(),
                 _ => General(),
             };
-            pane = new Grid { Children = { pane } };   // a ScrollViewer misplaces a direct child that has a MaxWidth
+            if (pane is StackPanel sp) Cards(sp);
+            // a ScrollViewer misplaces a direct child that has a MaxWidth; a capped first column keeps the page left-aligned and at most 1000 wide
+            var host = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 1000 }, new ColumnDefinition { Width = GridLength.Auto } } };
+            host.Children.Add(pane);
+            pane = host;
             panes[tab] = pane;
         }
         scroll.Content = pane;
@@ -204,9 +197,37 @@ internal sealed class SettingsWindow : UserControl
     }
 
     // ---------- small pieces ----------
-    static StackPanel Pane() => new() { Spacing = 10, Padding = new Thickness(24, 8, 24, 24), MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Stretch };
+    /// <summary>Windows 11 Settings look: each section's heading stays above, and what follows it until the next heading goes into one card.</summary>
+    static void Cards(StackPanel p)
+    {
+        var items = p.Children.ToList();
+        if (!items.Any(IsHeading)) return;
+        p.Children.Clear();
+        StackPanel? card = null;
+        foreach (var el in items)
+        {
+            if (IsHeading(el) || card == null)
+            {
+                if (IsHeading(el)) p.Children.Add(el);
+                card = new StackPanel { Spacing = 10 };
+                p.Children.Add(new Border
+                {
+                    Child = card, Padding = new Thickness(16, 14, 16, 16), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                    Background = U2.Res("CardBackgroundFillColorDefaultBrush"), BorderBrush = U2.Res("CardStrokeColorDefaultBrush"),
+                });
+                if (IsHeading(el)) continue;
+            }
+            card.Children.Add(el);
+        }
+        foreach (var b in p.Children.OfType<Border>().Where(b => b.Child is StackPanel { Children.Count: 0 }).ToList()) p.Children.Remove(b);
+    }
 
-    static TextBlock Heading(string text) => new() { Text = Loc.T(text), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], FontSize = 17, Margin = new Thickness(0, 12, 0, 0) };
+    static bool IsHeading(UIElement e) => e is TextBlock { FontSize: 17 };
+
+    // left-aligned under the page title, as in Windows 11 Settings; a readable width on a wide window
+    static StackPanel Pane() => new() { Spacing = 8, Padding = new Thickness(24, 4, 24, 32), HorizontalAlignment = HorizontalAlignment.Stretch };
+
+    static TextBlock Heading(string text) => new() { Text = Loc.T(text), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], FontSize = 17, Margin = new Thickness(2, 16, 0, 0) };
 
     static TextBlock Label(string text) => new() { Text = Loc.T(text), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
 

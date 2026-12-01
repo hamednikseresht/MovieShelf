@@ -242,8 +242,10 @@ public sealed class IssueVm : INotifyPropertyChanged
 
 /// <summary>Everything that needs a look: matching, duplicates, quality, other problems. Tab by tab the
 /// same controls as the Problems dialog of the web page (app.js probList). Row data is only worked out for the rows on screen.</summary>
-public sealed partial class ProblemsWindow : Window
+public sealed partial class ProblemsWindow : ShellPage
 {
+    public override string? NavKey => "problems";
+
     static readonly (string Key, string Label)[] AreaDefs = { ("match", "Matching"), ("dupes", "Duplicates"), ("quality", "Quality"), ("other", "Other") };
     static readonly (string Key, string Label)[] MatchTabs =
     {
@@ -314,16 +316,8 @@ public sealed partial class ProblemsWindow : Window
         this.openMovie = openMovie;
         this.changed = changed;
         InitializeComponent();
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
+        WinKit.Setup(this, AppTitleBar, "Problems", 1120, 880, null, "problems");
         Chrome.Attach(this, Relocalise);
-        var ask = new Button { Content = "?", Padding = new Thickness(11, 3, 11, 4), Margin = new Thickness(0, 0, 8, 0) };
-        ToolTipService.SetToolTip(ask, Loc.T("Help"));
-        ask.Click += (_, _) => HelpWindow.Open("problems");
-        AppTitleBar.RightHeader = ask;
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1120, 880));
-        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "MovieShelf.ico");
-        if (File.Exists(icon)) AppWindow.SetIcon(icon);
         toastTimer = DispatcherQueue.CreateTimer();
         toastTimer.Interval = TimeSpan.FromSeconds(6);
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); Toast.IsOpen = false; };

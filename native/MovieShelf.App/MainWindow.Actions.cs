@@ -253,11 +253,6 @@ public sealed partial class MainWindow
             return (s.Problems + s.Duplicates + s.Novideo, s.Wishlist);
         });
         if (run != badgeRun) return;
-        ProblemsCount.Text = problems > 999 ? "999+" : problems.ToString();
-        ProblemsBadge.Visibility = problems > 0 ? Visibility.Visible : Visibility.Collapsed;
-        WishCount.Text = wishlist > 99 ? "99+" : wishlist.ToString();
-        WishBadge.Visibility = wishlist > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ToolTipService.SetToolTip(ProblemsBtn, string.Format(Loc.T("Problems: {0} to look at"), problems));
-        ToolTipService.SetToolTip(WishlistBtn, $"{Loc.T("Wishlist")}: {wishlist:N0}");
+        SetNavBadges(problems, wishlist);
     }
 }

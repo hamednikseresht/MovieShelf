@@ -39,6 +39,14 @@ internal static class Chrome
         });
     }
 
+    /// <summary>A page of the main window (see ShellPage): it hears language changes until it closes; theme and backdrop come from the main window.</summary>
+    public static void Attach(ShellPage p, Action? relocalise = null)
+    {
+        if (relocalise == null) return;
+        Relocalised += relocalise;
+        p.Closed += (_, _) => Relocalised -= relocalise;
+    }
+
     public static void SetTheme(string theme)
     {
         Theme = theme is "light" or "dark" ? theme : "system";

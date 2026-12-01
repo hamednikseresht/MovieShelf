@@ -8,7 +8,7 @@ using WinRT.Interop;
 namespace MovieShelf.App;
 
 /// <summary>Small helpers the secondary windows (wishlist, statistics, collections, backups) share.</summary>
-internal static class WinKit
+internal static partial class WinKit
 {
     static readonly object settingsGate = new();
 

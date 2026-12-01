@@ -263,8 +263,10 @@ static class HelpPage
 }
 
 /// <summary>The guide: all topics in English and Persian with a contents list and a search box. <see cref="Open"/> takes the id of a section of the help files.</summary>
-internal sealed class HelpWindow : Window
+internal sealed class HelpWindow : ShellPage
 {
+    public override string? NavKey => "help";
+
     static HelpWindow? instance;
 
     /// <summary>Opens the guide (or brings the open one forward), at <paramref name="topic"/> when given.</summary>

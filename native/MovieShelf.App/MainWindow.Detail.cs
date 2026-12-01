@@ -69,6 +69,7 @@ public sealed partial class MainWindow
 
     void ShowDetail(Movie m)
     {
+        ShowLibrary();
         CommitNotes();
         current = m;
         fixHosts.Clear();
@@ -300,6 +301,7 @@ public sealed partial class MainWindow
     /// <summary>"Show all in the library" in a profile: every other filter goes and only this person's movies stay.</summary>
     void ShowPerson(int id, string name)
     {
+        ShowLibrary();
         F.Clear();
         F.Person = (id, name);
         SetSearchText("");

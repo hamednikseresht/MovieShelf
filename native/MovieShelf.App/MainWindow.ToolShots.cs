@@ -11,6 +11,13 @@ public sealed partial class MainWindow
     async Task ToolShots(string dir, string log)
     {
         void Log(string s) => File.AppendAllText(log, s + "\n");
+        async Task SnapPage(string name, ShellPage pg, int wait = 900)   // a page: the shot is the whole main window
+        {
+            pg.Activate();
+            await Task.Delay(wait);
+            await Shot(dir, name, Root);
+            Log($"{name} ok");
+        }
         async Task Snap(string name, Window w, int wait = 900)
         {
             await Task.Delay(wait);
@@ -34,7 +41,7 @@ public sealed partial class MainWindow
 
         Log($"help window {await Timed(() => HelpWindow.Open("find")):0} ms");
         var help = Wnd<HelpWindow>();
-        await Snap("h1-find-en", help);
+        await SnapPage("h1-find-en", help);
         foreach (var lang in new[] { "en", "fa" })
         {
             WinKit.SetLanguage(lang);
@@ -50,23 +57,23 @@ public sealed partial class MainWindow
             Log($"help {lang}: {HelpDoc.Load(lang).Count} topics, {n} blocks, all shown in {sw.ElapsedMilliseconds} ms");
         }
         help.Go("setup");
-        await Snap("h2-setup-fa", help);
+        await SnapPage("h2-setup-fa", help);
         help.Go("faq");
-        await Snap("h3-faq-fa", help);
+        await SnapPage("h3-faq-fa", help);
         help.Find("ffprobe");
-        await Snap("h4-search-fa", help);
+        await SnapPage("h4-search-fa", help);
         Log($"search fa: {help.TopicsShown} topics, showing {help.CurrentTopic}");
         help.Find("");
         WinKit.SetLanguage("en");
         await Task.Delay(300);
         help.Find("ffprobe");
-        await Snap("h5-search-en", help);
+        await SnapPage("h5-search-en", help);
         Log($"search en: {help.TopicsShown} topics, showing {help.CurrentTopic}");
         help.Find("no such words");
-        await Snap("h6-nothing", help);
+        await SnapPage("h6-nothing", help);
         help.Find("");
         help.Go("setup");
-        await Snap("h7-setup-en", help);
+        await SnapPage("h7-setup-en", help);
 
         // settings, every tab, in both languages
         Log($"settings window {await Timed(() => SettingsWindow.Open(this, null)):0} ms");
@@ -95,7 +102,7 @@ public sealed partial class MainWindow
         await Task.Delay(2500);
         if (who != null)
         {
-            await Snap("w0-person-en", Wnd<PersonWindow>());
+            await SnapPage("w0-person-en", Wnd<PersonWindow>());
         }
         Log("switching to Persian");
         WinKit.SetLanguage("fa");
@@ -107,21 +114,21 @@ public sealed partial class MainWindow
             SettingsWindow.Open(this, tab);
             await Snap("s4-" + tab + "-fa", set, 2000);
         }
-        await Snap("w1-wishlist-fa", Wnd<WishlistWindow>());
-        await Snap("w2-stats-fa", Wnd<StatsWindow>());
-        await Snap("w3-collections-fa", Wnd<CollectionsWindow>());
-        await Snap("w4-backups-fa", Wnd<BackupsWindow>());
-        await Snap("w5-check-fa", Wnd<CheckWindow>());
-        await Snap("w6-rename-fa", Wnd<RenamePlanWindow>());
-        if (who != null) await Snap("w8-person-fa", Wnd<PersonWindow>());
+        await SnapPage("w1-wishlist-fa", Wnd<WishlistWindow>());
+        await SnapPage("w2-stats-fa", Wnd<StatsWindow>());
+        await SnapPage("w3-collections-fa", Wnd<CollectionsWindow>());
+        await SnapPage("w4-backups-fa", Wnd<BackupsWindow>());
+        await SnapPage("w5-check-fa", Wnd<CheckWindow>());
+        await SnapPage("w6-rename-fa", Wnd<RenamePlanWindow>());
+        if (who != null) await SnapPage("w8-person-fa", Wnd<PersonWindow>());
         await Shot(dir, "w9-main-fa", Root);
         WinKit.SetLanguage("en");
         await Task.Delay(2500);
-        await Snap("w10-wishlist-en", Wnd<WishlistWindow>());
-        await Snap("w11-collections-en", Wnd<CollectionsWindow>());
-        await Snap("w12-rename-en", Wnd<RenamePlanWindow>());
-        if (who != null) await Snap("w13-person-en", Wnd<PersonWindow>());
-        await Snap("w14-check-en", Wnd<CheckWindow>());
-        await Snap("w15-backups-en", Wnd<BackupsWindow>());
+        await SnapPage("w10-wishlist-en", Wnd<WishlistWindow>());
+        await SnapPage("w11-collections-en", Wnd<CollectionsWindow>());
+        await SnapPage("w12-rename-en", Wnd<RenamePlanWindow>());
+        if (who != null) await SnapPage("w13-person-en", Wnd<PersonWindow>());
+        await SnapPage("w14-check-en", Wnd<CheckWindow>());
+        await SnapPage("w15-backups-en", Wnd<BackupsWindow>());
     }
 }

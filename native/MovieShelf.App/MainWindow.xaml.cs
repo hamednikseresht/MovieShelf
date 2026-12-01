@@ -238,6 +238,7 @@ public sealed partial class MainWindow : Window
         MovieGrid.FlowDirection = FlowDirection.LeftToRight;
         Loc.Apply(Root);
         AppTitleBar.Title = "MovieShelf";
+        RelocaliseNav();
         // what Loc.Apply does not reach
         Loc.Apply(AppTitleBar.Content as DependencyObject);
         Loc.Apply(AppTitleBar.RightHeader as DependencyObject);
@@ -615,7 +616,6 @@ public sealed partial class MainWindow : Window
     }
 
     // ---------- toolbar and filter events ----------
-    void OnPaneToggleRequested(TitleBar sender, object args) => FilterSplit.IsPaneOpen = !FilterSplit.IsPaneOpen;
 
     void OnNumberChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
     {
@@ -1033,7 +1033,6 @@ public sealed partial class MainWindow : Window
         {
             var m = all.Find(x => x.K == key);
             if (m != null) ShowDetail(m);
-            Activate();
         }, () =>
         {
             RefreshBadges();

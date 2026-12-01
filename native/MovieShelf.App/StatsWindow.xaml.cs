@@ -20,8 +20,10 @@ public sealed class BarVm
 
 /// <summary>Collection statistics: the totals and bar charts of decades, genres, people, quality, ratings and countries.
 /// A click on a bar calls <c>onPick(kind, key, label)</c> and closes the window.</summary>
-public sealed partial class StatsWindow : Window
+public sealed partial class StatsWindow : ShellPage
 {
+    public override string? NavKey => "stats";
+
     static StatsWindow? instance;
 
     /// <summary>Shows the statistics of <paramref name="movies"/>. <paramref name="onPick"/> gets the kind (decade, genre, person, res, country),

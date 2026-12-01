@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7 (2026-12-01)
+
+### 🪟 Windows app: a Windows 11 redesign
+- **Navigation rail** on the left, as in the Windows 11 Photos and Media Player apps: Library, Watch next, Wishlist, Collections, Statistics, Problems (with its count) and the tools (Check list, Rename plan, Backups); Help and Settings at the foot. The ☰ button in the title bar opens it with labels
+- **One window:** Problems, Statistics, Wishlist, Collections, the tools, a person's profile, Help and Settings open as pages inside the main window instead of windows of their own. Each page has a Windows 11 page title; **Back** in the title bar or **Esc** returns to the library, which keeps its filters, scroll position and open movie
+- **Library page:** a page title and one command bar (Filters, Add movie, Load list, Select, Export, Watch next) in place of the long top toolbar; the title bar keeps the search, the language and the theme
+- **Settings** in the Windows 11 Settings style: each section is a card under its heading, aligned with the page title
+- Built on the Windows 11 Fluent design: Mica, the Segoe UI Variable type ramp and Segoe Fluent Icons, rounded cards; Persian mirrors the whole layout (the rail moves to the right)
+
 ## 1.0.6 (2026-11-28)
 
 ### 📚 Translate many movies (both apps)

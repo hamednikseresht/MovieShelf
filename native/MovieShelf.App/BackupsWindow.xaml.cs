@@ -14,8 +14,10 @@ public sealed class AutoBackupVm
 }
 
 /// <summary>Personal (quick) backups and full backups: save, restore, and the automatic daily copies.</summary>
-public sealed partial class BackupsWindow : Window
+public sealed partial class BackupsWindow : ShellPage
 {
+    public override string? NavKey => "backups";
+
     static BackupsWindow? instance;
 
     /// <summary>Shows the backups window, or brings the open one to the front.

@@ -29,8 +29,10 @@ sealed class MineVm
 }
 
 /// <summary>A person: photo, facts, biography, the movies of the library they worked on, and their TMDB filmography.</summary>
-public sealed partial class PersonWindow : Window
+public sealed partial class PersonWindow : ShellPage
 {
+    public override string? NavKey => null;
+
     static readonly Dictionary<int, PersonWindow> open = new();
     static readonly object cacheLock = new();
     static (int Version, List<Movie> Movies)? movieCache;

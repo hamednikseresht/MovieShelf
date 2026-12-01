@@ -794,8 +794,8 @@ public sealed partial class MainWindow
     async Task CheckTopBar(string dir)
     {
         await Task.Delay(1500);
-        Check("badge: problems", ProblemsBadge.Visibility == Visibility.Visible && ProblemsCount.Text.Length > 0, ProblemsCount.Text);
-        Check("badge: wishlist text fits", WishCount.Text.Length is 0 or <= 3, WishCount.Text);
+        Check("badge: problems", NavProblems.InfoBadge is { Value: > 0 }, NavProblems.InfoBadge?.Value.ToString() ?? "none");
+        Check("badge: wishlist", NavWishlist.InfoBadge == null || NavWishlist.InfoBadge.Value > 0, NavWishlist.InfoBadge?.Value.ToString() ?? "none");
         ThemeBtn.Flyout.ShowAt(ThemeBtn);
         await Task.Delay(600);
         Check("theme menu: three choices", ThemeMenu.Items.Count == 3 && ThemeMenu.Items.OfType<RadioMenuFlyoutItem>().Count(i => i.IsChecked) == 1);
@@ -921,7 +921,7 @@ public sealed partial class MainWindow
         Check("empty: building", EmptyTitle.Text == "Building your library…", EmptyTitle.Text);
         lib.Job.Error = "InvalidOperationException: No .txt files found in X";
         RenderEmpty();
-        Check("empty: no list", EmptyTitle.Text == "No movie list found yet" && EmptyButtons.Children.Count == 2, EmptyTitle.Text);
+        Check("empty: no list", EmptyTitle.Text == "No movies yet" && EmptyButtons.Children.Count == 3, EmptyTitle.Text);
         await Shot(dir, "m-empty-nolist", Root);
         kind = "series";
         all = keep;

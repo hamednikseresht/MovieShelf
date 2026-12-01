@@ -16,6 +16,11 @@ internal static class U2
 
     public static void InitPicker(object picker, Window w) => InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(w));
 
+    public static void Setup(ShellPage p, TitleBar bar, string title, int width, int height, Action? relocalise = null, string? help = null) =>
+        WinKit.Setup(p, bar, title, width, height, relocalise, help);
+
+    public static void InitPicker(object picker, ShellPage p) => InitPicker(picker, p.Host);
+
     public static FlowDirection Flow => Loc.IsFa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
     static readonly Dictionary<(string Key, bool Dark), Brush> brushes = new();

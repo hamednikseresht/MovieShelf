@@ -24,6 +24,8 @@ Everything the app makes after setup (the Python environment, database, posters,
 
 The full guide is inside the app: the **?** button in the top bar opens **Help** with a contents list, a search box and fourteen topics (welcome, setup, the main window, finding movies, the movie window, collection tools, list check, problems, folders and ffprobe, export, settings, shortcuts, troubleshooting, files and licences). Windows such as Settings, Problems and Export have a small **?** in the corner that jumps to their topic. *Open as a page* shows the same guide as a normal web page that can be printed: `http://127.0.0.1:<port>/static/help.html`.
 
+🪟 **The Windows app (1.0.7 and later)** has a Windows 11 layout: a navigation rail on the left (Library, Watch next, Wishlist, Collections, Statistics, Problems, the tools, Help and Settings), and every tool opens as a page inside the main window. **Back** in the title bar or **Esc** returns to the library. In this guide, "the top bar" in the Windows app means the library's command bar (Filters, Add movie, Load list, Select, Export, Watch next) or the rail.
+
 The **FA / EN** button in the top bar (or Settings → Appearance → Language) switches the menus and the Help between English and Persian (فارسی). The menus, filters, toolbar, window titles and tabs and the whole Help are translated and read right to left; movie titles, cast and the text inside dialogs stay as they are. The choice is remembered.
 
 The help text lives in `app\web\help\en.html` and `app\web\help\fa.html` (one `<section>` per topic, the same topics in both files); the menu translations are the `FA` list in `app\web\i18n.js`. To translate to another language, add a file in `app\web\help` and a list like `FA`.

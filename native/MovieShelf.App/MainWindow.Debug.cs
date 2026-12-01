@@ -28,7 +28,7 @@ public sealed partial class MainWindow
     }
 
     // the secondary windows keep their single instance in a private static field
-    static T Wnd<T>() where T : Window
+    static T Wnd<T>() where T : class
     {
         foreach (var f in typeof(T).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic))
         {
@@ -250,6 +250,29 @@ public sealed partial class MainWindow
                 File.AppendAllText(log, "done\n");
                 Environment.Exit(0);
             }
+            if (only == "shell")
+            {
+                // the Windows 11 shell: the library, then each page from the navigation rail, in both languages
+                async Task S(string name, int wait = 2500) { await Task.Delay(wait); await Shot(dir, name, Root); File.AppendAllText(log, $"{name} page={CurrentPage?.GetType().Name ?? "library"}\n"); }
+                await S("s01-library");
+                NavView.IsPaneOpen = true; await S("s02-rail-open", 1200); NavView.IsPaneOpen = false;
+                var ev = new RoutedEventArgs();
+                OnProblems(this, ev); await S("s03-problems", 4000);
+                OnStats(this, ev); await S("s04-stats");
+                OnWishlist(this, ev); await S("s05-wishlist");
+                OnCollections(this, ev); await S("s06-collections");
+                OnSettings(this, ev); await S("s07-settings");
+                OnHelp(this, ev); await S("s08-help");
+                OnCheckList(this, ev); await S("s09-check");
+                OnBackups(this, ev); await S("s10-backups");
+                EscapeChain(); await S("s11-back-to-library", 1200);
+                if (view.Count > 0) { ShowDetail(view[0]); await S("s12-detail"); CloseDetailPane(); }
+                WinKit.SetLanguage("fa"); await S("s13-fa-library", 3000);
+                OnSettings(this, ev); await S("s14-fa-settings");
+                WinKit.SetLanguage("en"); await Task.Delay(1500);
+                File.AppendAllText(log, "done\n");
+                Environment.Exit(0);
+            }
             if (only == "panel")
             {
                 // Settings is one panel inside the main window: pressing Settings again shows the same one, Esc closes it
@@ -411,21 +434,20 @@ public sealed partial class MainWindow
                 Environment.Exit(0);
             }
             var someDir = all.FirstOrDefault(m => m.Dir.Count > 0)?.Dir[0];
-            async Task Win(string name, Window w, int wait = 3000)
+            async Task Page(string name, ShellPage p, int wait = 3000)   // a page shows in the main window: the shot is the whole window
             {
-                w.Activate();
+                p.Activate();
                 await Task.Delay(wait);
-                if (w.Content is Microsoft.UI.Xaml.Controls.Panel pn && pn.Background == null) pn.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
-                await Shot(dir, name, (FrameworkElement)w.Content);
+                await Shot(dir, name, Root);
                 File.AppendAllText(log, name + " ok\n");
             }
-            WishlistWindow.Open(); await Win("10-wishlist", Wnd<WishlistWindow>());
-            StatsWindow.Open(all, (_, _, _) => { }); await Win("11-stats", Wnd<StatsWindow>());
-            CollectionsWindow.Open(); await Win("12-collections", Wnd<CollectionsWindow>());
-            BackupsWindow.Open(() => { }, () => { }); await Win("13-backups", Wnd<BackupsWindow>());
-            CheckWindow.Open(() => { }); await Win("14-check", Wnd<CheckWindow>());
-            RenamePlanWindow.Open(); await Win("15-rename", Wnd<RenamePlanWindow>(), 8000);
-            if (someDir != null) { PersonWindow.Open(someDir.Id, someDir.Name, (_, _) => { }, _ => { }); await Win("17-person", Wnd<PersonWindow>(), 4000); }
+            WishlistWindow.Open(); await Page("10-wishlist", Wnd<WishlistWindow>());
+            StatsWindow.Open(all, (_, _, _) => { }); await Page("11-stats", Wnd<StatsWindow>());
+            CollectionsWindow.Open(); await Page("12-collections", Wnd<CollectionsWindow>());
+            BackupsWindow.Open(() => { }, () => { }); await Page("13-backups", Wnd<BackupsWindow>());
+            CheckWindow.Open(() => { }); await Page("14-check", Wnd<CheckWindow>());
+            RenamePlanWindow.Open(); await Page("15-rename", Wnd<RenamePlanWindow>(), 8000);
+            if (someDir != null) { PersonWindow.Open(someDir.Id, someDir.Name, (_, _) => { }, _ => { }); await Page("17-person", Wnd<PersonWindow>(), 4000); }
             await ExportShots(dir, log);
             File.AppendAllText(log, "done\n");
         }

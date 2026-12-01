@@ -161,8 +161,10 @@ public sealed class CheckMissingVm
 }
 
 /// <summary>"Check a list": compare a list file, a folder or pasted names with the library, then add what is wanted.</summary>
-public sealed partial class CheckWindow : Window
+public sealed partial class CheckWindow : ShellPage
 {
+    public override string? NavKey => "check";
+
     static CheckWindow? current;
     static OnlineClient? onlineClient;
     static CheckState? dismissed;   // the check put aside with "Check another": it does not come back when the window opens again

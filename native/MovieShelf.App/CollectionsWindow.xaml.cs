@@ -39,8 +39,10 @@ public sealed class CollVm
 }
 
 /// <summary>Franchises in the library and the parts of each that are missing. Needs a TMDB key for the part lists.</summary>
-public sealed partial class CollectionsWindow : Window
+public sealed partial class CollectionsWindow : ShellPage
 {
+    public override string? NavKey => "collections";
+
     static CollectionsWindow? instance;
 
     /// <summary>Shows the collections window, or brings the open one to the front.

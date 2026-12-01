@@ -32,6 +32,7 @@ public sealed partial class MainWindow
     void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+        ShowLibrary();   // searching from a page shows the library
         ShowSearchPanel(SearchBox.Text.Length == 0);
         searchTimer.Stop();
         searchTimer.Start();
@@ -40,6 +41,7 @@ public sealed partial class MainWindow
     void OnSearchSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         searchTimer.Stop();
+        ShowLibrary();
         F.Q = SearchBox.Text;
         RememberSearch(F.Q);
         ShowSearchPanel(false);
@@ -191,7 +193,7 @@ public sealed partial class MainWindow
     /// <summary>Esc closes the nearest thing: the search tips, the movie pane, selection mode, then the search text. False when there was nothing to close.</summary>
     bool EscapeChain()
     {
-        if (SettingsWindow.IsOpen) SettingsWindow.CloseForTest();
+        if (page != null) ShowLibrary();   // a page (Settings, Problems, …): Esc goes back to the library
         else if (SearchPanelOpen) ShowSearchPanel(false);
         else if (DetailSplit.IsPaneOpen) CloseDetailPane();
         else if (selecting) SetSelecting(false);
