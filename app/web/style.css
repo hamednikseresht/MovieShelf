@@ -670,3 +670,121 @@ tr.selected td { background: var(--accent) !important; }
 .wl-opt:hover, .wl-opt[aria-pressed="true"] { background: var(--accent); border-color: var(--ring); }
 .wl-opt b { display: block; font-size: 16px; margin-bottom: 4px; }
 .wl-opt span { color: var(--muted-foreground); font-size: 13px; }
+
+
+/* ---------- 1.0.8: the Windows 11 Fluent design (the same as the Windows app since 1.0.7) ----------
+   Mica-like base colour, layered content, Segoe UI Variable, 4 px controls and 8 px cards, the Windows accent colour,
+   a navigation rail and pages. Elsewhere (macOS, Linux) the system font takes Segoe's place. */
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, sans-serif;
+  --background: #f3f3f3; --layer: #f9f9f9; --card: #fdfdfd; --popover: #f9f9f9;
+  --muted: #f0f0f0; --muted-foreground: #5c5c5c;
+  --secondary: rgba(0, 0, 0, .04); --accent: rgba(0, 0, 0, .05);
+  --border: rgba(0, 0, 0, .09); --input: rgba(0, 0, 0, .16); --ring: #1a1a1a;
+  --sidebar: transparent;
+  --primary: #005fb8; --primary-foreground: #ffffff;
+  --chip-on: #005fb8; --chip-on-fg: #ffffff;
+  --radius: 8px; --radius-sm: 4px; --radius-lg: 8px;
+  --rail: 52px;
+  --shadow-pop: 0 8px 16px rgba(0, 0, 0, .14);
+}
+:root[data-theme="dark"] {
+  --background: #202020; --layer: #272727; --card: #2d2d2d; --popover: #2c2c2c;
+  --muted: #2d2d2d; --muted-foreground: #c8c8c8;
+  --secondary: rgba(255, 255, 255, .06); --accent: rgba(255, 255, 255, .08);
+  --border: rgba(255, 255, 255, .08); --input: rgba(255, 255, 255, .16); --ring: #ffffff;
+  --primary: #60cdff; --primary-foreground: #000000;
+  --chip-on: #60cdff; --chip-on-fg: #000000;
+  --shadow-pop: 0 8px 16px rgba(0, 0, 0, .4);
+}
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
+.btn { border-radius: var(--radius-sm); height: 32px; font-weight: 400; }
+.btn.outline { background: var(--card); border-color: var(--border); }
+.btn.accent { background: var(--primary); color: var(--primary-foreground); }
+input, select, textarea { border-radius: var(--radius-sm) !important; }
+
+/* title bar: Mica, no rule; the search in the middle */
+.top { height: 48px; background: transparent; border-bottom: 0; gap: 6px; padding: 0 12px 0 8px; }
+.brand { min-width: 0; font-weight: 400; font-size: 12px; margin-inline-end: 12px; }
+.brand .logo img { width: 18px; height: 18px; }
+.search { margin-inline: auto; max-width: 560px; }
+.tb-back { margin-inline-end: -4px; }
+
+/* the navigation rail; the ☰ button opens it with labels over the content */
+.shell { flex: 1; display: flex; min-height: 0; position: relative; }
+.rail { width: var(--rail); flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 6px 8px; gap: 4px; z-index: 40; background: var(--background); transition: width .15s ease; overflow: hidden; }
+.rail.open { position: absolute; inset-block: 0; inset-inline-start: 0; width: 260px; box-shadow: var(--shadow-pop); border-inline-end: 1px solid var(--border); border-radius: 0 8px 8px 0; }
+.rail-items, .rail-foot { display: flex; flex-direction: column; gap: 2px; }
+.rail hr { border: 0; border-top: 1px solid var(--border); margin: 6px 4px; }
+.rail-head { font-size: 12px; color: var(--muted-foreground); padding: 4px 10px; white-space: nowrap; display: none; }
+.rail.open .rail-head { display: block; }
+.ri { position: relative; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--foreground); cursor: pointer; white-space: nowrap; text-align: start; }
+.ri:hover { background: var(--accent); }
+.ri[aria-current=page] { background: var(--accent); }
+.ri[aria-current=page]::before { content: ""; position: absolute; inset-inline-start: 0; top: 12px; height: 16px; width: 3px; border-radius: 2px; background: var(--primary); }
+.ri > span:not(.count) { opacity: 0; transition: opacity .1s; }
+.rail.open .ri > span:not(.count) { opacity: 1; }
+.ri.has-count .count { position: absolute; top: 3px; inset-inline-start: 24px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-weight: 600; }
+.rail.open .ri.has-count .count { position: static; margin-inline-start: auto; }
+#wishBtn .count { background: var(--muted-foreground); color: var(--background); }
+
+/* the content area is a layer over the Mica base, with the Windows 11 rounded corner */
+.layout { background: var(--layer); border: 1px solid var(--border); border-bottom: 0; border-inline-end: 0; border-start-start-radius: 8px; overflow: hidden; }
+.layout.side-off .side { display: none; }
+.side { background: transparent; border-inline-end: 1px solid var(--border); }
+.toolbar { background: transparent; padding: 20px 24px 0; }
+.tb-title { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.page-title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; }
+.tb-count { font-size: 14px; font-weight: 400; color: var(--muted-foreground); }
+.tb-tools .btn { gap: 6px; }
+.job { background: transparent; border-bottom: 0; }
+
+/* pages: the tools fill the content area (not a dialog) */
+#modal.page { background: transparent; padding: 0; display: block; inset: auto; top: var(--page-top); left: var(--page-left); width: var(--page-width); bottom: 0; z-index: 30; }
+#modal.page .dlg { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; border: 0; box-shadow: none; background: var(--layer); }
+:root:not([dir=rtl]) #modal.page .dlg { border-top-left-radius: 8px; }
+#modal.page .dlg > .close { display: none; }
+#modal.page .pad { padding: 20px 32px 40px; max-width: 1280px; }
+#modal.page .pad > h2:first-of-type, #modal.page h2#dlg-title { font-size: 28px; line-height: 36px; margin: 0 0 16px; padding-right: 0; }
+#modal.page .dlg.help { height: 100%; }
+
+/* tabs in the Windows style: plain labels, the chosen one underlined in the accent colour */
+.stabs { background: none; padding: 0; gap: 4px; border-radius: 0; }
+.stabs button { position: relative; height: 36px; padding: 0 12px; color: var(--muted-foreground); }
+.stabs button[aria-selected=true] { background: none; outline: 0; color: var(--foreground); font-weight: 600; }
+.stabs button[aria-selected=true]::after { content: ""; position: absolute; left: 50%; translate: -50% 0; bottom: 2px; width: 16px; height: 3px; border-radius: 2px; background: var(--primary); }
+
+/* Settings: each section a card, as in Windows 11 Settings */
+.spane { max-width: 1000px; }
+.setsec { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px 18px; margin-top: 12px; }
+.spane > .setsec:first-child { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 0; }
+.setsec > h3 { font-size: 14px; font-weight: 600; }
+
+/* posters and other cards */
+.card .pw { border-radius: var(--radius); }
+.dlg { border-radius: var(--radius); }
+.chip { border-radius: var(--radius-sm); }
+
+@media (max-width: 900px) {
+  .rail:not(.open) { width: 0; padding: 0; }
+  .layout { border-radius: 0; border-inline-start: 0; }
+}
+/* the library header: the title with its count, the sections (All, Movies, Series) beside it, the commands on the next line */
+.tb-row { align-items: center; }
+.tb-row .seg.kind { margin: 0; margin-inline-end: auto; }
+.tb-row .tb-tools { flex-basis: 100%; }
+.seg.kind { background: none; border: 0; padding: 0; gap: 2px; }
+.seg.kind button { position: relative; border-radius: var(--radius-sm); background: none; height: 32px; }
+.seg.kind button.on { background: none; font-weight: 600; }
+.seg.kind button.on::after { content: ""; position: absolute; left: 50%; translate: -50% 0; bottom: 0; width: 16px; height: 3px; border-radius: 2px; background: var(--primary); }
+/* the open rail floats over the page: acrylic, as Windows uses for light-dismiss surfaces */
+.rail.open { background: color-mix(in srgb, var(--popover) 82%, transparent); backdrop-filter: blur(30px) saturate(1.3); -webkit-backdrop-filter: blur(30px) saturate(1.3); }
+/* statistics bars in the accent colour */
+.barrow .tr i { background: var(--primary); }
+/* Persian: the rail moves to the right, as in the Windows app, and the content's rounded corner with it */
+html[lang=fa] .shell { flex-direction: row-reverse; }
+html[lang=fa] .rail.open { inset-inline-start: auto; right: 0; border-radius: 8px 0 0 8px; }
+html[lang=fa] .layout { border-radius: 0; border-top-right-radius: 8px; border-left: 0; border-right: 1px solid var(--border); }
+html[lang=fa] #modal.page .dlg { border-radius: 0; border-top-right-radius: 8px; }
+html[lang=fa] .ri[aria-current=page]::before { left: auto; right: 0; }

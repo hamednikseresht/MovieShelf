@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.8 (2026-12-01)
+
+### 🐍 Python app: the same Windows 11 redesign
+- **Navigation rail** on the left: Library, Watch next, Wishlist, Collections, Statistics, Problems (with its count) and the tools (Check list, Rename plan, Backups); Help and Settings at the foot. The ☰ button opens it with labels; on a narrow window it hides until opened
+- **Pages:** Settings, Problems, Statistics, Wishlist, Collections, List check, Rename plan, Help and a person's profile fill the content area next to the rail instead of opening as dialogs. **Back** in the title bar or **Esc** returns to the library; typing a search does too. A movie, Fix match and other short tasks stay dialogs
+- **Library page:** a page title with the sections (All, Movies, Series) beside it, and one command bar (Filters, Add movie, Load list, Select, Export); the title bar keeps the search, the language and the theme
+- **Fluent look:** Segoe UI Variable (the system font on other systems), a Mica-like base with a layered content area and its rounded corner, the Windows accent colour, 4 px controls and 8 px cards, underlined tabs, and Settings sections as cards
+- Persian mirrors the whole layout (the rail moves to the right)
+
 ## 1.0.7 (2026-12-01)
 
 ### 🪟 Windows app: a Windows 11 redesign

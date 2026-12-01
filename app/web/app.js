@@ -366,16 +366,55 @@ function personChip(p, extra) { return `<button type="button" class="person" dat
 
 // ---------------- dialog ----------------
 let lastFocus = null;
+// Settings, Problems, Statistics and the other tools are pages: they fill the content area next to the navigation rail, the rail
+// marks where you are, and Back (title bar) or Esc returns to the library. A movie, Fix match and other short tasks stay dialogs.
+const PAGES = new Set(['settings', 'problems', 'stats', 'wish', 'coll', 'check', 'rename', 'help', 'person']);
+function placePage() {
+  const r = $('.layout').getBoundingClientRect(), m = $('#modal');
+  m.style.setProperty('--page-top', r.top + 'px');
+  m.style.setProperty('--page-left', r.left + 'px');
+  m.style.setProperty('--page-width', r.width + 'px');
+}
+function markRail(page) {
+  $$('#rail .ri').forEach(b => b.dataset.page === page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+function pageMode() {
+  const mode = $('#dlg').dataset.mode, page = PAGES.has(mode) && !$('#modal').classList.contains('hidden');
+  $('#modal').classList.toggle('page', page);
+  $('#backBtn').classList.toggle('hidden', !page);
+  if (page) placePage();
+  markRail(page ? mode : 'library');
+}
+addEventListener('resize', () => { if ($('#modal').classList.contains('page')) placePage(); });
+function railOpen(open) {
+  $('#rail').classList.toggle('open', open);
+  $('#railBtn').setAttribute('aria-expanded', open);
+}
+$('#railBtn').addEventListener('click', () => railOpen(!$('#rail').classList.contains('open')));
+$('#backBtn').addEventListener('click', () => closeModal());
+$('#rail').addEventListener('click', e => { if (e.target.closest('.ri')) railOpen(false); });
+// the open rail is light-dismiss: a click elsewhere or Esc closes it
+document.addEventListener('pointerdown', e => { if ($('#rail').classList.contains('open') && !e.target.closest('#rail, #railBtn')) railOpen(false); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#rail').classList.contains('open')) { railOpen(false); $('#railBtn').focus(); e.stopImmediatePropagation(); } }, true);
+$('#navLib').addEventListener('click', () => { if (!$('#modal').classList.contains('hidden')) closeModal(); });
+$('#navWatch').addEventListener('click', () => { if (!$('#modal').classList.contains('hidden')) closeModal(); openWatchNext(); });
+$('#navRename').addEventListener('click', () => openRename());
+$('#navBackups').addEventListener('click', () => openSettings('maintenance'));
+// typing a search from a page shows the library
+$('#q').addEventListener('input', () => { if ($('#modal').classList.contains('page')) closeModal(); });
+
 function showModal(labelId) {
   if ($('#modal').classList.contains('hidden')) lastFocus = document.activeElement;
   const d = $('#dlg');
   labelId ? d.setAttribute('aria-labelledby', labelId) : d.removeAttribute('aria-labelledby');
   $('#modal').classList.remove('hidden');
+  pageMode();
   d.scrollTop = 0;
   ($('[data-close]', d) || d).focus();
 }
 function closeModal() {
   $('#modal').classList.add('hidden');
+  pageMode();
   $('#dlg').classList.remove('wide', 'help');
   delete $('#dlg').dataset.mode;
   clearTimeout(ckTimer);
@@ -1385,10 +1424,15 @@ $('#side').addEventListener('click', e => {
 function toggleSide(open) {
   $('#side').classList.toggle('open', open);
   $('#scrim').classList.toggle('hidden', !open);
-  $('#filtersBtn').setAttribute('aria-expanded', open);
   if (open) $('#side button, #side input')?.focus();
 }
-$('#filtersBtn').addEventListener('click', () => toggleSide(!$('#side').classList.contains('open')));
+$('#sideBtn').addEventListener('click', () => {
+  if (matchMedia('(max-width: 900px)').matches) return toggleSide(!$('#side').classList.contains('open'));
+  const hide = !$('.layout').classList.toggle('side-off');
+  $('#sideBtn').setAttribute('aria-pressed', hide);
+  try { localStorage.setItem('sideOff', hide ? '' : '1'); } catch (e) { }
+});
+try { if (localStorage.getItem('sideOff')) { $('.layout').classList.add('side-off'); $('#sideBtn').setAttribute('aria-pressed', false); } } catch (e) { }
 $('#scrim').addEventListener('click', () => toggleSide(false));
 $('#yMin').addEventListener('change', e => { F.yMin = +e.target.value || null; apply(); });
 $('#yMax').addEventListener('change', e => { F.yMax = +e.target.value || null; apply(); });
