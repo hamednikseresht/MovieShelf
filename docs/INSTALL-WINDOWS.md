@@ -7,12 +7,12 @@
 
 ### 1️⃣ Download
 
-Get **`MovieShelf-Setup-1.0.8.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest) (about 39 MB).
+Get **`MovieShelf-Setup-1.0.9.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest) (about 39 MB).
 
 🔐 *Optional check:* compare the file's SHA-256 with `SHA256SUMS.txt` on the release page:
 
 ```powershell
-Get-FileHash .\MovieShelf-Setup-1.0.8.exe -Algorithm SHA256
+Get-FileHash .\MovieShelf-Setup-1.0.9.exe -Algorithm SHA256
 ```
 
 ### 2️⃣ Run it
@@ -23,7 +23,7 @@ Double-click the file. If Windows shows **"Windows protected your PC"** (SmartSc
 |---|---|
 | <img src="images/setup-welcome.png" width="420"> | **Welcome.** Pick English or فارسی. The wizard (and the app) switch to right-to-left for Persian. |
 | <img src="images/setup-location.png" width="420"> | **Install location.** *Just for me* needs no administrator rights. *For all users* asks for it. *Portable* keeps the library next to the program. |
-| <img src="images/setup-components.png" width="420"> | **Components.** Tick **IMDb data** to download it now (about 1.9 GB), or leave it and it downloads on the first start. **ffprobe** reads real video details (optional). |
+| <img src="images/setup-components.png" width="420"> | **Components.** Choose **Full (recommended)**: it downloads the **IMDb data** now (about 1.9 GB, for matching titles, cast and ratings) and **ffprobe** (about 110 MB, reads the real resolution and audio languages of your files), so everything works from the first start. Typical and Minimal skip both; the IMDb data then downloads on the first update. |
 | <img src="images/setup-ready.png" width="420"> | **Ready.** Check the summary and press **Install**. |
 | <img src="images/setup-progress.png" width="420"> | **Installing.** Safe to cancel: everything is rolled back. |
 | <img src="images/setup-finish.png" width="420"> | **Finish.** Tick *Start MovieShelf* and you are done. |
@@ -55,7 +55,7 @@ Run a newer setup file over the old one: it offers **Upgrade or repair** and kee
 ## 🤫 Silent install
 
 ```bat
-MovieShelf-Setup-1.0.8.exe /S [/D=path] [/ALLUSERS] [/COMPONENTS=imdb,ffprobe] [/DESKTOP] [/NODESKTOP] [/NOSTARTMENU] [/PORTABLE] [/RUN] [/LANG=fa] [/LOG=path]
+MovieShelf-Setup-1.0.9.exe /S [/D=path] [/ALLUSERS] [/COMPONENTS=imdb,ffprobe] [/DESKTOP] [/NODESKTOP] [/NOSTARTMENU] [/PORTABLE] [/RUN] [/LANG=fa] [/LOG=path]
 uninstall.exe /S [/DELETEDATA=library,backups,settings,posters,imdb,all] [/LOG=path]
 ```
 

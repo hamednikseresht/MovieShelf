@@ -10,7 +10,8 @@ using System.Windows.Forms;
 
 class InstallWizard : Wizard
 {
-    public readonly Choices C = new Choices();
+    // the wizard recommends Full: the IMDb data and ffprobe come with it, so the first start has everything (a silent install keeps its own /COMPONENTS)
+    public readonly Choices C = new Choices { SetupType = "full", Imdb = true, Ffprobe = true };
     public readonly SetupFile Sf;
     public Installed Prev;
     public bool Uninstalling;
@@ -457,12 +458,12 @@ class ComponentsPage : Page
     public override string Id { get { return "components"; } }
     public override string SideName { get { return L.T("Components", "اجزا"); } }
     public override string Title { get { return L.T("Components", "اجزای نصب"); } }
-    public override string Sub { get { return L.T("Pick a setup type, or choose the parts yourself.", "نوع نصب را انتخاب کنید یا اجزا را خودتان مشخص کنید."); } }
+    public override string Sub { get { return L.T("Full is recommended: with the IMDb data and ffprobe, everything works at once.", "نصب کامل پیشنهاد می‌شود: با داده‌های IMDb و ffprobe همه‌چیز از همان ابتدا کار می‌کند."); } }
     public override bool Shown { get { return !I.C.Upgrade; } }
 
-    Card Type(string id, string title, int x)
+    Card Type(string id, string title, int x, int w = 134)
     {
-        Card c = Add(new Card { Title = title, Group = types, Compact = true, Tag = id }, x, 0, 134, 42);
+        Card c = Add(new Card { Title = title, Group = types, Compact = true, Tag = id }, x, 0, w, 42);
         types.Add(c);
         c.Picked += (o, e) => ApplyType(id);
         return c;
@@ -483,10 +484,10 @@ class ComponentsPage : Page
 
     public override void Build()
     {
-        Type("typical", L.T("Typical", "معمولی"), 0);
-        Type("minimal", L.T("Minimal", "حداقلی"), 142);
-        Type("full", L.T("Full", "کامل"), 284);
-        Type("custom", L.T("Custom", "سفارشی"), 426);
+        Type("full", L.T("Full (recommended)", "کامل (پیشنهادی)"), 0, 178);
+        Type("typical", L.T("Typical", "معمولی"), 186, 118);
+        Type("minimal", L.T("Minimal", "حداقلی"), 312, 118);
+        Type("custom", L.T("Custom", "سفارشی"), 438, 122);
 
         int y = 56;
         Row("app", L.T("MovieShelf application", "برنامه MovieShelf"), L.T("The program itself. Always installed.", "خود برنامه. همیشه نصب می‌شود."), y, true);
@@ -506,6 +507,7 @@ class ComponentsPage : Page
 
     public override void Enter()
     {
+        if (!Allowed && I.C.SetupType == "full") I.C.SetupType = "typical";   // offline: nothing to download, so Full cannot be the choice
         updating = true;
         foreach (Card c in types) c.Checked = (string)c.Tag == I.C.SetupType;
         Item imdb = items[1], probe = items[2];

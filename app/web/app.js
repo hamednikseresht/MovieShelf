@@ -366,6 +366,105 @@ function personChip(p, extra) { return `<button type="button" class="person" dat
 
 // ---------------- dialog ----------------
 let lastFocus = null;
+// ---------------- updates (GitHub releases; status.update) ----------------
+const updText = u => !u ? '' : u.latest
+  ? (u.newer ? tr('MovieShelf {0} is available; you have {1}.') : tr('You have the newest version, {1}.')).replace('{0}', u.latest).replace('{1}', u.current)
+  : tr('You have MovieShelf {1}.').replace('{1}', u.current);
+let UPD_TOASTED = false;
+function showUpdate(u, force) {
+  const el = $('#upd');
+  if (!u) return;
+  if (u.applied && u.applied === u.current && !UPD_TOASTED) {   // this start runs the version an update put in place
+    UPD_TOASTED = true;
+    toast(tr('MovieShelf was updated to {0}.').replace('{0}', u.current), 'info');
+    api('/api/settings', { update_applied: '' });
+  }
+  let later = '';
+  try { later = localStorage.getItem('updLater') || ''; } catch (e) { }
+  let html = '';
+  if (u.applied && u.applied !== u.current) {
+    html = `<span class="msg">${esc(tr('MovieShelf {0} is installed. Restart MovieShelf to use it.').replace('{0}', u.applied))}</span>
+      <button type="button" class="btn small" data-upd="restart">${tr('Restart now')}</button>`;
+  } else if (u.newer && (force || later !== u.latest)) {
+    html = `<span class="msg">${esc(tr('MovieShelf {0} is available; you have {1}.').replace('{0}', u.latest).replace('{1}', u.current))}</span>
+      ${u.git ? `<span class="dim">${tr('This copy is a git clone: use git pull to update it.')}</span>` : u.can_apply ? `<button type="button" class="btn small" data-upd="apply">${tr('Update now')}</button>` : ''}
+      <a class="btn outline small" href="${esc(u.url)}" target="_blank" rel="noopener">${tr('What’s new')}</a>
+      ${u.can_apply && !u.auto ? `<label class="check"><input type="checkbox" data-upd="auto"><span>${tr('Install updates automatically')}</span></label>` : ''}
+      <button type="button" class="link" data-upd="later">${tr('Later')}</button>`;
+  }
+  el.innerHTML = html;
+  el.classList.toggle('hidden', !html);
+  if (!$('#modal').classList.contains('hidden') && $('#modal').classList.contains('page')) placePage();
+}
+async function updApply(t) {
+  t.disabled = true; t.textContent = tr('Updating…');
+  const r = await api('/api/update/apply', {});
+  if (r.error) { t.disabled = false; t.textContent = tr('Update now'); return toast(r.error, 'error'); }
+  toast(tr('MovieShelf {0} is installed. Restart MovieShelf to use it.').replace('{0}', r.version), 'info');
+  showUpdate(await api('/api/update'));
+}
+$('#upd').addEventListener('click', async e => {
+  const t = e.target.closest('[data-upd]'); if (!t || t.tagName === 'INPUT') return;
+  if (t.dataset.upd === 'apply') return updApply(t);
+  if (t.dataset.upd === 'restart') {
+    t.disabled = true; t.textContent = tr('Restarting…');
+    await api('/api/restart', {});
+    return;
+  }
+  if (t.dataset.upd === 'later') {
+    try { localStorage.setItem('updLater', (await api('/api/update')).latest || ''); } catch (er) { }
+    $('#upd').classList.add('hidden');
+  }
+});
+$('#upd').addEventListener('change', async e => {
+  if (e.target.dataset.upd !== 'auto') return;
+  await api('/api/settings', { update_auto: e.target.checked });
+  toast(e.target.checked ? tr('Updates will be installed automatically.') : tr('Setting saved'), 'info');
+});
+
+// ---------------- the first-run intro: five short steps ----------------
+let INTRO_SHOWN = false;
+const INTRO = [
+  ['M4 4h3v16H4zM10 4h3v16h-3zM15.5 5.2l2.9-.8 3.7 15.5-2.9.7z', 'Welcome to MovieShelf',
+    'MovieShelf turns your movie files and lists into a library with posters, IMDb ratings, cast, critics’ scores and quality. It only reads: nothing on your disk is changed.'],
+  ['M3 6h18M3 12h18M3 18h18', 'Everything is on the left',
+    'The navigation rail opens the library and the tools: Watch next, Wishlist, Collections, Statistics and Problems, then Check list, Rename plan and Backups. Help and Settings are at the bottom. Press ☰ to see the names; Back or Esc returns to the library.'],
+  ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', 'Find any movie',
+    'Type in the search box: a title, a person, or a filter such as year:1999 rating:>8. Filters narrow by genre, year, rating and quality. Click a poster for the details, the cast, the trailer and your own rating and notes.'],
+  ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3zM12 9v4M12 17h.01', 'Fix what needs a look',
+    'Problems lists names that could not be matched for sure, duplicates, low quality and possible wrong matches. Each row has its fix beside it, such as Fix match or Use the other title.'],
+  ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z', 'Make it yours',
+    'In Settings, add your movie folders, free TMDB and OMDb keys for plots and critics’ scores, and an AI model for searching in your own words and for translations. MovieShelf can also keep itself up to date.'],
+];
+async function openIntro(step) {
+  INTRO_SHOWN = true;
+  const [ico, title, text] = INTRO[step], last = step === INTRO.length - 1;
+  const u = last ? await api('/api/update') : null;
+  $('#dlg').classList.remove('wide');
+  $('#dlg').dataset.mode = 'intro';
+  $('#dlg').dataset.step = step;
+  $('#dlg').innerHTML = `${closeBtn}<div class="pad intro">
+    <div class="intro-ico" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="${ico}"/></svg></div>
+    <h2 id="dlg-title" dir="auto">${tr(title)}</h2>
+    <p dir="auto">${esc(tr(text))}</p>
+    ${last && u?.can_apply ? `<label class="check intro-auto"><input type="checkbox" id="intro-auto" ${u.auto ? 'checked' : ''}><span>${tr('Install updates automatically (recommended)')}<br><small style="color:var(--muted-foreground)">${tr('A new version is downloaded, checked and put in place quietly; it starts the next time MovieShelf opens. Your library and settings are kept.')}</small></span></label>` : ''}
+    <div class="intro-dots" aria-hidden="true">${INTRO.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="btns intro-btns">
+      <button type="button" class="link" data-intro="skip">${tr('Skip')}</button>
+      <span class="sp"></span>
+      ${step ? `<button type="button" class="btn outline" data-intro="back">${tr('Back')}</button>` : ''}
+      <button type="button" class="btn" data-intro="${last ? 'done' : 'next'}">${tr(last ? 'Get started' : 'Next')}</button>
+    </div>
+  </div>`;
+  showModal('dlg-title');
+  $('[data-intro=next], [data-intro=done]').focus();
+}
+async function introDone() {
+  const auto = $('#intro-auto');
+  await api('/api/settings', { intro_seen: true, ...(auto ? { update_auto: auto.checked } : {}) });
+  closeModal();
+}
+
 // Settings, Problems, Statistics and the other tools are pages: they fill the content area next to the navigation rail, the rail
 // marks where you are, and Back (title bar) or Esc returns to the library. A movie, Fix match and other short tasks stay dialogs.
 const PAGES = new Set(['settings', 'problems', 'stats', 'wish', 'coll', 'check', 'rename', 'help', 'person']);
@@ -413,6 +512,7 @@ function showModal(labelId) {
   ($('[data-close]', d) || d).focus();
 }
 function closeModal() {
+  if ($('#dlg').dataset.mode === 'intro') api('/api/settings', { intro_seen: true });
   $('#modal').classList.add('hidden');
   pageMode();
   $('#dlg').classList.remove('wide', 'help');
@@ -716,6 +816,16 @@ async function openSettings(tab) {
         <label class="check"><input type="checkbox" id="s-online" ${s.online_fallback ? 'checked' : ''}><span>Search IMDb online for titles not found offline</span></label>
         <label class="check"><input type="checkbox" id="s-auto" ${s.auto_refresh ? 'checked' : ''}><span>Keep IMDb ratings fresh (weekly) and critic scores (monthly)<br><small style="color:var(--muted-foreground)">IMDb ratings are ${x.ratings_age == null ? 'not downloaded yet' : x.ratings_age < 1 ? 'up to date today' : Math.round(x.ratings_age) + ' days old'}.</small></span></label>
         <p class="sub">The IMDb data (about 2 GB) is downloaded to <span dir="ltr">${esc(x.imdb_dir)}</span>; the search index built from it is <span dir="ltr">imdb_index.db</span> in the folder above it.</p>
+      </section>
+      <section class="setsec"><h3>Updates</h3>
+        <p class="sub" id="s-upd-info">${esc(updText(st.update))}</p>
+        <label class="check"><input type="checkbox" id="s-updchk" ${s.update_check !== false ? 'checked' : ''}><span>Check for updates automatically</span></label>
+        <label class="check"><input type="checkbox" id="s-updauto" ${s.update_auto ? 'checked' : ''} ${st.update?.can_apply ? '' : 'disabled'}><span>Install updates automatically<br><small style="color:var(--muted-foreground)">${st.update?.git ? tr('This copy is a git clone: use git pull to update it.') : tr('A new version is downloaded, checked and put in place quietly; it starts the next time MovieShelf opens. Your library and settings are kept.')}</small></span></label>
+        <div class="btns"><button type="button" class="btn outline" id="s-upd-check">Check now</button>${st.update?.newer && st.update?.can_apply ? `<button type="button" class="btn" id="s-upd-apply">${tr('Update now')}</button>` : ''}</div>
+      </section>
+      <section class="setsec"><h3>Introduction</h3>
+        <p class="sub">A short tour of MovieShelf: the navigation, finding movies, fixing problems and the settings worth setting.</p>
+        <div class="btns"><button type="button" class="btn outline" id="s-intro">Show the intro again</button></div>
       </section>`)}
     ${pane('appearance', `
       <section class="setsec"><h3>Appearance</h3>
@@ -1361,6 +1471,8 @@ async function poll() {
     const j = st.job;
     LAST_JOB = j;
     AI_READY = !!st.ai_ready;
+    showUpdate(st.update);
+    if (!st.first_run && st.settings && !st.settings.intro_seen && !INTRO_SHOWN && $('#modal').classList.contains('hidden')) openIntro(0);
     if ((st.settings?.title_lang || '') !== TITLE_LANG) {  // Show titles in changed (here or in the other app)
       TITLE_LANG = st.settings?.title_lang || '';
       ALL.forEach(m => { m.dt = (TITLE_LANG && m.trt?.[TITLE_LANG]) || m.en || m.title; });
@@ -1607,6 +1719,13 @@ const DIALOG_CLICKS = {
 
   async addmovie(t) { if (t.id === 'am-go') await addMovie(); },
 
+  async intro(t) {
+    const step = +$('#dlg').dataset.step, a = t.dataset.intro;
+    if (a === 'next') return openIntro(step + 1);
+    if (a === 'back') return openIntro(step - 1);
+    if (a === 'skip' || a === 'done') return introDone();
+  },
+
   async aisearch(t) {
     if (t.id === 'ai-go') await aiSearchGo();
     if (t.id === 'ai-img') $('#ai-file').click();
@@ -1682,6 +1801,16 @@ const DIALOG_CLICKS = {
     }
     if (t.dataset.pref) return setPref(t.dataset.pref, t.dataset.val);
     if (await aiClick(t)) return;
+    if (t.id === 's-upd-check') {
+      t.disabled = true; $('#s-upd-info').textContent = tr('Asking GitHub…');
+      const u = await api('/api/update?force=1');
+      t.disabled = false;
+      $('#s-upd-info').textContent = u.error || updText(u);
+      showUpdate(u, true);
+      return;
+    }
+    if (t.id === 's-upd-apply') return updApply(t);
+    if (t.id === 's-intro') return openIntro(0);
     if (t.id === 's-tmdb-save') return testKey('tmdb', 'Key works and is saved. Click “Scan list & update” to fetch details.');
     if (t.id === 's-omdb-save') return testKey('omdb', 'Key works and is saved. Click “Update RT & Metacritic now”.');
     if (t.dataset.act) {
@@ -1817,7 +1946,7 @@ $('#modal').addEventListener('change', async e => {
   }
   if (e.target.closest?.('#ex')) exUpdate();
   if (e.target.id === 'notes') { const m = ALL.find(x => x.k === $('#dlg').dataset.k); if (m) await setUser(m, { notes: e.target.value }); }
-  const opt = { 's-posters': 'online_posters', 's-online': 'online_fallback', 's-auto': 'auto_refresh', 's-probe': 'probe_media', 's-pauto': 'people_auto' }[e.target.id];
+  const opt = { 's-updchk': 'update_check', 's-updauto': 'update_auto', 's-posters': 'online_posters', 's-online': 'online_fallback', 's-auto': 'auto_refresh', 's-probe': 'probe_media', 's-pauto': 'people_auto' }[e.target.id];
   if (opt) { await api('/api/settings', { [opt]: e.target.checked }); toast('Setting saved'); }
   if (e.target.id === 's-pscope') await api('/api/settings', { people_scope: e.target.value });
   if (e.target.id === 's-media') saveFolders();

@@ -430,6 +430,46 @@ internal sealed class SettingsWindow : ShellPage
             Toggle("Keep IMDb ratings fresh (weekly) and critic scores (monthly)", s.AutoRefresh, (x, v) => x.AutoRefresh = v),
             ratings, indexInfo);
 
+        // updates from GitHub releases (Settings → Updates in the Python app)
+        var updInfo = Note();
+        var updAuto = Toggle("Install updates automatically", s.UpdateAuto, (x, v) => x.UpdateAuto = v);
+        updAuto.IsEnabled = lib.UpdateCanApply;
+        updAuto.Click += async (_, _) => await main.RefreshUpdate(updAuto.IsChecked == true);
+        var updNote = Note(Loc.T(lib.UpdateCanApply ? Dialogs.AutoNote : "This copy was not installed with MovieShelf Setup, so it cannot update itself."));
+        var updNow = Btn("Install the update", async (_, _) => await main.UpdateNow(), accent: true);
+        updNow.Visibility = Visibility.Collapsed;
+        void ShowUpd(UpdateInfo u)
+        {
+            updInfo.Text = MainWindow.UpdateText(u);
+            updNow.Visibility = u.Newer && u.CanApply ? Visibility.Visible : Visibility.Collapsed;
+        }
+        var updCheck = Btn("Check now", async (sender, _) =>
+        {
+            var b = (Button)sender;
+            b.IsEnabled = false;
+            updInfo.Text = Loc.T("Asking GitHub…");
+            try
+            {
+                var u = await Task.Run(() => lib.UpdateInfo(force: true));
+                ShowUpd(u);
+                main.ShowUpdate(u, force: true);
+            }
+            catch (Exception e) when (e is UpdateException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { updInfo.Text = e.Message; }
+            b.IsEnabled = true;
+        });
+        Add(p, Heading("Updates"), updInfo,
+            Toggle("Check for updates automatically", s.UpdateCheck, (x, v) => x.UpdateCheck = v),
+            updAuto, updNote, Row(updCheck, updNow));
+        Add(p, Heading("Introduction"),
+            Note(Loc.T("A short tour of MovieShelf: the navigation, finding movies, fixing problems and the settings worth setting.")),
+            Row(Btn("Show the intro again", async (_, _) => await main.ShowIntro())));
+        async Task Upd()
+        {
+            try { ShowUpd(await Task.Run(() => lib.UpdateInfo())); }
+            catch (Exception e) when (e is UpdateException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { updInfo.Text = e.Message; }
+        }
+        _ = Upd();
+
         async Task Numbers()
         {
             try

@@ -54,6 +54,14 @@ def main():
     from movieshelf.library import Library
     from movieshelf.server import serve
     lib = Library(ROOT)
+    lib.program_dir = os.path.dirname(APPDIR)   # the folder an update replaces (app, docs, scripts, VERSION)
+    try:
+        with open(os.path.join(lib.program_dir, 'VERSION'), encoding='utf-8') as f:
+            lib.app_version = f.read().strip() or '0'
+    except OSError:
+        pass
+    if FROZEN:
+        lib.program_dir = None   # a built program is not replaced file by file
     try:
         from movieshelf import backup
         backup.auto(lib)  # one copy of your favorites, notes and manual matches per day
@@ -68,6 +76,8 @@ def main():
     # the page asks whether to load a backup or start fresh (which downloads IMDb data and builds everything)
     if not lib.first_run():
         lib.start(lib.full_update)
+    import threading
+    threading.Thread(target=lib.update_startup, daemon=True).start()   # a newer release? (at most one question to GitHub a day)
     try:
         if '--browser' in sys.argv or '--server' in sys.argv:
             if '--browser' in sys.argv:

@@ -273,6 +273,57 @@ public sealed partial class MainWindow
                 File.AppendAllText(log, "done\n");
                 Environment.Exit(0);
             }
+            if (only == "update")
+            {
+                // the update bar (set update_latest in the throw-away library's settings.json to a higher version), Settings → General's
+                // Updates and Introduction, and each step of the intro, in English and Persian. Nothing is downloaded or installed.
+                async Task S(string name, FrameworkElement? el = null, int wait = 1500) { await Task.Delay(wait); await Shot(dir, name, el ?? Root); File.AppendAllText(log, $"{name}\n"); }
+                DependencyObject? Popup() => Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(Root.XamlRoot).Select(p => p.Child).OfType<ContentDialog>().FirstOrDefault();
+                async Task IntroShots(string prefix)
+                {
+                    var intro = Dialogs.Intro(this);
+                    for (int i = 1; i <= 5; i++)
+                    {
+                        await Task.Delay(1500);
+                        await Shot(dir, $"{prefix}{i}", DialogBox());
+                        var d = Popup();
+                        File.AppendAllText(log, $"{prefix}{i} dialog={(d != null)} texts={string.Join(" | ", d == null ? [] : Tree(d).OfType<TextBlock>().Select(t => t.Text).Where(t => t.Length > 0).Take(4))}\n");
+                        if (d != null) Press(d, Loc.T(i < 5 ? "Next" : "Get started"));
+                    }
+                    await intro;
+                    File.AppendAllText(log, $"intro_seen after: {lib.LoadSettings().IntroSeen}\n");
+                }
+                Dialogs.IntroAutoForShots = true;
+                var info = await Task.Run(() => lib.UpdateInfo());
+                File.AppendAllText(log, $"update: current {info.Current} latest {info.Latest} newer {info.Newer} can_apply {info.CanApply} text '{UpdateText(info)}'\n");
+                ShowUpdate(info with { CanApply = true }, force: true);   // as an installed copy shows it
+                await S("u01-update-bar");
+                Toast(Fmt("MovieShelf was updated to {0}.", info.Current), "info");
+                await S("u02-updated-toast", wait: 600);
+                ShowUpdateMessage(Loc.T(DeclinedText), InfoBarSeverity.Warning);
+                await S("u03-declined", wait: 600);
+                ShowUpdate(info with { CanApply = true });
+                OnSettings(this, new RoutedEventArgs());
+                await Task.Delay(2500);
+                Tree(Root).OfType<TextBlock>().FirstOrDefault(t => t.Text == Loc.T("Updates"))?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
+                await S("u04-settings-updates");
+                EscapeChain();
+                await IntroShots("u1");
+                WinKit.SetLanguage("fa");
+                await Task.Delay(2000);
+                ShowUpdate(info with { CanApply = true });
+                await S("u05-fa-update-bar");
+                OnSettings(this, new RoutedEventArgs());
+                await Task.Delay(2500);
+                Tree(Root).OfType<TextBlock>().FirstOrDefault(t => t.Text == Loc.T("Updates"))?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
+                await S("u06-fa-settings-updates");
+                EscapeChain();
+                await IntroShots("u2");
+                WinKit.SetLanguage("en");
+                await Task.Delay(1500);
+                File.AppendAllText(log, "done\n");
+                Environment.Exit(0);
+            }
             if (only == "panel")
             {
                 // Settings is one panel inside the main window: pressing Settings again shows the same one, Esc closes it

@@ -90,6 +90,11 @@ def make_handler(lib: Library, web_dir):
                     with open(p, 'rb') as f:
                         return self.send(200, f.read(), 'image/jpeg', {'Cache-Control': 'max-age=604800'})
                 return self.send(404, b'', 'image/jpeg')
+            if path == '/api/update':
+                try:
+                    return self.send(200, lib.update_info(check=True, force=bool(qs.get('force'))))
+                except ValueError as e:
+                    return self.send(200, {**lib.update_info(), 'error': str(e)})
             m = re.fullmatch(r'/api/ai/text/(\d+)', path)
             if m:
                 return self.send(200, lib.ai_texts(int(m.group(1))))
@@ -104,7 +109,7 @@ def make_handler(lib: Library, web_dir):
                 s = lib.settings()
                 return self.send(200, {'job': {**lib.job, 'queued': len(lib.queue)}, 'version': lib.version, 'stats': lib.stats(),
                                        'first_run': lib.first_run(),
-                                       'ai_ready': lib.ai_ready(),
+                                       'ai_ready': lib.ai_ready(), 'update': lib.update_info(),
                                        'settings': {**s, 'tmdb_key': bool(s.get('tmdb_key')), 'omdb_key': bool(s.get('omdb_key')), 'ai_key': bool(s.get('ai_key'))}})
             if path == '/api/problems':
                 return self.send(200, lib.problems(lib.reader()))
@@ -373,6 +378,19 @@ def make_handler(lib: Library, web_dir):
                     return self.send(200, {'ok': ok, 'message': msg})
                 except ValueError as e:
                     return self.send(200, {'ok': False, 'message': str(e)})
+            if path == '/api/update/apply':
+                try:
+                    return self.send(200, {'ok': True, 'version': lib.update_apply()})
+                except (ValueError, OSError) as e:
+                    return self.send(400, {'error': str(e)})
+            if path == '/api/restart':   # after an update: start again from the new files, then leave
+                import subprocess
+                argv = [sys.executable] + sys.argv
+                flags = getattr(subprocess, 'DETACHED_PROCESS', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+                subprocess.Popen([sys.executable, '-c', 'import subprocess, sys, time; time.sleep(2.5); subprocess.Popen(sys.argv[1:])', *argv],
+                                 creationflags=flags, close_fds=True)
+                threading.Timer(0.8, lambda: os._exit(0)).start()
+                return self.send(200, {'ok': True})
             if path == '/api/ai/batch':
                 if not lib.ai_ready():
                     return self.send(400, {'error': 'Connect an AI model first: Settings → AI.'})

@@ -63,7 +63,13 @@ public partial class App : Application
                 // only from a real Python project folder: an installed app has unrelated folders above it
                 if (Directory.Exists(Path.Combine(ProjectDir(), "app", "movieshelf"))) Library.MigrateOldData(ProjectDir(), root);
             });
-            Lib = new Library(root);
+            Lib = new Library(root) { UpdateCanApply = AppUpdate.Detect() };
+            // an automatic update downloaded in an earlier session is put in place now, before the window shows (see AppUpdate.RunPendingAtStart)
+            if (await Task.Run(() => AppUpdate.RunPendingAtStart(Lib)))
+            {
+                Exit();
+                return;
+            }
             Loc.IsFa = Lib.LoadSettings().Language == "fa";
             Main = new MainWindow();
             Main.Activate();

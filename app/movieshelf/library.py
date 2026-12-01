@@ -11,6 +11,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import updater
 from . import ai, backup, checker, extras, fatitles, fullbackup, imdb_index, issues, online, paths, probe, scores
 from .matcher import UNSURE, Matcher, reason
 from .parse import parse
@@ -152,7 +153,10 @@ class Library:
              'rename_pattern': '{title} ({year}) [{res} {src}]',  # = extras.DEFAULT_PATTERN
              # Settings -> AI: provider (anthropic, openai, deepseek, google, ollama or '' for off), its key, model, address, translation language
              'ai_provider': '', 'ai_key': '', 'ai_model': '', 'ai_url': '', 'ai_lang': 'Persian',
-             'title_lang': ''}  # titles shown in this stored language ('' = the original titles)
+             'title_lang': '',  # titles shown in this stored language ('' = the original titles)
+             # updates from GitHub (see updater.py) and the first-run intro; the Windows app reads the same keys
+             'update_check': True, 'update_auto': False, 'update_last': 0, 'update_latest': '', 'update_url': '', 'update_notes': '',
+             'update_applied': '', 'intro_seen': False}
         if os.path.exists(self.settings_path):
             with open(self.settings_path, encoding='utf-8-sig') as f:  # a BOM from an editor or the installer is fine
                 s.update(json.load(f))
@@ -1074,6 +1078,47 @@ class Library:
         self.version += 1
         # people + poster + TMDB in the background
         self.start(lambda: (self.enrich([tconst]), self.fetch_posters(), self.fetch_tmdb([tconst])), queue=True)
+
+    # ---------- updates (GitHub releases) ----------
+    app_version = '0'      # run.py sets these from the program folder
+    program_dir = None
+
+    def update_info(self, check=False, force=False):
+        """What is known about a newer release. check: ask GitHub when the last answer is more than 20 hours old (force: now).
+        Without check nothing is downloaded, so the page can ask every few seconds."""
+        s = self.settings()
+        if force or (check and s.get('update_check', True) and time.time() - float(s.get('update_last') or 0) > 20 * 3600):
+            try:
+                rel = updater.latest()
+                s = self.save_settings({'update_last': time.time(), 'update_latest': rel['version'], 'update_url': rel['url'],
+                                        'update_notes': rel['notes']})
+            except updater.UpdateError:
+                if force:
+                    raise
+        latest = s.get('update_latest') or ''
+        git = bool(self.program_dir) and updater.is_git(self.program_dir)
+        return {'current': self.app_version, 'latest': latest, 'newer': bool(latest) and updater.newer(latest, self.app_version),
+                'url': s.get('update_url') or '', 'notes': s.get('update_notes') or '', 'git': git,
+                'auto': bool(s.get('update_auto')), 'check': bool(s.get('update_check', True)),
+                'applied': s.get('update_applied') or '', 'can_apply': bool(self.program_dir) and not git}
+
+    def update_apply(self):
+        """Puts the newest Python release in place of this copy; it runs from the next start."""
+        if not self.program_dir:
+            raise updater.UpdateError('This copy cannot update itself.')
+        v = updater.apply_python(self.program_dir)
+        self.save_settings({'update_applied': v})
+        self.log(f'MovieShelf {v} is installed; it starts the next time MovieShelf opens')
+        return v
+
+    def update_startup(self):
+        """At start: check (at most daily) and, when the user chose automatic updates, put a newer version in place quietly."""
+        try:
+            info = self.update_info(check=True)
+            if info['newer'] and info['auto'] and info['can_apply'] and info['applied'] != info['latest']:
+                self.update_apply()
+        except updater.UpdateError as e:
+            print(f'Update skipped: {e}')
 
     # ---------- AI (Settings -> AI) ----------
     def ai_ready(self):

@@ -15,7 +15,7 @@ import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app'))
 
-from movieshelf import ai, backup, exporter, extras, issues, online, paths  # noqa: E402
+from movieshelf import ai, backup, exporter, extras, issues, online, paths, updater  # noqa: E402
 from movieshelf.checker import compare_quality  # noqa: E402
 from movieshelf.library import Cancelled, Library  # noqa: E402
 from movieshelf.parse import parse  # noqa: E402
@@ -1618,6 +1618,66 @@ class AiBatchAndPictures(TempLibrary):
                 self.lib.ai_image(b'x', 'notes.txt')
         finally:
             ai.ocr = orig
+
+
+class Updates(TempLibrary):
+    """Updates from GitHub releases: the version check and the Python self-update. A fake opener plays GitHub; nothing leaves the test."""
+
+    def release(self, version='1.0.9', corrupt=False):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as z:
+            z.writestr(f'MovieShelf-{version}/VERSION', version)
+            z.writestr(f'MovieShelf-{version}/app/movieshelf/__init__.py', '')
+            z.writestr(f'MovieShelf-{version}/app/run.py', '# new')
+        data = buf.getvalue()
+        import hashlib
+        sha = hashlib.sha256(b'other' if corrupt else data).hexdigest()
+        files = {
+            updater.LATEST: json.dumps({'tag_name': f'v{version}', 'html_url': 'https://github.com/x/releases/v', 'body': 'notes',
+                                        'assets': [{'name': f'MovieShelf-Python-{version}.zip', 'browser_download_url': 'https://dl/zip'},
+                                                   {'name': 'SHA256SUMS.txt', 'browser_download_url': 'https://dl/sums'}]}).encode(),
+            'https://dl/zip': data, 'https://dl/sums': f'{sha}  MovieShelf-Python-{version}.zip\n'.encode()}
+        return lambda req, timeout=0: _Resp(files[req.full_url])
+
+    def test_versions_compare_as_numbers(self):
+        self.assertTrue(updater.newer('1.0.10', '1.0.9'))
+        self.assertTrue(updater.newer('v1.1.0', '1.0.99'))
+        self.assertFalse(updater.newer('1.0.8', '1.0.8'))
+        self.assertFalse(updater.newer('', '1.0.8'))
+        self.assertEqual(updater.sums('ab' * 32 + '  a.zip\n' + 'cd' * 32 + ' *b.exe'), {'a.zip': 'ab' * 32, 'b.exe': 'cd' * 32})
+
+    def test_the_python_update_replaces_the_program_and_keeps_other_files(self):
+        prog = os.path.join(self.root, 'prog')
+        os.makedirs(os.path.join(prog, 'app'))
+        with open(os.path.join(prog, 'VERSION'), 'w') as f:
+            f.write('1.0.8')
+        with open(os.path.join(prog, 'mine.txt'), 'w') as f:
+            f.write('keep')
+        self.assertEqual(updater.apply_python(prog, opener=self.release()), '1.0.9')
+        self.assertEqual(open(os.path.join(prog, 'VERSION')).read(), '1.0.9')
+        self.assertEqual(open(os.path.join(prog, 'app', 'run.py')).read(), '# new')
+        self.assertEqual(open(os.path.join(prog, 'mine.txt')).read(), 'keep')
+
+    def test_a_bad_checksum_or_a_git_clone_changes_nothing(self):
+        prog = os.path.join(self.root, 'prog2')
+        os.makedirs(prog)
+        with open(os.path.join(prog, 'VERSION'), 'w') as f:
+            f.write('1.0.8')
+        with self.assertRaises(updater.UpdateError):
+            updater.apply_python(prog, opener=self.release(corrupt=True))
+        self.assertEqual(open(os.path.join(prog, 'VERSION')).read(), '1.0.8')
+        os.makedirs(os.path.join(prog, '.git'))
+        with self.assertRaises(updater.UpdateError) as cm:
+            updater.apply_python(prog, opener=self.release())
+        self.assertIn('git pull', str(cm.exception))
+
+    def test_update_info_uses_the_saved_answer_and_says_what_is_newer(self):
+        self.lib.app_version = '1.0.8'
+        self.lib.save_settings({'update_latest': '1.0.9', 'update_last': time.time()})
+        info = self.lib.update_info(check=True)   # the last answer is fresh: GitHub is not asked
+        self.assertEqual((info['latest'], info['newer'], info['can_apply']), ('1.0.9', True, False))
+        self.lib.app_version = '1.0.9'
+        self.assertFalse(self.lib.update_info()['newer'])
 
 
 if __name__ == '__main__':

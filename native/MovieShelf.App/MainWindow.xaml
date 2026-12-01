@@ -232,7 +232,8 @@
             </TitleBar.RightHeader>
         </TitleBar>
 
-        <Grid x:Name="JobBar" Grid.Row="1" Visibility="Collapsed" Padding="16,6" ColumnSpacing="12"
+        <StackPanel Grid.Row="1">
+        <Grid x:Name="JobBar" Visibility="Collapsed" Padding="16,6" ColumnSpacing="12"
               Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -249,6 +250,10 @@
                 <FontIcon Glyph="&#xE711;" FontSize="11" />
             </Button>
         </Grid>
+
+        <!-- a newer MovieShelf on GitHub (MainWindow.Updates.cs fills it) -->
+        <InfoBar x:Name="UpdateBar" Visibility="Collapsed" IsOpen="False" IsClosable="False" Severity="Informational" Margin="16,6,16,2" />
+        </StackPanel>
 
         <NavigationView x:Name="NavView" Grid.Row="2" PaneDisplayMode="LeftCompact" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False"
                         IsSettingsVisible="True" OpenPaneLength="260" IsTitleBarAutoPaddingEnabled="False" ItemInvoked="OnNavInvoked"

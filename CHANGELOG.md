@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.9 (2026-12-01)
+
+### 👋 First-run intro (both apps)
+- A short five-step tour on first use (and once after upgrading): the navigation rail, finding movies, Problems and the settings worth setting. The last step offers automatic updates. **Settings → General → Show the intro again** replays it
+
+### 🔄 Updates from GitHub (both apps)
+- MovieShelf asks GitHub for the newest release when it starts (at most once a day; nothing about you or your library is sent) and shows a notice with **What’s new** and **Later**
+- **Settings → General → Updates:** check automatically, install automatically, Check now
+- **Windows app:** **Install the update** downloads the new setup, checks it against the release’s SHA-256 checksums and runs it silently; with automatic updates it is downloaded during a session and installed at the next start. Windows asks for permission when MovieShelf is installed for all users. A copy not installed with Setup cannot update itself
+- **Python app:** **Update now** downloads the new Python version, checks its checksum and replaces the program files (your library and settings stay); **Restart now** starts it. A git clone is told to use `git pull`
+
+### 💿 Windows setup
+- **Full (recommended)** is the first choice and selected by default: the IMDb data and ffprobe come with it, so matching, ratings and video quality work from the first start
+
+### 📖 Help and guide
+- The in-app Help (English and Persian, both apps) and the guide are rewritten for everything in the app today, with step-by-step instructions, new topics (the intro, getting the optional keys, adding movies, backups, AI, updates) and a guide to getting the free TMDB and OMDb keys
+
 ## 1.0.8 (2026-12-01)
 
 ### 🐍 Python app: the same Windows 11 redesign

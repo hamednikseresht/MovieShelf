@@ -93,6 +93,8 @@ public sealed partial class MainWindow
         {
             if (!await Dialogs.FirstRun(this)) return;
             force = false;
+            // the intro comes once the welcome dialog has closed; the first update runs behind it
+            DispatcherQueue.TryEnqueue(async () => await ShowIntroIfDue());
         }
         bool hasLists = await Task.Run(() =>
         {

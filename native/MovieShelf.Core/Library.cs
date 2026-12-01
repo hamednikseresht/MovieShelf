@@ -16,6 +16,10 @@ public sealed class Settings
     public string AiProvider = "", AiKey = "", AiModel = "", AiUrl = "", AiLang = "Persian";
     // the language whose stored AI titles the grid, list and movie pane show ("" = the original titles)
     public string TitleLang = "";
+    // updates from GitHub releases and the first-run intro; the same keys as the Python app (update_check, update_auto, update_last…, intro_seen)
+    public bool UpdateCheck = true, UpdateAuto, IntroSeen;
+    public double UpdateLast;   // when GitHub was last asked, in seconds since 1970
+    public string UpdateLatest = "", UpdateUrl = "", UpdateNotes = "", UpdateApplied = "";
 
     public static string DefaultListDir() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "MovieShelf", "lists");
@@ -198,9 +202,22 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         s.AiUrl = (string?)o["ai_url"] ?? "";
         s.AiLang = (string?)o["ai_lang"] ?? "Persian";
         s.TitleLang = (string?)o["title_lang"] ?? "";
+        s.UpdateCheck = Flag(o["update_check"]) ?? true;
+        s.UpdateAuto = Flag(o["update_auto"]) ?? false;
+        s.UpdateLast = Number(o["update_last"]);
+        s.UpdateLatest = JText(o["update_latest"]);
+        s.UpdateUrl = JText(o["update_url"]);
+        s.UpdateNotes = JText(o["update_notes"]);
+        s.UpdateApplied = JText(o["update_applied"]);
+        s.IntroSeen = Flag(o["intro_seen"]) ?? false;
         if (o["media_dirs"] is JsonArray md) s.MediaDirs = md.Select(x => (string?)x ?? "").Where(x => x.Length > 0).ToList();
         return s;
     }
+
+    // the Python app writes these keys too: a number may come as an integer or a float, and a wrong type reads as the default
+    static bool? Flag(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
+    static double Number(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : 0;
+    static string JText(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var t) ? t : "";
 
     /// <summary>Writes the settings; keys this app does not know stay as they are.</summary>
     public void SaveSettings(Settings s)
@@ -224,6 +241,14 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         o["ai_url"] = s.AiUrl;
         o["ai_lang"] = s.AiLang;
         o["title_lang"] = s.TitleLang;
+        o["update_check"] = s.UpdateCheck;
+        o["update_auto"] = s.UpdateAuto;
+        o["update_last"] = s.UpdateLast;
+        o["update_latest"] = s.UpdateLatest;
+        o["update_url"] = s.UpdateUrl;
+        o["update_notes"] = s.UpdateNotes;
+        o["update_applied"] = s.UpdateApplied;
+        o["intro_seen"] = s.IntroSeen;
         o["media_dirs"] = new JsonArray(s.MediaDirs.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
         WriteSettingsJson(o);
     }

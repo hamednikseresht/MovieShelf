@@ -788,3 +788,21 @@ html[lang=fa] .rail.open { inset-inline-start: auto; right: 0; border-radius: 8p
 html[lang=fa] .layout { border-radius: 0; border-top-right-radius: 8px; border-left: 0; border-right: 1px solid var(--border); }
 html[lang=fa] #modal.page .dlg { border-radius: 0; border-top-right-radius: 8px; }
 html[lang=fa] .ri[aria-current=page]::before { left: auto; right: 0; }
+
+/* update notice under the title bar */
+.upd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 12px 8px; padding: 8px 14px; border-radius: var(--radius); background: var(--info-bg); color: var(--foreground); border: 1px solid var(--border); font-size: 13px; }
+.upd .msg { font-weight: 600; margin-inline-end: auto; }
+.upd .check { margin: 0; }
+/* the first-run intro */
+.pad.intro { text-align: center; padding: 36px 40px 28px; }
+#dlg[data-mode=intro] { width: min(560px, 100%); }
+.intro-ico { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 16px; display: grid; place-items: center; background: var(--info-bg); color: var(--primary); }
+.intro-ico .i { width: 32px; height: 32px; }
+.pad.intro h2 { padding: 0; margin: 0 0 10px; font-size: 24px; line-height: 32px; }
+.pad.intro p { color: var(--muted-foreground); max-width: 440px; margin: 0 auto 16px; }
+.intro-auto { text-align: start; max-width: 440px; margin: 0 auto 12px; }
+.intro-dots { display: flex; gap: 6px; justify-content: center; margin: 8px 0 20px; }
+.intro-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--input); }
+.intro-dots i.on { width: 18px; background: var(--primary); }
+.intro-btns { display: flex; align-items: center; gap: 8px; }
+.intro-btns .sp { flex: 1; }

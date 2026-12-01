@@ -183,6 +183,7 @@ public sealed partial class MainWindow : Window
             if (o?["recent"] is JsonArray rec) recentSearches = rec.Select(x => (string?)x ?? "").Where(x => x.Length > 0).ToList();
             if (o?["sections"] is JsonObject secs) foreach (var (k, v) in secs) sections[k] = (bool?)v ?? false;
             dismissedError = (string?)o?["dismissedError"];
+            updLater = (string?)o?["updLater"] ?? "";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException) { }
     }
@@ -194,7 +195,7 @@ public sealed partial class MainWindow : Window
         return new JsonObject
         {
             ["kind"] = kind, ["sort"] = sortKey, ["group"] = groupKey, ["theme"] = Theme, ["reverse"] = reverse, ["list"] = ListBtn.IsChecked == true,
-            ["psize"] = PosterSize, ["filters"] = F.ToJson(withQuery: false), ["sections"] = secs, ["dismissedError"] = dismissedError,
+            ["psize"] = PosterSize, ["filters"] = F.ToJson(withQuery: false), ["sections"] = secs, ["dismissedError"] = dismissedError, ["updLater"] = updLater,
             ["recent"] = new JsonArray(recentSearches.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()),
         };
     }
@@ -255,6 +256,7 @@ public sealed partial class MainWindow : Window
         UpdateSortHeader();
         RenderViews();
         UpdateJobUi();
+        RenderUpdateBar();
         if (!ready) return;
         BuildFacets();
         Render(keep: true);
@@ -293,8 +295,10 @@ public sealed partial class MainWindow : Window
         await rootLoaded.Task;
         if (debugRun) return;
         // run.py: today's backup, then the update that picks up new lines in the lists. The very first start asks how to begin instead.
+        _ = CheckUpdatesAtStart();   // in the background: GitHub is asked at most every 20 hours
         await Task.Run(lib.RunStartupJobs);
-        if (lib.FirstRun) RunUpdate();
+        if (lib.FirstRun) RunUpdate();   // the intro follows the welcome dialog (RunUpdate)
+        else await ShowIntroIfDue();
     }
 
     /// <summary>Reads the library again. <paramref name="keep"/> keeps the scroll position, as every reload but the first does.</summary>

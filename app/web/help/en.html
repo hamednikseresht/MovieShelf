@@ -1,159 +1,349 @@
 <section id="welcome">
 <h2>Welcome</h2>
-<p>MovieShelf turns a plain list of movie file names into a searchable movie library on your PC: posters, ratings, cast, quality, duplicates and problems, with nothing to upload. Your list stays yours; the app only reads it.</p>
+<p>MovieShelf turns your movie files, or a plain list of movie names, into a movie library on your own PC. You get posters, ratings, cast, quality, duplicates and problems in one place. Nothing is uploaded: your list and your notes stay on your PC.</p>
 <h3>What you get</h3>
 <ul>
-<li><b>Every movie matched to IMDb</b>: English and original titles, year, rating, cast, directors, genres, runtime. Optional Rotten Tomatoes and Metacritic scores.</li>
-<li><b>Fast search and filters</b> with an advanced search language, grouping, sorting and saved views.</li>
-<li><b>Quality tools</b>: file quality is read from the name (and, optionally, from the real file), duplicates and weak spots are listed under Problems.</li>
-<li><b>Your own data</b>: favorites, watched, ratings, notes, a wishlist, backups.</li>
+<li><b>Every movie matched to IMDb</b>: English and original titles, year, rating, cast, directors, genres and length. Rotten Tomatoes and Metacritic scores too.</li>
+<li><b>Fast search and filters</b>, with a search language for exact questions, grouping, sorting and saved views.</li>
+<li><b>Quality tools</b>: the quality of each file is read from its name (and, if you want, from the file itself). Duplicates and weak copies are listed under Problems.</li>
+<li><b>Your own data</b>: favorites, watched, your rating, notes, a wishlist and backups.</li>
 <li><b>Export to Excel</b> with the movies and columns you choose.</li>
+<li><b>Optional AI</b>: search in your own words, translate titles and plots, and search with a picture.</li>
 </ul>
 <h3>How it works</h3>
 <ol>
-<li>You keep one or more <code>.txt</code> files with one movie name per line (for example <code>Heat.1995.1080p.BluRay</code>).</li>
-<li>The app reads each name, finds the title, year and quality in it, and matches it to IMDb using the IMDb datasets stored on your PC.</li>
-<li>It then adds details (cast, posters, scores). Names it cannot match with confidence appear in <b>Problems</b> so you can confirm them.</li>
+<li>You show MovieShelf where your movies are: one or more <b>movie folders</b>, or a <b>list</b> (a <code>.txt</code> file with one name per line, for example <code>Heat.1995.1080p.BluRay</code>), or both.</li>
+<li>MovieShelf reads each name, finds the title, year and quality in it, and matches it to IMDb using the IMDb data stored on your PC.</li>
+<li>It then adds details (cast, posters, scores). Names it cannot match with confidence appear in <b>Problems</b>, so you can confirm them.</li>
 </ol>
-<div class="note"><b>Your files are never changed.</b> The app never renames, moves or deletes a movie file. Where an action touches the disk (the rename plan) it writes a script for you to read and run yourself.</div>
+<h3>Two apps, one library</h3>
+<p>MovieShelf comes as a Windows app and as this Python app (for Windows, macOS and Linux). Both look and work almost the same and read the same library, so you can use either one. This help is for the Python app.</p>
+<div class="note"><b>Your files are never changed.</b> MovieShelf never renames, moves or deletes a movie file. Where an action touches the disk (the rename plan), it writes a script for you to read and run yourself.</div>
 </section>
 
 <section id="setup">
-<h2>Setup guide</h2>
+<h2>Setup and first start</h2>
 <h3>What you need</h3>
 <table>
 <tr><th>Item</th><th>Details</th></tr>
-<tr><td>Windows</td><td>Windows 10 or 11.</td></tr>
-<tr><td>Internet</td><td>Needed by Setup to download the program's packages. Later, the first start downloads the IMDb data (about 1.9 GB, needs about 4 GB free) unless you load a backup that holds it.</td></tr>
+<tr><td>Windows</td><td>Windows 10 or 11. On macOS and Linux, start the app with <code>run.sh</code> instead of Setup.</td></tr>
+<tr><td>Internet</td><td>Setup downloads the program's packages. The first start downloads the IMDb data (about 1.9 GB; keep about 4 GB free), unless you load a backup that holds it.</td></tr>
 <tr><td>Python</td><td>Version 3.9 or newer. Setup installs it for you (with winget) if it is missing.</td></tr>
-<tr><td>Microsoft Edge WebView2</td><td>Draws the app window. Already part of Windows 11; Setup installs it on Windows 10.</td></tr>
-<tr><td>Your list</td><td>A folder with one or more <code>.txt</code> files, one movie per line (not needed when you load a backup).</td></tr>
+<tr><td>Microsoft Edge WebView2</td><td>Draws the app window. It is already part of Windows 11; Setup installs it on Windows 10.</td></tr>
+<tr><td>Your movies</td><td>A movie folder, or a list file with one movie per line (not needed when you load a backup).</td></tr>
 </table>
-<h3>Step by step</h3>
+<h3>Install, step by step</h3>
 <ol>
-<li><b>Double-click <code>Setup.bat</code>.</b> It asks nothing. It installs what the program needs (Python if missing, its packages, the window runtime), adds a desktop shortcut and starts MovieShelf. It does not build the database.</li>
-<li><b>Choose how to start.</b> The first time MovieShelf opens it asks:
-<ul>
-<li><b>Load a backup</b>: pick a full backup (.zip) made on this or another PC. The library, settings, API keys, list files and posters come back; anything the backup does not hold (such as the IMDb data) is downloaded afterwards.</li>
-<li><b>Start with the defaults</b>: choose the folder that holds your <code>.txt</code> list. MovieShelf downloads the IMDb data, matches your list and fetches posters. Plan for about 10 to 20 minutes; the progress bar shows how far it is, and finished parts are kept if you close the app. The IMDb files go to <code>%LOCALAPPDATA%\MovieShelf\data\imdb</code>. The <b>Stop</b> button on the progress bar stops an update at once (a half-downloaded file is removed; finished files and results are kept, and the next update continues).</li>
-</ul></li>
+<li><b>Double-click <code>Setup.bat</code>.</b> It asks nothing. It installs what the program needs (Python if missing, its packages, the window runtime), adds a desktop shortcut and starts MovieShelf.</li>
 <li><b>Open MovieShelf</b> later from the desktop shortcut or with <code>MovieShelf.bat</code>.</li>
 </ol>
-<h3>What Setup does</h3>
 <table>
-<tr><th>#</th><th>Step</th><th>What it does</th></tr>
-<tr><td>1</td><td>Python</td><td>Finds Python 3.9+, or installs Python 3.12 for your user.</td></tr>
+<tr><th>#</th><th>Setup step</th><th>What it does</th></tr>
+<tr><td>1</td><td>Python</td><td>Finds Python 3.9 or newer, or installs Python 3.12 for your user.</td></tr>
 <tr><td>2</td><td>Python packages</td><td>Creates a private Python environment in <code>%LOCALAPPDATA%\MovieShelf\venv</code> and downloads the packages (with retries and hints).</td></tr>
-<tr><td>3</td><td>WebView2</td><td>Makes sure the app window can be drawn; installs it if missing.</td></tr>
+<tr><td>3</td><td>WebView2</td><td>Makes sure the app window can be drawn, and installs it if missing.</td></tr>
 <tr><td>4</td><td>Shortcut</td><td>Adds a MovieShelf shortcut on the desktop.</td></tr>
 </table>
-<p><code>Setup.bat --no-run</code> installs without starting MovieShelf.</p>
-<h3>If something goes wrong</h3>
+<p><code>Setup.bat --no-run</code> installs without starting MovieShelf. If a step fails, Setup prints a hint under it. Fix the cause and run Setup.bat again: it continues where it stopped.</p>
+<h3>The first start</h3>
+<p>The first time MovieShelf opens, it asks how you want to start:</p>
 <ul>
-<li>Setup prints a hint under every failed step. Read it, fix it, and run Setup.bat again: it continues where it stopped.</li>
-<li>Full details are in <code>%LOCALAPPDATA%\MovieShelf\data\setup.log</code> (Setup) and <code>%LOCALAPPDATA%\MovieShelf\data\movieshelf.log</code> (the app).</li>
-<li>If the app does not open, a message box names the problem. The most common causes are a missing WebView2 or a blocked download.</li>
+<li><b>Load a backup</b>: choose a full backup (.zip) made on this or another PC. The library, settings, API keys, list files and posters come back. Anything the backup does not hold (such as the IMDb data) is downloaded afterwards.</li>
+<li><b>Start with the defaults</b>: fill in the <b>Movie folder</b> (MovieShelf goes through it by itself and lists every movie it finds) and, if you have one, the <b>Movie list (optional)</b> (a .txt or .csv file with movie names, or a folder of them). One of the two is enough. Then press <b>Start</b>.</li>
 </ul>
+<p>After that, a short intro shows you around the app (see <b>The first-run intro</b>).</p>
+<h3>The first update</h3>
+<p>After <b>Start</b>, MovieShelf builds your library. Plan for about 10 to 20 minutes. A progress strip under the title bar shows how far it is.</p>
+<ol>
+<li>It downloads the IMDb data (about 1.9 GB) to <code>%LOCALAPPDATA%\MovieShelf\data\imdb</code> and builds a search index from it.</li>
+<li>It reads your movie folders and lists, and matches every name to IMDb.</li>
+<li>It fetches posters, ratings and the Rotten Tomatoes and Metacritic scores (and plots and photos, if you add a TMDB key).</li>
+</ol>
+<p>You can keep using the app while it works. You can even close it: finished parts are kept and the next start continues. The <b>Stop</b> button on the strip stops an update at once; a half-downloaded file is removed, and everything already finished is kept. After this first time, MovieShelf runs a short update each time it starts, to pick up new movies.</p>
 <h3>Optional extras</h3>
 <table>
 <tr><th>Extra</th><th>What it gives you</th><th>Where</th></tr>
 <tr><td>TMDB key (free)</td><td>Plots, taglines, countries, languages, Persian titles, cast photos, collections.</td><td>Settings → Online data</td></tr>
 <tr><td>OMDb key (free)</td><td>Rotten Tomatoes and Metacritic scores that Wikidata does not have.</td><td>Settings → Online data</td></tr>
-<tr><td>Movie folders</td><td>The one place the app searches for movies by itself. Also file sizes and places, wasted space, “Show in folder”, rename plan.</td><td>Settings → General</td></tr>
-<tr><td>ffprobe (from ffmpeg)</td><td>Real length, picture size, audio languages and subtitles of each file.</td><td>Install with <code>winget install Gyan.FFmpeg</code>, then Settings → General</td></tr>
+<tr><td>ffprobe (from ffmpeg)</td><td>The real length, picture size, audio languages and subtitles of each file.</td><td>Install with <code>winget install Gyan.FFmpeg</code>, then Settings → Maintenance</td></tr>
+<tr><td>An AI model</td><td>Search in your own words, translations, search by picture.</td><td>Settings → AI</td></tr>
 </table>
-<h3>Updating to a new version</h3>
-<p>Your library, posters, IMDb data and settings are in <code>%LOCALAPPDATA%\MovieShelf</code>, so an update only swaps the program. Optional: <b>Settings → Maintenance → Save full backup…</b>. Close MovieShelf, unzip the new release over the old MovieShelf folder (replace everything), and run <code>Setup.bat</code>. The library is upgraded on the first start; nothing is lost and nothing big is downloaded again. The version is in the <code>VERSION</code> file.</p>
 <h3>Moving to another PC</h3>
-<p>Copy the MovieShelf folder (it holds only the program) and run <code>Setup.bat</code> on the new PC. To bring everything over (library, favorites, notes, settings, API keys, list files, posters), use <b>Settings → Maintenance → Full backup → Save full backup…</b> on the old PC and <b>Load full backup…</b> on the new one.</p>
+<p>On the old PC, use <b>Settings → Maintenance → Full backup → Save full backup…</b>. Install MovieShelf on the new PC, and at the first start choose <b>Load a backup</b> (or later, <b>Load full backup…</b>). Your library, favorites, notes, settings, API keys, list files and posters all come over.</p>
+</section>
+
+<section id="intro">
+<h2>The first-run intro</h2>
+<p>On the first start, MovieShelf shows a short intro in five steps. People who update to version 1.0.9 see it once too. It takes a minute and shows where everything is.</p>
+<ol>
+<li><b>Welcome to MovieShelf</b>: what MovieShelf does. It only reads your files; nothing on your disk is changed.</li>
+<li><b>Everything is on the left</b>: the navigation rail and its pages, and how Back or <kbd>Esc</kbd> returns to the library.</li>
+<li><b>Find any movie</b>: the search box, the filters and the movie details.</li>
+<li><b>Fix what needs a look</b>: Problems, and the fix beside each row, such as Fix match or Use the other title.</li>
+<li><b>Make it yours</b>: movie folders, the free TMDB and OMDb keys, an AI model and updates. This step has the option <b>Install updates automatically (recommended)</b>.</li>
+</ol>
+<p>Use <b>Next</b> and <b>Back</b> to move between the steps, and <b>Get started</b> on the last one. <b>Skip</b> closes the intro at once.</p>
+<h3>See the intro again</h3>
+<p>Open <b>Settings → General</b>, and under <b>Introduction</b> press <b>Show the intro again</b>.</p>
+</section>
+
+<section id="keys-online">
+<h2>Getting the optional keys</h2>
+<p>MovieShelf works without any key: everything comes from the IMDb data on your PC. Free keys from two movie websites add more details. A key is a long code that lets MovieShelf ask the website for data. Keys are kept only in your own settings file (<code>settings.json</code>) and are sent only to the site they belong to.</p>
+<h3>TMDB (The Movie Database)</h3>
+<p>Adds plots, taglines, Persian titles, backdrops, cast photos, people profiles and collections (franchises).</p>
+<ol>
+<li>Go to themoviedb.org and create a free account. Confirm it from the email TMDB sends you.</li>
+<li>Sign in, open your account settings, and open the <b>API</b> section.</li>
+<li>Request an API key. Choose the developer (personal use) option and fill in the short form.</li>
+<li>TMDB then shows two codes: the short <b>API Key</b> and the long <b>API Read Access Token</b>. MovieShelf accepts either one. Copy one of them.</li>
+<li>In MovieShelf, open <b>Settings → Online data</b>, paste it into <b>TMDB API key</b> and press <b>Test &amp; save</b>.</li>
+<li>Press <b>Scan list &amp; update</b> (Settings → Maintenance) to fetch the new details for your movies.</li>
+</ol>
+<h3>OMDb</h3>
+<p>Fills the Rotten Tomatoes and Metacritic scores that Wikidata does not have.</p>
+<ol>
+<li>Go to omdbapi.com and open the <b>API Key</b> page.</li>
+<li>Choose the <b>FREE</b> plan (1,000 requests a day), type your email address and send the form.</li>
+<li>Open the email from OMDb and click the link in it to activate the key. The key is in the same email.</li>
+<li>In MovieShelf, open <b>Settings → Online data</b>, paste it into <b>OMDb API key</b> and press <b>Test &amp; save</b>.</li>
+<li>Press <b>Update RT &amp; Metacritic</b> (Settings → Maintenance). The free plan covers 1,000 movies a day; the rest continue on the next update.</li>
+</ol>
+<h3>AI keys</h3>
+<p>The AI features need a key from the provider you choose (see <b>AI features</b>):</p>
+<ul>
+<li>Anthropic (Claude): console.anthropic.com</li>
+<li>OpenAI: platform.openai.com</li>
+<li>DeepSeek: platform.deepseek.com</li>
+<li>Google (Gemini): aistudio.google.com</li>
+<li>Ollama runs on your own PC and needs no key.</li>
+</ul>
+<p>Paste the key in <b>Settings → AI</b> and press <b>Test &amp; save</b>. These providers charge for use, except Ollama.</p>
 </section>
 
 <section id="tour">
 <h2>The main window</h2>
-<h3>Top bar</h3>
+<p>MovieShelf uses the Windows 11 layout: a navigation rail on the left, the title bar at the top and the page you chose in the middle. In Persian the whole layout is mirrored and the rail is on the right.</p>
+<h3>The navigation rail</h3>
+<table>
+<tr><th>Item</th><th>What it opens</th></tr>
+<tr><td>Library</td><td>Your movies: the main page.</td></tr>
+<tr><td>Watch next</td><td>A few suggestions of what to watch tonight.</td></tr>
+<tr><td>Wishlist</td><td>Movies you want, or want in better quality. The number shows how many are wanted.</td></tr>
+<tr><td>Collections</td><td>Franchises in your library and the parts you are missing.</td></tr>
+<tr><td>Statistics</td><td>Totals and charts for your collection.</td></tr>
+<tr><td>Problems</td><td>Matching problems, duplicates, quality issues and more. The number counts items that need a look.</td></tr>
+<tr><td>Tools: Check list</td><td>Compare another list or a drive with your library.</td></tr>
+<tr><td>Tools: Rename plan</td><td>Tidy names for your movie files, as a script you run yourself.</td></tr>
+<tr><td>Tools: Backups</td><td>Save and restore backups (the backup part of Settings → Maintenance).</td></tr>
+<tr><td>Help, Settings</td><td>At the foot of the rail: this guide, and all the options.</td></tr>
+</table>
+<p>The <b>☰</b> button (Open navigation) in the title bar opens the rail with its labels. On a narrow window the rail hides until you open it.</p>
+<h3>Pages and going back</h3>
+<p>Settings, Problems, Statistics, Wishlist, Collections, Check list, Rename plan, Help and a person's profile open as <b>pages</b> next to the rail. To return to the library:</p>
+<ul>
+<li>press <b>Back</b> (the arrow at the left of the title bar), or</li>
+<li>press <kbd>Esc</kbd>, or</li>
+<li>type in the search box.</li>
+</ul>
+<p>Short tasks, such as a movie's details, Fix match, Add movie, Load list, Export and Watch next, open as a dialog over the page. Close them with the cross or <kbd>Esc</kbd>.</p>
+<h3>The title bar</h3>
+<table>
+<tr><th>Part</th><th>What it does</th></tr>
+<tr><td>Search box</td><td>Finds movies as you type. Press <kbd>/</kbd> to jump to it. The <b>?</b> button shows search tips, clickable examples and your recent searches.</td></tr>
+<tr><td>AI</td><td>AI search: describe what you want in your own words, or search with a picture.</td></tr>
+<tr><td>Language (FA / EN)</td><td>Switches the menus and this help between English and Persian.</td></tr>
+<tr><td>Theme</td><td>Light, dark, or follow the system.</td></tr>
+</table>
+<p>While an update runs, a strip under the title bar shows its progress, with <b>Stop</b> and <b>View log</b> buttons.</p>
+<h3>The library page</h3>
+<p>At the top are the page title (with the number of movies shown) and <b>All / Movies / Series</b>. <b>Series</b> holds the TV series and mini-series of your library (the poster shows the years it ran and the length of an episode); <b>Movies</b> holds the rest. Search, filters, sorting and counts all work inside the section you chose, and it is remembered.</p>
+<p>Next come <b>Group</b>, <b>Sort</b>, the reverse button and the switch between the <b>poster grid</b> and the <b>table</b>. Then the command bar:</p>
 <table>
 <tr><th>Button</th><th>What it does</th></tr>
-<tr><td>Search box</td><td>Finds movies as you type. The <b>?</b> button shows the search tips and your recent searches. Press <kbd>/</kbd> to jump to it.</td></tr>
-<tr><td>Check list</td><td>Compares another list, a folder or pasted names with your library.</td></tr>
-<tr><td>Problems</td><td>Matching problems, duplicates, quality issues and more. The badge counts items that need a look.</td></tr>
-<tr><td>Wishlist</td><td>Movies you want, or want in better quality.</td></tr>
-<tr><td>Collections</td><td>Franchises in your library and what is missing.</td></tr>
-<tr><td>Statistics</td><td>Totals and charts for your collection; click a bar to filter.</td></tr>
-<tr><td>Settings</td><td>Folders, keys, updates, backup, appearance, language.</td></tr>
-<tr><td>Theme</td><td>Light, dark, or follow Windows.</td></tr>
-<tr><td>Help, Language</td><td>This guide, and the English / Persian switch for menus and help.</td></tr>
+<tr><td>Filters</td><td>Shows or hides the filter pane on the left.</td></tr>
+<tr><td>Add movie</td><td>Adds one movie by its IMDb link or number.</td></tr>
+<tr><td>Load list</td><td>Loads a list file or a folder of movie names into the library.</td></tr>
+<tr><td>Select</td><td>Select several movies to change them together.</td></tr>
+<tr><td>Export</td><td>Saves the movies shown to Excel or CSV.</td></tr>
+<tr><td>Watch next (shuffle button)</td><td>Picks movies from the results.</td></tr>
 </table>
-<h3>Filters (left)</h3>
-<p>Sections for Library, Genre, Year, Ratings, Runtime, Quality, Type and Country. Each section shows how many of its filters are on. Click a chip to switch it on; click again to switch it off. <b>Reset all</b> clears every filter. Your filters are remembered between runs (not the search text).</p>
-<h3>Results bar</h3>
-<p>At the top, <b>All / Movies / Series</b> picks the section. <b>Series</b> holds the TV series and mini-series of your library (the poster shows the years it ran and the length of an episode); <b>Movies</b> holds the rest. The filters, search, sorting and counts all work inside the chosen section, which is remembered between runs. Then the count of movies shown, then <b>Group</b>, <b>Sort</b> and the reverse button, the poster / table switch, <b>Select</b>, <b>Export</b> and <b>Watch next</b>. Active filters appear as removable tags under it.</p>
+<p>Active filters appear as tags under the bar; click a tag's cross to remove it.</p>
 <h3>Posters and the table</h3>
-<p>Each poster shows the IMDb rating, resolution (4K, 1080p, …), badges such as FA (Farsi dubbed), RT / MC scores, a warning icon if the match needs a check, and heart / tick marks for favorites and watched. In table view click a column heading to sort; click it again to reverse.</p>
+<p>Each poster shows the IMDb rating, the resolution (4K, 1080p, …), badges such as FA (Farsi dubbed), the RT and MC scores, a warning icon when the match needs a check, and heart and tick marks for favorites and watched. In the table, click a column heading to sort by it; click it again to reverse.</p>
+</section>
+
+<section id="add">
+<h2>Adding movies</h2>
+<p>There are three ways to give MovieShelf movies. One is enough; you can use all three.</p>
+<h3>Movie folders</h3>
+<p>The easiest way. MovieShelf goes through your movie folders by itself, finds every movie and lists it. A movie found this way goes away when its video does.</p>
+<ol>
+<li>Open <b>Settings → General</b>.</li>
+<li>In <b>Movie folders</b>, type one folder per line (for example <code>D:\Movies</code>), or press <b>Add a folder…</b>.</li>
+<li>Click outside the box. The folders are saved and read at once.</li>
+</ol>
+<h3>Load list</h3>
+<p>Use it to bring in a list of names: a <code>.txt</code> file with one name per line, a <code>.csv</code> file (with a name column, title and year columns, or an IMDb id column), a folder of list files, or a folder of movies (the names of the video files are read; files are never moved).</p>
+<ol>
+<li>Press <b>Load list</b> in the library command bar.</li>
+<li>Choose <b>A list file</b> or <b>A folder</b>, or type a path and press <b>Read</b>.</li>
+<li>MovieShelf shows how many names it found and how many are new. It also warns about names repeated in the list, names already in your library, and names that look like a movie you already have. Nothing is added yet.</li>
+<li>Choose <b>Add to current list</b> (the names join your lists) or <b>Start a new list</b> (your current list files are moved to a <code>previous lists</code> folder, nothing is deleted, and this list takes their place). Movies from your movie folders stay either way.</li>
+</ol>
+<h3>Add movie</h3>
+<p>Use it to add one movie quickly, for example one you just heard about.</p>
+<ol>
+<li>Press <b>Add movie</b> in the library command bar.</li>
+<li>Paste the IMDb link (for example <code>https://www.imdb.com/title/tt0111161/</code>) or just the number (<code>tt0111161</code>).</li>
+<li>Press <b>Add</b>. MovieShelf reads the name and year from IMDb, adds the movie to your library and fetches its cast, rating and poster. A movie you already have is reported, not added twice.</li>
+</ol>
 </section>
 
 <section id="find">
 <h2>Finding movies</h2>
 <h3>The search box</h3>
-<p>Type words: all of them must match somewhere in the title (English, original or Persian), cast, directors, file names, genres or year. It ignores accents and capitals.</p>
+<p>Type words: all of them must match somewhere in the title (English, original, Persian or a saved translation), cast, directors, file names, genres or year. Capitals and accents do not matter. Add the operators below to ask exact questions.</p>
 <table>
 <tr><th>Write</th><th>Finds</th></tr>
 <tr><td><code>"love story"</code></td><td>The exact phrase, words in this order.</td></tr>
-<tr><td><code>-zombie</code></td><td>Leaves out movies that contain the word.</td></tr>
-<tr><td><code>tt0111161</code></td><td>One IMDb id.</td></tr>
+<tr><td><code>-zombie</code></td><td>Leaves out movies with the word. A minus works before any operator too, for example <code>-genre:horror</code>.</td></tr>
+<tr><td><code>tt0111161</code>, <code>id:tt0113277,tt0068646</code></td><td>One IMDb id, or a list of ids.</td></tr>
 <tr><td><code>year:1990-1999</code>, <code>year:&gt;2005</code>, <code>year:&lt;=1980</code></td><td>A range, or after / before a year.</td></tr>
-<tr><td><code>rating:&gt;8</code>, <code>rt:&gt;=90</code>, <code>mc:&gt;=75</code>, <code>votes:&gt;100k</code></td><td>IMDb rating, Rotten Tomatoes, Metacritic, votes. A bare number means “at least”.</td></tr>
-<tr><td><code>runtime:&lt;100</code></td><td>Length in minutes.</td></tr>
+<tr><td><code>rating:&gt;8</code>, <code>rt:&gt;=90</code>, <code>mc:&gt;=75</code>, <code>votes:&gt;100k</code>, <code>myrating:8</code></td><td>IMDb rating, Rotten Tomatoes, Metacritic, number of votes, your own rating. A bare number means “at least”.</td></tr>
+<tr><td><code>runtime:&lt;100</code>, <code>files:&gt;1</code></td><td>Length in minutes; number of files.</td></tr>
 <tr><td><code>genre:horror</code></td><td>One genre.</td></tr>
-<tr><td><code>dir:nolan</code>, <code>actor:"tom hanks"</code>, <code>writer:</code></td><td>People.</td></tr>
-<tr><td><code>country:</code>, <code>lang:</code>, <code>type:</code>, <code>collection:</code></td><td>Place, language, kind, franchise.</td></tr>
+<tr><td><code>dir:nolan</code>, <code>actor:"tom hanks"</code>, <code>writer:</code>, <code>person:</code></td><td>Directors, cast, writers, or any of them.</td></tr>
+<tr><td><code>title:</code>, <code>country:</code>, <code>lang:</code>, <code>type:</code>, <code>collection:</code></td><td>Title only, country, language, kind (movie, short, TV series…), franchise.</td></tr>
 <tr><td><code>res:1080p</code>, <code>res:4k</code>, <code>src:bluray</code>, <code>codec:x265</code>, <code>file:farsi</code></td><td>Quality and file names.</td></tr>
 <tr><td><code>audio:persian</code>, <code>sub:english</code></td><td>Audio and subtitle languages (needs ffprobe).</td></tr>
-<tr><td><code>is:fav</code>, <code>is:unwatched</code>, <code>is:review</code>, <code>is:dubbed</code>, <code>has:poster</code>, <code>has:plot</code></td><td>Flags.</td></tr>
+<tr><td><code>is:fav</code>, <code>is:watched</code>, <code>is:unwatched</code>, <code>is:review</code>, <code>is:multiple</code>, <code>is:noposter</code></td><td>Favorites, watched, not watched, needs review, more than one file, no poster.</td></tr>
+<tr><td><code>is:top</code>, <code>is:dubbed</code>, <code>is:dual</code>, <code>is:hdr</code>, <code>is:4k</code></td><td>Rated 8 or more, Farsi dubbed, dual audio, HDR, 4K.</td></tr>
+<tr><td><code>has:poster</code>, <code>has:plot</code>, <code>has:cast</code>, <code>has:rating</code>, <code>has:rt</code>, <code>has:mc</code>, <code>has:notes</code></td><td>Movies that have this piece of data.</td></tr>
 </table>
-<p>Combine freely, for example <code>genre:drama year:&gt;=2000 rating:&gt;7.5 -war is:unwatched</code>. Each operator shows as a tag under the search box; click its cross to remove it. Click the <b>?</b> button for clickable examples.</p>
-<h3>Filters, grouping and sorting</h3>
-<ul>
-<li><b>Filters</b> narrow the list; several chips of one kind all have to match (for genres) or any may match (for qualities).</li>
-<li><b>Group</b> by decade, year, genre (first listed), rating band, quality, type, first letter or watched. Click a group name to fold it.</li>
-<li><b>Sort</b> by title, year, ratings, votes, length, recently added or your own rating. The arrow button reverses the order.</li>
-</ul>
+<p>Numbers can be written as <code>8</code>, <code>&gt;8</code>, <code>&lt;=8</code>, <code>7-9</code> or <code>100k</code>. Combine freely, for example <code>genre:drama year:&gt;=2000 rating:&gt;7.5 -war is:unwatched</code>. Each operator shows as a tag under the search box; click its cross to remove it. A word with a colon that is not an operator is searched as normal text.</p>
+<h3>Filters</h3>
+<p>The filter pane on the left (press <b>Filters</b> to show or hide it) has sections for Library (favorites, watched, needs review, several files, no poster, top rated), Genre, Year, Ratings, Runtime, Quality, Type and Country &amp; language. Each section shows how many of its filters are on.</p>
+<ol>
+<li>Click a chip to switch it on; click again to switch it off.</li>
+<li>Move a slider (IMDb rating, votes, Rotten Tomatoes, Metacritic) to set a minimum.</li>
+<li>Press <b>Reset all</b> to clear every filter.</li>
+</ol>
+<p>Several genres must all match; several qualities may any match. Your filters are remembered between runs (the search text is not).</p>
 <h3>Saved views</h3>
-<p>Set up a search, filters, sort and grouping, then <b>Saved views → Save the current view</b>. Click a saved view to apply it; the cross deletes it.</p>
+<p>A saved view keeps a search, filters, sort and grouping under a name, so you can return to them in one click.</p>
+<ol>
+<li>Set up the search and filters you want.</li>
+<li>In the filter pane, open <b>Saved views</b> and press <b>Save the current view…</b>.</li>
+<li>Type a name and press <b>Save</b>.</li>
+</ol>
+<p>Click a saved view to apply it; its cross deletes it.</p>
+<h3>Grouping and sorting</h3>
+<ul>
+<li><b>Group</b> splits the list by decade, year, genre (the first one listed), IMDb rating, quality, type, first letter of the title or watched. Click a group name to fold it.</li>
+<li><b>Sort</b> orders it by title, year, IMDb rating, Rotten Tomatoes, Metacritic, popularity (votes), runtime, recently added or your own rating. The arrow button reverses the order.</li>
+</ul>
+<h3>Poster size and the table</h3>
+<p>The two buttons next to Sort switch between the <b>poster grid</b> and the <b>table</b> (a list with columns). Settings → Appearance sets the poster size (small, medium, large) and which of the two layouts opens by default.</p>
 </section>
 
 <section id="movie">
-<h2>The movie window</h2>
-<p>Click a poster or table row. You see the poster, titles (English, original, IMDb, Persian), ratings (IMDb, Rotten Tomatoes, Metacritic), runtime, genres, plot, cast and crew, and your files.</p>
+<h2>The movie details</h2>
+<p>Click a poster or a table row to open a movie. You see the poster, the titles (English, original, IMDb and Persian), the ratings (IMDb, Rotten Tomatoes, Metacritic), year, length, genres, plot, cast and crew, other titles, and your files.</p>
+<h3>Your own marks</h3>
 <ul>
-<li><b>Favorite</b> and <b>Watched</b> buttons, a 1–10 <b>star rating</b> and a <b>notes</b> box (saved as you type). Watched stores the date.</li>
-<li>Click a <b>cast member, director, writer or crew name</b> to open their <b>profile</b>: photo, birth and death, birthplace, professions, biography (in Persian too, when TMDB has it) and their movies grouped by job (Actor, Director, Writer, Producer, Composer, Cinematographer, Editor and others). The movies in your library come first as posters; the person's other movies are listed below with a <b>Wishlist</b> button. <b>Show all in the library</b> filters the library by the person. The photo, biography and other movies need a TMDB key; without one you still get the IMDb facts and your own movies. Profiles are fetched when opened and kept; <b>Settings → Maintenance → People → Scan people now</b> fetches them in advance for directors and writers, the first five actors, or everyone (an option makes it run after every update).</li>
-<li>The <b>Persian</b> title comes from TMDB, cleaned up (Persian letters and digits, spaces, half-spaces) and, where TMDB only had Persian in Latin letters, replaced by a reviewed Persian-script title. Click <b>Edit</b> next to it to type your own; <b>Reset</b> brings the stored title back. Your edits are kept in backups. Problems → Other → <i>Persian title</i> lists any that are still in Latin letters.</li>
-<li>The <b>tomato</b> shows the Rotten Tomatoes score (a red tomato when fresh, 60% or more; a green splat when rotten) and the <b>M</b> badge the Metacritic score. These small icons are drawn for MovieShelf, they are not the official logos.</li>
-<li>Click a <b>genre</b> or a <b>person</b> to see every movie with them.</li>
-<li><b>Your files</b> lists every file for the movie with quality chips (resolution, source, codec, 10-bit, HDR, audio, Farsi dubbed, edition), size, folder and, if read with ffprobe, length, picture size, audio languages and subtitles. <b>Show in folder</b> opens Explorer on the file.</li>
-<li><b>Wrong movie? Fix match</b> searches IMDb so you can choose the right one. Your choice is kept for good.</li>
-<li><b>Add poster</b> (or <b>Change poster</b>) is for a movie whose poster could not be found or is wrong: choose an image file (JPEG, PNG, WebP or GIF, up to 15 MB), or paste an image address or a file path, then press <b>Use</b>. A poster you add is kept: updates never replace it, and it is part of the full backup. <b>Remove poster</b> clears it. The same button is in Problems → Other → <i>No poster</i>.</li>
-<li><b>Remove from list</b> (next to each file) takes that entry out of your library, for example when its folder holds no movie. Your list files and movie files are not changed.</li>
+<li><b>Favorite</b> and <b>Watched</b>: click to switch on or off. Watched also keeps the date.</li>
+<li><b>My rating</b>: click a star from 1 to 10.</li>
+<li><b>Notes</b>: type anything. It is saved as you type.</li>
 </ul>
+<h3>Links, genres and people</h3>
+<ul>
+<li>The buttons open the movie on IMDb, Letterboxd and TMDB, or search for its trailer.</li>
+<li>Click a <b>genre</b> to see every movie of that genre.</li>
+<li>Click a <b>cast member, director, writer or crew name</b> to open their profile: photo, birth and death, birthplace, professions, biography and their movies grouped by job. The movies in your library come first; the person's other movies follow, each with a <b>Wishlist</b> button. <b>Show all in the library</b> filters the library by that person. The photo, biography and other movies need a TMDB key.</li>
+</ul>
+<h3>Your files</h3>
+<p><b>Your files</b> lists every file of the movie with its quality (resolution, source, codec, 10-bit, HDR, audio, Farsi dubbed, edition), size and folder. If ffprobe has read the file, you also see its length, picture size, audio languages and subtitles. <b>Show in folder</b> opens the folder in Explorer. <b>Remove from list</b> next to a file takes that entry out of your library (your list files and movie files are not changed).</p>
+<h3>Wrong movie? Fix match</h3>
+<p>Use it when one file was matched to the wrong IMDb title.</p>
+<ol>
+<li>Press <b>Wrong movie? Fix match</b> under the file.</li>
+<li>MovieShelf searches IMDb. Type another title and year, or paste an IMDb link or tt-number, and press <b>Search</b> to search again.</li>
+<li>Press <b>View</b> to check a result on IMDb, then <b>Use this</b> on the right one. If the file is not a film at all, press <b>Mark as not on IMDb</b>.</li>
+</ol>
+<p>Your choice is kept for good; no update changes it.</p>
+<h3>Revise IMDb match</h3>
+<p>Use it when the whole movie, with all its files, belongs to another IMDb title. This often happens when IMDb has two titles with the same name and year.</p>
+<ol>
+<li>Press <b>Revise IMDb match</b> in the movie's details.</li>
+<li>Paste the correct IMDb link or number, or search by name.</li>
+<li>Press <b>Use this</b>. All files of the movie move to the new title, and its details and poster are fetched again.</li>
+</ol>
+<h3>The Persian title</h3>
+<p>The Persian title comes from TMDB (with a key), cleaned up. Where TMDB only had it in Latin letters, a reviewed Persian-script title is used.</p>
+<ol>
+<li>Press <b>Edit</b> next to <b>Persian</b>.</li>
+<li>Type the title and press <b>Save</b>. <b>Reset</b> brings back the title from TMDB.</li>
+</ol>
+<p>Your edits are kept, also in backups. Problems → Other → <i>Persian title</i> lists the titles still written in Latin letters.</p>
+<h3>Posters by hand</h3>
+<p>Use it for a movie with no poster, or the wrong one.</p>
+<ol>
+<li>Press <b>Add poster</b> (or <b>Change poster</b>).</li>
+<li>Press <b>Choose an image file…</b> (JPEG, PNG, WebP or GIF, up to 15 MB), or paste an image address or a file path and press <b>Use</b>.</li>
+</ol>
+<p>A poster you add is kept: updates never replace it, and the full backup holds it. <b>Remove poster</b> clears it.</p>
+<h3>Translations</h3>
+<p>With an AI model connected, <b>Translate</b> under the plot translates the plot and tagline. <b>Saved translations</b> shows one button per language you have translated into; press one to read the title, tagline and plot in that language. See <b>AI features</b>.</p>
+<h3>Scores and badges</h3>
+<p>The <b>tomato</b> shows the Rotten Tomatoes score (a red tomato when fresh, 60% or more; a green splat when rotten), and the <b>M</b> badge the Metacritic score. These small icons are drawn for MovieShelf; they are not the official logos.</p>
 </section>
 
 <section id="collection">
 <h2>Working with your collection</h2>
 <h3>Select several movies</h3>
-<p>Click <b>Select</b>, then click movies (hold <kbd>Shift</kbd> for a range). The bar at the bottom changes them together: favorite, watched, not watched, rating, add to the wishlist, export just the selection, or <b>Remove from list</b>. <b>Select all results</b> picks everything the filters show. <kbd>Esc</kbd> or <b>Done</b> leaves selection mode.</p>
+<p>Use it to change many movies at once.</p>
+<ol>
+<li>Press <b>Select</b> in the command bar.</li>
+<li>Click movies to select them. Hold <kbd>Shift</kbd> and click to select a range. <b>Select all results</b> picks everything the filters show.</li>
+<li>Use the bar at the bottom: <b>Favorite</b>, <b>Watched</b>, <b>Not watched</b>, <b>Rate…</b>, <b>Wishlist</b>, <b>Export</b> (only the selection) or <b>Remove from list</b>.</li>
+<li>Press <b>Done</b> or <kbd>Esc</kbd> to leave selection mode.</li>
+</ol>
 <h3>Watch next</h3>
-<p>The shuffle button picks six movies. Choose the source (current results or the whole library), the kind (<i>Best rated</i>, <i>Surprise me</i>, <i>Hidden gems</i>), a length and a minimum rating. By default only unwatched movies are picked. <b>Watched</b> on a pick marks it and brings another; <b>Pick again</b> reshuffles. The dialog also shows what you watched recently.</p>
+<p>Can't decide what to watch? Watch next picks six movies for you.</p>
+<ol>
+<li>Choose <b>Watch next</b> in the rail, or press the shuffle button in the command bar.</li>
+<li>Choose where to pick from (the current results or the whole library), the kind of pick (<i>Best rated</i>, <i>Surprise me</i> or <i>Hidden gems</i>: rated 7.2 or more with fewer than 60,000 votes), a length and a minimum rating.</li>
+<li>By default only movies you have not watched are picked. Press <b>Watched</b> on a pick to mark it and get another one, or <b>Pick again</b> for a new set.</li>
+</ol>
+<p>The page also lists what you watched recently.</p>
 <h3>Wishlist</h3>
-<p>A list of movies you want, or want better copies of. Add titles by hand, from the list check, from Problems → Quality, from a selection or from Collections. Mark items found, copy the list, or save it as text or CSV.</p>
+<p>A list of movies you want to get, or want in a better copy.</p>
+<ol>
+<li>Type a title such as <i>Heat (1995)</i> and press <b>Add</b>. You can also add movies from Check list, Problems → Quality, a selection, a person's profile or Collections.</li>
+<li>When you get a movie, press <b>Mark found</b>. The tabs show <b>Wanted</b>, <b>Found</b> or <b>All</b>.</li>
+<li>Press <b>Copy wanted</b>, <b>Save as text</b> or <b>Save as CSV</b> to take the list with you.</li>
+</ol>
 <h3>Collections</h3>
-<p>Groups your movies by franchise. With a TMDB key, <b>Check for missing movies</b> shows which parts you do not have; <b>Add missing to wishlist</b> collects them.</p>
+<p>Groups your movies by franchise (for example all the Bond films) and shows which parts you do not have. It needs a free TMDB key.</p>
+<ol>
+<li>Open <b>Collections</b> in the rail.</li>
+<li>Press <b>Check for missing movies</b> to fetch the full list of parts.</li>
+<li>Look under <b>Missing movies</b>, <b>Complete</b> or <b>All</b>. Press <b>Add … missing to wishlist</b> to collect the missing parts, or <b>Show in library</b> to see the ones you have.</li>
+</ol>
 <h3>Statistics</h3>
-<p>Totals, decades, genres, directors, actors, qualities and countries. Click a bar to filter the library by it.</p>
+<p>Totals (movies, files, average rating, total length, watched, need review) and charts by decade, genre, director, actor, quality, IMDb rating and country. Click a bar to filter the library by it; click a director or actor to open their profile.</p>
 </section>
 
 <section id="check">
 <h2>Check a list or folder</h2>
-<p>Use it before adding new movies, or to compare a hard drive with your library. Choose a <code>.txt</code> or <code>.csv</code> file, a folder of movies, or paste names. Nothing changes until you press <b>Add</b>.</p>
+<p>Use Check list before you add new movies, or to compare a hard drive with your library. Nothing changes until you press an <b>Add</b> button.</p>
+<ol>
+<li>Choose <b>Check list</b> in the rail (under Tools).</li>
+<li>Choose <b>A list file</b> (.txt or .csv), <b>A folder of movies</b>, type a path and press <b>Check</b>, or paste names (one per line) and press <b>Check pasted names</b>.</li>
+<li>Read the result. Each entry gets one of the statuses below.</li>
+<li>Tick what you want and press <b>Add selected to library</b> (the names join your list and are matched) or <b>Add selected to wishlist</b>. <b>Export report (CSV)</b> saves the whole result.</li>
+</ol>
 <table>
 <tr><th>Status</th><th>Meaning</th></tr>
 <tr><td>New</td><td>Not in your library yet.</td></tr>
@@ -163,76 +353,246 @@
 <tr><td>Already have</td><td>Same movie, same quality.</td></tr>
 <tr><td>Same file</td><td>This exact name is already in your list.</td></tr>
 <tr><td>Not found</td><td>Could not be matched to IMDb (wrong name or year).</td></tr>
+<tr><td>Needs a check</td><td>The name differs, the year differs or several movies share the title: pick the right one.</td></tr>
+<tr><td>Twice in this list</td><td>The same movie appears more than once in the checked list.</td></tr>
+<tr><td>Only in library</td><td>You have it, but the checked list does not. Useful when you check a whole drive.</td></tr>
 </table>
-<p>The result also lists names that need a check (with the choices to pick from), names that appear twice in the checked list, and movies only in your library. Tick what you want and press <b>Add selected to library</b>; the names join your list and are matched. <b>Add selected to wishlist</b> keeps them for later. <b>Export report (CSV)</b> saves the whole result.</p>
 </section>
 
 <section id="problems">
 <h2>Problems</h2>
-<p>The Problems window has five tabs. The badge on the button counts matching problems, duplicates and titles with no video file.</p>
+<p>Problems lists everything that may need a look. It has four tabs, each with a count. Many tabs have sub-lists; a short text at the top of each one explains it. Nothing in Problems changes your movie files.</p>
+<h3>Matching</h3>
+<p>Names that could not be matched to IMDb for sure. Sub-lists: <b>All</b>, <b>Not found</b>, <b>Ambiguous</b> (several movies share the title), <b>Spelling differs</b>, <b>No year</b> and <b>Online match</b> (found only by an online search).</p>
+<ol>
+<li>Read the current match (<i>Now matched to</i>). If it is right, press <b>Looks right</b>.</li>
+<li>If not, press <b>Use this</b> on one of the possible matches, or <b>Search IMDb…</b> to search yourself.</li>
+<li>If the name is not a movie at all, press <b>Remove from list</b>.</li>
+</ol>
+<p>Fixes are saved at once and never overwritten by updates.</p>
+<h3>Duplicates</h3>
+<p>Movies you have more than once. Each copy is marked <b>Keep</b>, <b>Lower quality</b> or <b>Same quality</b>. When movie folders are set, you also see sizes, places and the disk space taken by extra copies.</p>
 <table>
-<tr><th>Tab</th><th>What is in it</th><th>What you can do</th></tr>
-<tr><td>Matching</td><td>Names that could not be matched with confidence: different name, wrong year, several movies with one title, no match.</td><td><b>Looks right</b>, pick another candidate, or <b>Search IMDb</b>. Fixes are kept for good.</td></tr>
-<tr><td>Duplicates</td><td>Movies you have more than once. Each copy is marked Keep, Lower quality or Same quality. Sub-lists: same quality, lower copy, dubbed + original, <i>Different movies?</i> (names that differ by a number such as Vol. 1 / Vol. 2) and <i>Same file twice</i>.</td><td>Copy the paths of the extra copies, <b>Fix match</b> if they are really different movies, or <b>Ignore</b>.</td></tr>
-<tr><td>Quality</td><td>Low quality (only SD, 480p or 576p, most popular first: upgrade candidates), unknown quality, name vs real picture, dubbed only.</td><td>Add to wishlist, open the movie, ignore.</td></tr>
-<tr><td>Other</td><td><i>No video file</i> (a list entry whose folder in your movie folders is empty, or holds only junk such as .nfo, .jpg or .url files, or only a sample; needs your movie folders), <i>Name differs</i> (the file name is not the real name of the film: a typo, a missing word, another language; the most different first), year in the file name far from IMDb’s, file length far from IMDb’s runtime, TV specials and shorts in a movie list (series have their own section), missing posters.</td><td>Remove from list, fix match, add a poster, retry posters, ignore.</td></tr>
+<tr><th>Sub-list</th><th>What is in it</th></tr>
+<tr><td>Same quality</td><td>Two or more copies of the same quality, so one is not needed.</td></tr>
+<tr><td>Lower copy</td><td>A better copy sits next to a lower one; the lower one can usually go.</td></tr>
+<tr><td>Dubbed + original</td><td>One dubbed and one original-audio copy. Not extra, so nothing to remove.</td></tr>
+<tr><td>Different movies?</td><td>Names that differ by a number (Vol. 1 / Vol. 2) or look like bonus material: probably different movies.</td></tr>
+<tr><td>Same file twice</td><td>The same file name in more than one movie folder.</td></tr>
+<tr><td>Series</td><td>Episodes of a TV series (names with S01E02, or IMDb says it is a series). They are not copies and are not counted.</td></tr>
 </table>
+<p>MovieShelf never deletes files. Press <b>Copy paths to remove</b> to put the names of the extra copies on the clipboard, and delete them yourself. If two copies are really different movies, press <b>Not the same movie? Fix match</b> on the wrong one. <b>This is a series</b> moves a row to Series; <b>Not a series</b> brings it back.</p>
+<h3>Quality</h3>
+<table>
+<tr><th>Sub-list</th><th>What is in it</th></tr>
+<tr><td>Low quality</td><td>Your best copy is SD, 480p or 576p. The most popular come first: the best candidates for an upgrade. <b>Add to wishlist</b> keeps them for later.</td></tr>
+<tr><td>Unknown quality</td><td>No resolution in the file name, so quality cannot be compared.</td></tr>
+<tr><td>Name vs picture</td><td>The name says one resolution, but ffprobe sees a smaller picture (needs ffprobe).</td></tr>
+<tr><td>Dubbed only</td><td>Every copy is Farsi dubbed. Useful if you also want the original audio.</td></tr>
+</table>
+<h3>Other</h3>
+<table>
+<tr><th>Sub-list</th><th>What is in it, and what to do</th></tr>
+<tr><td>Serious mismatch</td><td>Movies probably matched to the wrong IMDb title: another title with the same name and year has far more votes, is a feature film while the match is a short, video or TV title, or has an IMDb rating while the match has none. Press <b>Use the other title</b> to switch in one click, or <b>View the other title</b> to look at it on IMDb first. Matches you set yourself are left out.</td></tr>
+<tr><td>No video file</td><td>The title's folder is empty, or holds only junk (.nfo, .jpg, .url files or a sample). Press <b>Remove from list</b>, or <b>Remove all</b> for the whole list. Needs your movie folders.</td></tr>
+<tr><td>Name differs</td><td>The file name is not the real name of the film: a typo, a missing word, another language. The most different come first. Fix the file name, or use Fix match if it is the wrong film.</td></tr>
+<tr><td>Year differs</td><td>The year in the file name is two or more years from IMDb's year. The match may be another film.</td></tr>
+<tr><td>Length differs</td><td>The file is far shorter or longer than IMDb's runtime: a cut-short download, another cut or the wrong movie (needs ffprobe).</td></tr>
+<tr><td>Persian title</td><td>The Persian title is still in Latin letters. Open the movie and use Edit next to Persian.</td></tr>
+<tr><td>TV, not a film</td><td>IMDb lists these as TV specials or TV shorts. TV series are not problems; they are in the Series section.</td></tr>
+<tr><td>No poster</td><td>No poster was found. Press <b>Retry missing posters</b>, or <b>Add a poster…</b> to choose one yourself.</td></tr>
+<tr><td>Missing data</td><td>No poster, cast, IMDb rating, genres or length. A new film may not have them yet; for an old one the match is often wrong, so check it with Revise IMDb match.</td></tr>
+<tr><td>Same name and year</td><td>IMDb has other titles with the same name and year, each listed with its type and votes. The file may belong to another one: open the movie, compare, and use Fix match or Revise if it is wrong.</td></tr>
+</table>
+<h3>Buttons on every list</h3>
 <ul>
-<li><b>Ignore</b> hides an item until its files change. <b>Show ignored</b> brings them back with a Restore button.</li>
-<li>Every list can be exported to CSV. When movie folders are set, Duplicates also shows sizes, locations and the disk space wasted by redundant copies.</li>
-<li>The app never deletes your files: <b>Copy paths to remove</b> puts the names on the clipboard for you to delete yourself.</li>
-<li><b>Remove from list</b> (on <i>No video file</i>, or <b>Remove all</b> for the whole tab) hides the title in the library, and no update brings it back. It changes no file and no list file. A title that has a real video in another folder is not reported. Every row in Problems has a <b>Remove from list</b> button; where a row has several files, each file has its own.</li>
-<li>Episodes of a TV series are not duplicates: files with episode numbers (like S01E02), or a title IMDb lists as a series, go to <i>Duplicates → Series</i> and are not counted. <b>This is a series</b> puts any duplicate there; <b>Not a series</b> brings it back.</li>
+<li><b>Ignore</b> hides a row until its files change. <b>Show ignored</b> brings ignored rows back, each with a <b>Restore</b> button.</li>
+<li><b>Remove from list</b> hides a title in the library, and no update brings it back. It changes no file and no list file. Where a row has several files, each file has its own button.</li>
+<li><b>Open movie</b> opens its details; the small links open the title on IMDb or search Google.</li>
+<li><b>Check again</b> reads your list files and movie folders again and rebuilds the lists.</li>
+<li><b>Export list (CSV)</b> saves the list you are looking at.</li>
 </ul>
 </section>
 
 <section id="files">
 <h2>Movie folders, ffprobe and the rename plan</h2>
 <h3>Movie folders</h3>
-<p><b>Settings → General → Movie folders</b>: one folder per line (or <b>Add a folder…</b>); it is saved and read when you leave the box. The app goes through the folders by itself, finds every movie in them and lists it, and records path and size. Folders are read-only to the app and rescanned on every update.</p>
-<p>There are only two places to give the app movies: the movie folders, and the <b>Load list</b> button (a .txt or .csv list, or a folder). One of them is enough. A movie found in a folder goes away when its video does, and <b>Remove from list</b> hides it for good.</p>
+<p>Set them in <b>Settings → General → Movie folders</b> (see <b>Adding movies</b>). MovieShelf only reads these folders; it never writes to them. They are read again on every update. With movie folders, MovieShelf also knows each file's place and size, so you get “Show in folder”, wasted space in Duplicates, the <i>No video file</i> list and the rename plan.</p>
 <h3>Reading the real files (ffprobe)</h3>
-<p>Tick <b>Read audio languages, subtitles, length and real picture size with ffprobe</b>. Install ffprobe with <code>winget install Gyan.FFmpeg</code> if needed. Each file is read once, again only if it changes. You then get audio and subtitle languages in the movie window and in search (<code>audio:persian</code>), and two new problem lists: <i>Name vs picture</i> and <i>Length differs</i>.</p>
+<p>ffprobe is a small free tool that reads what is really inside a video file.</p>
+<ol>
+<li>Install it with <code>winget install Gyan.FFmpeg</code> (in a terminal), then restart MovieShelf.</li>
+<li>Open <b>Settings → Maintenance → File details (ffprobe)</b>.</li>
+<li>Tick <b>Read audio languages, subtitles, length and real picture size with ffprobe</b>. <b>Read files now</b> starts at once.</li>
+</ol>
+<p>Each file is read once, and again only if it changes. You then get audio and subtitle languages in the movie details and in search (<code>audio:persian</code>), and two more problem lists: <i>Name vs picture</i> and <i>Length differs</i>.</p>
 <h3>Rename plan</h3>
-<p><b>Settings → Maintenance → Rename plan</b> proposes a tidy name for every movie the app has found: the video file, the subtitles beside it, and the folder of the movie (a folder named like the movie that holds only that movie; folders you listed yourself and DVD / Blu-ray folders are left alone). You choose the pattern, for example <code>{title} ({year}) [{res} {src}]</code>: press a field to add it, then <b>Preview</b>. Empty fields vanish with their brackets, and the pattern is kept. It writes a <code>.bat</code> script, a CSV and a list of the new names. <b>Nothing is renamed by the app</b>: read the script, then run it yourself. Items that would get the same name, or a name already taken on disk, are skipped. After renaming, bring the new names in with <b>Load list</b>, because the app finds movies by name.</p>
+<p>The rename plan proposes a tidy name for every movie file MovieShelf has found, the subtitles beside it, and the folder of the movie. <b>Nothing is renamed by the app.</b></p>
+<ol>
+<li>Choose <b>Rename plan</b> in the rail (under Tools).</li>
+<li>Type a pattern, for example <code>{title} ({year}) [{res} {src}]</code>, or press a field button to add it. Fields you can use: <code>{title} {year} {res} {src} {codec} {dub} {edition} {group} {imdb}</code>. Empty fields vanish with their brackets.</li>
+<li>Press <b>Preview</b> to see examples and counts (to rename, already named like this, skipped because the name is taken). <b>Default pattern</b> brings back the default.</li>
+<li>Save <b>Rename script (.bat)</b>, <b>Plan (.csv)</b> or <b>New names (.txt)</b>.</li>
+<li>Read the script, then run it yourself.</li>
+<li>Bring the new names in with <b>Load list</b> (the new names file has them), because MovieShelf finds movies by name.</li>
+</ol>
+<p>Items that would get the same name, or a name already used on disk, are skipped. Folders you listed yourself and DVD / Blu-ray folders are left alone.</p>
 </section>
 
 <section id="export">
 <h2>Export to Excel or CSV</h2>
-<p>Click <b>Export</b> above the results (or Settings → Maintenance → Export).</p>
+<p>Use it to make a list for a friend, for printing, or for your own spreadsheet.</p>
 <ol>
-<li><b>Which movies</b>: the selected movies, the current results (with your filters, in the order shown) or the whole library. <b>Narrow down further</b> adds search text, year range, rating, genre, quality or status.</li>
-<li><b>Layout</b>: one row per movie or per file; optionally one Excel sheet per group (uses the Group setting).</li>
+<li>Press <b>Export</b> in the command bar (or Settings → Maintenance → <b>Export to Excel…</b>).</li>
+<li><b>Which movies</b>: the selected movies, the current results (with your filters, in the order shown) or the whole library. <b>Narrow down further</b> adds search text, a year range, a minimum rating, a genre, a quality or a status.</li>
+<li><b>Layout</b>: one row per movie or one row per file. You can also make one Excel sheet per group (it uses the current grouping).</li>
 <li><b>File type</b>: Excel (.xlsx) or CSV.</li>
-<li><b>Columns</b>: tick what you need, by group, or use <i>Essentials</i>, <i>Everything</i>, <i>Clear</i>. Your choice is remembered.</li>
+<li><b>Columns</b>: tick what you need, by group, or press <b>Essentials</b>, <b>Everything</b> or <b>Clear</b>. Your choice is remembered.</li>
+<li>Press <b>Export</b> and choose where to save the file.</li>
 </ol>
-<p>The Excel file has a frozen header row, filter buttons, sized columns, clickable IMDb links and a last sheet, <i>Export info</i>, with the date and the filters used. The window shows the number of rows and columns before you export. A normal “Save as” window asks where to put the file.</p>
+<p>The bottom line shows how many movies, rows and columns you will get. The Excel file has a frozen header row, filter buttons, sized columns, clickable IMDb links and a last sheet, <i>Export info</i>, with the date and the filters used. Excel does not need to be installed.</p>
+</section>
+
+<section id="backup">
+<h2>Backups and restore</h2>
+<p>Choose <b>Backups</b> in the rail (under Tools); it opens the backup part of <b>Settings → Maintenance</b>. There are two kinds of backup.</p>
+<h3>Quick backup (your own data)</h3>
+<p>Your favorites, watched flags, ratings, notes, manual matches, ignored problems, saved views, wishlist and the names in your movie lists. These exist only in your library, so they are worth keeping safe.</p>
+<ul>
+<li>A copy is saved <b>automatically once a day</b> in <code>data\backups</code>; the last 14 are kept.</li>
+<li><b>Export backup…</b> saves a copy anywhere you like (a small .json file).</li>
+<li><b>Import backup…</b> merges a saved copy back into your library. Nothing is deleted.</li>
+<li><b>Restore an automatic backup</b>: pick a date and press <b>Restore</b>. It merges too.</li>
+</ul>
+<h3>Full backup (everything)</h3>
+<p>One <code>.zip</code> file with the whole library (every movie, match, detail and score, plus your own data), all settings, <b>the API keys</b>, your list files and the posters. The IMDb data (about 3 GB) is optional, because it can be downloaded again. Use it as a complete safety copy, or to move to another PC.</p>
+<ol>
+<li>Press <b>Save full backup…</b>.</li>
+<li>Tick what to include. Untick <i>API keys</i> to leave them out: the file holds them as plain text, so keep it private.</li>
+<li>Choose where to save the file.</li>
+</ol>
+<h3>Restore a full backup</h3>
+<ol>
+<li>Press <b>Load full backup…</b> and choose the .zip file.</li>
+<li>Tick what to restore (library, settings, API keys, list files, posters, IMDb data).</li>
+<li>Press <b>Restore</b>.</li>
+</ol>
+<p>The library you have now is replaced, but a safety copy of the library, settings and list files is saved first in <code>data\backups\before-restore-…</code>, so a wrong restore can be undone. If the old list or movie folders do not exist on the new PC, MovieShelf tells you and points the list folder at the restored list files.</p>
+</section>
+
+<section id="ai">
+<h2>AI features</h2>
+<p>AI is optional. Connect an AI model and you can search in your own words, translate titles and plots, and recognise a film from a picture. Everything else in MovieShelf works without it.</p>
+<h3>Connect an AI provider</h3>
+<ol>
+<li>Open <b>Settings → AI</b>.</li>
+<li>Choose a <b>Provider</b>: Anthropic (Claude), OpenAI, DeepSeek, Google (Gemini) or Ollama (on this PC).</li>
+<li>Paste the <b>API key</b> from the provider's website. Ollama runs on your own PC and needs no key.</li>
+<li>Type a <b>Model</b>, or press <b>List models</b> and pick one.</li>
+<li>Leave <b>Server address (optional)</b> empty unless you know you need it. For Ollama it is usually <code>http://localhost:11434</code>.</li>
+<li>Set <b>Translate into</b> (Persian by default).</li>
+<li>Press <b>Test &amp; save</b>. MovieShelf sends one tiny question and saves only when the answer comes back.</li>
+</ol>
+<p>The paid providers need an account and charge for what you use. Ollama is free but needs a model downloaded on your PC.</p>
+<h3>AI search</h3>
+<p>Use it when you do not know the exact words, for example <i>funny 90s films with Jim Carrey</i>, <i>unwatched sci-fi in 4K</i> or <i>films like Inception</i>.</p>
+<ol>
+<li>Press the <b>AI</b> button next to the search box.</li>
+<li>Describe what you want and press <b>Search</b>.</li>
+<li>The answer becomes a normal search that you can read and change. For a theme or “films like …”, the AI names films and you see the ones you own.</li>
+</ol>
+<h3>Search by picture</h3>
+<p>Use it with a poster, a scene, a DVD cover or a photo of a list of films (JPG, PNG, WebP, GIF or BMP, up to 8 MB).</p>
+<ol>
+<li>Press the <b>AI</b> button, then <b>Search by picture…</b>.</li>
+<li>Choose the picture.</li>
+</ol>
+<ul>
+<li><b>Without AI</b>: on Windows, MovieShelf reads the text in the picture with Windows' own OCR (offline) and finds the films of your library whose titles are written there. On macOS and Linux there is no OCR, so this needs an AI model.</li>
+<li><b>With AI vision</b>: Claude, OpenAI, Gemini or an Ollama vision model also recognises the film from the picture itself. DeepSeek cannot read pictures; with it, only the text found by OCR is used.</li>
+</ul>
+<h3>Translate one movie</h3>
+<p>Open a movie and press <b>Translate</b> under the plot. The plot and tagline are translated into the language set in Settings → AI. The translation is kept, so it opens at once next time.</p>
+<h3>Translate many movies</h3>
+<p>Translates the titles and summaries of many movies at once, for example so you can search and read in your own language.</p>
+<ol>
+<li>Open <b>Settings → AI → Translate many movies</b>.</li>
+<li>Tick <b>Titles</b>, <b>Summaries (plot and tagline)</b> or both.</li>
+<li>In <b>Which movies</b>, choose <b>All movies</b>, <b>Movies from these years</b> (type the years) or <b>The movies shown now (search and filters)</b>.</li>
+<li>In <b>Into</b>, type the language.</li>
+<li>Tick <b>Translate again what is already translated</b> only if you want to redo old translations.</li>
+<li>Press <b>Start translating</b>.</li>
+</ol>
+<p>It runs in the background, like an update, with its progress on the strip under the title bar. You can close Settings. <b>Stop</b> on the strip stops it. Movies already translated are skipped, so when you start it again it continues where it stopped.</p>
+<h3>Saved translations and Show titles in</h3>
+<ul>
+<li>Each movie shows <b>Saved translations</b>: one button per language. Press one to read the title, tagline and plot in it.</li>
+<li>Search finds a movie by its translated title, so you can type the title in your own language.</li>
+<li><b>Show titles in</b> (Settings → AI) puts the translated titles on the posters, in the table and in the movie details. A movie without a translated title keeps its usual title. Choose <b>Original titles</b> to go back.</li>
+</ul>
+<div class="note"><b>Privacy:</b> only what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you choose. Your library list, files and notes are not sent. Your key is kept in your own settings file.</div>
 </section>
 
 <section id="settings">
-<h2>Settings and data</h2>
-<table>
-<tr><th>Tab</th><th>What is there</th></tr>
-<tr><td>General</td><td>Library numbers, movie folders, Load list, ffprobe, automatic updates.</td></tr>
-<tr><td>Appearance</td><td>Theme, poster size, default layout, language.</td></tr>
-<tr><td>Online data</td><td>Optional TMDB and OMDb keys (tested when you save).</td></tr>
-<tr><td>Maintenance</td><td>Update buttons, export, people scan, folder tools, backup, rebuild.</td></tr>
-<tr><td>Activity log</td><td>What the last updates did, and any errors.</td></tr>
-</table>
-<h3>Updating</h3>
+<h2>Settings</h2>
+<p>Choose <b>Settings</b> at the foot of the rail. Settings has six tabs; use the tabs or the arrow keys to move between them. Most options are saved as soon as you change them.</p>
+<h3>General</h3>
 <ul>
-<li><b>Scan list &amp; update</b>: adds new lines from your list files, matches them, fetches details and posters. It also runs each time the app starts.</li>
-<li><b>Update IMDb ratings</b>: downloads only the small ratings file. Done automatically each week if enabled.</li>
-<li><b>Update RT &amp; Metacritic</b>: critic scores from Wikidata (and OMDb with a key). Done monthly if enabled.</li>
-<li><b>Retry missing posters</b>, <b>Re-match everything</b> (manual matches are kept) and <b>Re-download IMDb data</b> (1.9 GB) are for repairs.</li>
+<li><b>Library</b>: numbers for your library (list entries, matched to IMDb, unique titles, posters, with cast and crew, with RT / Metacritic).</li>
+<li><b>Movie folders</b>: one folder per line, or <b>Add a folder…</b>. Saved and read when you leave the box.</li>
+<li><b>Automatic updates</b> (your library's data): <b>Download posters from IMDb</b>; <b>Search IMDb online for titles not found offline</b>; <b>Keep IMDb ratings fresh (weekly) and critic scores (monthly)</b>. It also shows how old the IMDb ratings are and where the IMDb data is kept.</li>
+<li><b>Updates</b> (new versions of MovieShelf): shows your version and the newest one, with <b>Check for updates automatically</b>, <b>Install updates automatically</b>, <b>Check now</b> and, when there is a new version, <b>Update now</b>. See <b>Updates</b>.</li>
+<li><b>Introduction</b>: <b>Show the intro again</b> replays the first-run intro.</li>
 </ul>
-<h3>Full backup (everything)</h3>
-<p><b>Settings → Maintenance → Full backup → Save full backup…</b> writes one <code>.zip</code> file with the whole library (every movie, match, detail and score, plus your favorites, notes, views and wishlist), all settings, <b>the API keys</b>, your list files and the posters. The IMDb data (about 3 GB) is optional because it can be downloaded again. The file holds your API keys as plain text, so keep it private (untick <i>API keys</i> to leave them out).</p>
-<p><b>Load full backup…</b> restores it, on this PC or another one. Tick what to restore and press <b>Restore</b>. The library you have now is replaced, but a safety copy of the library, settings and list files is saved first in <code>data\backups\before-restore-…</code>. If the old list or movie folders do not exist on the new PC, the app tells you and points the list folder at the restored list files.</p>
-<h3>Quick backup (your own data)</h3>
-<p>Favorites, watched flags, ratings, notes, manual matches, ignored problems, saved views and the wishlist exist only in <code>data\library.db</code>. A copy is saved automatically once a day in <code>data\backups</code> (the last 14 are kept). <b>Export backup</b> saves a file anywhere, <b>Import backup</b> and <b>Restore an automatic backup</b> merge a copy back: nothing is deleted.</p>
-<h3>Appearance and language</h3>
-<p>Choose light, dark or system theme, poster size and default layout. The <b>Language</b> button in the top bar (or Settings → Appearance) switches menus and this help between English and Persian. Movie data stays as it is.</p>
+<h3>Appearance</h3>
+<ul>
+<li><b>Theme</b>: Light, Dark or System.</li>
+<li><b>Poster size</b>: Small, Medium or Large.</li>
+<li><b>Language</b>: English or فارسی, for the menus and this help. Movie data stays as it is.</li>
+<li><b>Default layout</b>: Posters or Table.</li>
+</ul>
+<h3>Online data</h3>
+<p>Both keys are free and optional; without them MovieShelf still works from the IMDb data. Paste a key and press <b>Test &amp; save</b>; it is saved only if it works. How to get the keys is explained step by step in <b>Getting the optional keys</b>.</p>
+<ul>
+<li><b>TMDB API key</b>: adds plots, taglines, countries, languages, Persian titles, cast photos, backdrops, people profiles and collections. Get one at themoviedb.org → Settings → API.</li>
+<li><b>OMDb API key</b>: fills the Rotten Tomatoes and Metacritic scores that Wikidata does not have. Get one at omdbapi.com (free: 1,000 titles a day; the rest continue on the next update).</li>
+</ul>
+<h3>AI</h3>
+<p>Provider, API key, model, server address and translation language, plus <b>Translate many movies</b> and <b>Show titles in</b>. See <b>AI features</b>.</p>
+<h3>Maintenance</h3>
+<ul>
+<li><b>Update</b>: <b>Scan list &amp; update</b> adds new lines from your lists and movie folders, matches them and fetches details and posters (it also runs at every start). <b>Update IMDb ratings</b> downloads only the ratings file (about 8 MB). <b>Update RT &amp; Metacritic</b> fetches critic scores. <b>Retry missing posters</b> tries again for movies with no poster.</li>
+<li><b>Export</b>: <b>Export to Excel…</b> and <b>Rename plan…</b>.</li>
+<li><b>People</b>: photos and biographies come from TMDB. <b>Whom to scan</b> (directors and writers; plus the first five actors; or everyone) and <b>Scan people now</b> fetch profiles in advance, so they open at once and work offline. <b>Scan people automatically after each update</b> repeats it.</li>
+<li><b>File details (ffprobe)</b>: the ffprobe option and <b>Read files now</b>.</li>
+<li><b>Full backup</b> and <b>Quick backup</b>: see <b>Backups and restore</b>.</li>
+<li><b>Rebuild</b>, for repairs only: <b>Re-match everything</b> (your own matches are kept) and <b>Re-download IMDb data</b> (about 1.9 GB).</li>
+</ul>
+<h3>Activity log</h3>
+<p>What the last updates did, and any errors. Look here when something seems wrong.</p>
+</section>
+
+<section id="updates">
+<h2>Updates</h2>
+<p>MovieShelf can keep itself up to date. When it starts (at most once a day), it asks GitHub whether a new version has been released. Nothing about you or your library is sent.</p>
+<h3>The options</h3>
+<p>Open <b>Settings → General → Updates</b>. It shows the version you have and the newest version.</p>
+<ul>
+<li><b>Check for updates automatically</b> (on by default): look for a new version at start-up.</li>
+<li><b>Install updates automatically</b> (off by default): a new version is downloaded, checked and put in place quietly, and it starts the next time MovieShelf opens. The first-run intro and the first update notice suggest turning it on.</li>
+<li><b>Check now</b>: look for a new version right away.</li>
+</ul>
+<h3>Install an update</h3>
+<ol>
+<li>When a new version is found, a notice appears under the title bar: <i>MovieShelf … is available</i>. Press <b>What’s new</b> to read about it, or <b>Later</b> to hide the notice for this version.</li>
+<li>Press <b>Update now</b> (in the notice, or in Settings → General → Updates).</li>
+<li>MovieShelf downloads the new Python zip and checks its SHA-256 fingerprint against the release's <code>SHA256SUMS.txt</code>, so a damaged or changed file is never used.</li>
+<li>It replaces the program files. Your library and settings are kept.</li>
+<li>Press <b>Restart now</b> (or close MovieShelf and open it again) to use the new version.</li>
+</ol>
+<p>If you run MovieShelf from a git clone, it does not change your files: it tells you to run <code>git pull</code> in its folder instead.</p>
+<h3>Updating by hand</h3>
+<p>You can also update yourself: close MovieShelf, unzip the new release over the old MovieShelf folder (replace everything) and run <code>Setup.bat</code>. Your library is in <code>%LOCALAPPDATA%\MovieShelf</code>, so nothing is lost and nothing big is downloaded again. The version number is in the <code>VERSION</code> file.</p>
 </section>
 
 <section id="keys">
@@ -240,11 +600,13 @@
 <table>
 <tr><th>Keys</th><th>Action</th></tr>
 <tr><td><kbd>/</kbd></td><td>Jump to the search box.</td></tr>
-<tr><td><kbd>Esc</kbd></td><td>Close a window or menu; leave selection mode; clear the search text.</td></tr>
-<tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move between controls. Inside a window the focus stays in the window.</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>In the search box: remember the search. In a field such as Add movie or a path: run it.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Close a dialog or menu; go back from a page to the library; leave selection mode; clear the search text.</td></tr>
+<tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move between controls. Inside a dialog the focus stays in the dialog.</td></tr>
 <tr><td><kbd>Enter</kbd> or <kbd>Space</kbd></td><td>Open the focused poster or row (or select it in selection mode).</td></tr>
 <tr><td><kbd>Shift</kbd>+click</td><td>In selection mode, select a range.</td></tr>
 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Switch tabs in Settings.</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move through the search tips and recent searches.</td></tr>
 </table>
 </section>
 
@@ -252,28 +614,39 @@
 <h2>Troubleshooting and questions</h2>
 <dl>
 <dt>The window stays empty after the first start.</dt>
-<dd>Either the start-up question is still waiting (choose <b>Load a backup</b> or <b>Start with the defaults</b>), or the first build is running. Watch the progress bar at the top; the build takes about 10 to 20 minutes. Open Settings → Activity log for details.</dd>
+<dd>Either the start question is still waiting (choose <b>Load a backup</b> or <b>Start with the defaults</b>), or the first update is running. Watch the strip under the title bar; it takes about 10 to 20 minutes. Settings → Activity log has the details.</dd>
+<dt>Where did the old top bar go?</dt>
+<dd>Its buttons moved to the navigation rail (Problems, Wishlist, Collections, Statistics, Check list, Settings, Help) and to the library command bar (Filters, Add movie, Load list, Select, Export, Watch next).</dd>
+<dt>How do I get back to my movies?</dt>
+<dd>Press <b>Back</b> in the title bar, press <kbd>Esc</kbd>, or choose <b>Library</b> in the rail.</dd>
 <dt>“No .txt files found”.</dt>
-<dd>Press <b>Load list</b> at the top. You see the duplicates first, then choose to add the names to the current list or start a new list. Nothing is deleted: a new list moves the old list files to a <b>previous lists</b> folder.</dd>
+<dd>Add a movie folder in Settings → General, or press <b>Load list</b> in the command bar.</dd>
 <dt>A movie has the wrong poster or details.</dt>
-<dd>Open it and use <b>Wrong movie? Fix match</b>. Or look in Problems → Matching.</dd>
+<dd>Open it and use <b>Wrong movie? Fix match</b> or <b>Revise IMDb match</b>. Also look in Problems → Other → Serious mismatch.</dd>
 <dt>Many titles show “Needs review”.</dt>
 <dd>The name had no year, or several movies share the title. Confirm them in Problems → Matching; the fixes are kept.</dd>
 <dt>There are no plots, cast photos or Persian titles.</dt>
 <dd>Add a free TMDB key (Settings → Online data), then run <b>Scan list &amp; update</b>.</dd>
 <dt>Rotten Tomatoes and Metacritic are empty for some movies.</dt>
-<dd>Wikidata does not have every score. Add a free OMDb key, then <b>Update RT &amp; Metacritic</b>.</dd>
+<dd>Wikidata does not have every score. Add a free OMDb key, then press <b>Update RT &amp; Metacritic</b>.</dd>
 <dt>“ffprobe not found”.</dt>
 <dd>Run <code>winget install Gyan.FFmpeg</code> in a terminal, then restart MovieShelf.</dd>
+<dt>The AI button says to connect a model first.</dt>
+<dd>Open Settings → AI, choose a provider, paste the key and press <b>Test &amp; save</b>. Search by picture works without AI on Windows.</dd>
+<dt>A translation run stopped.</dt>
+<dd>Start it again with the same choices. Movies already translated are skipped, so it continues where it stopped.</dd>
+<dt>The update says to use git pull.</dt>
+<dd>Your copy of MovieShelf is a git clone. Run <code>git pull</code> in its folder.</dd>
 <dt>“MovieShelf is already running”.</dt>
 <dd>Only one copy runs at a time. Use the open window, or close it first.</dd>
 <dt>Excel shows strange letters in a CSV.</dt>
 <dd>Use the Excel (.xlsx) format, or open the CSV with “From text/CSV” and choose UTF-8.</dd>
 <dt>I lost my favorites after a problem.</dt>
-<dd>Settings → Maintenance → Backup → <b>Restore an automatic backup</b> and pick a recent date.</dd>
+<dd>Choose <b>Backups</b> in the rail, then <b>Restore an automatic backup</b> and pick a recent date.</dd>
 <dt>Is anything sent to the internet?</dt>
-<dd>Only downloads: IMDb datasets and posters, ratings, critic scores from Wikidata, and (if you add keys) TMDB and OMDb lookups. Your list and personal data stay on your PC.</dd>
+<dd>Only downloads: the IMDb data and posters, ratings, critic scores from Wikidata, the update check on GitHub, and (if you add keys) TMDB and OMDb lookups. If you connect an AI provider, what you send to it is described under AI features. Your list and personal data stay on your PC.</dd>
 </dl>
+<p>If Setup or the app fails, the logs are in <code>%LOCALAPPDATA%\MovieShelf\data\setup.log</code> (Setup) and <code>%LOCALAPPDATA%\MovieShelf\data\movieshelf.log</code> (the app). A missing WebView2 or a blocked download are the most common causes.</p>
 </section>
 
 <section id="about">
@@ -281,15 +654,15 @@
 <table>
 <tr><th>Where</th><th>What</th></tr>
 <tr><td><code>Setup.bat</code>, <code>MovieShelf.bat</code></td><td>The one setup and the one file that starts the app.</td></tr>
-<tr><td><code>app\</code>, <code>tests\</code>, <code>tools\</code></td><td>The program, its self-checks (<code>tools\Tests.bat</code>) and the icon. The MovieShelf folder holds nothing else.</td></tr>
+<tr><td><code>app\</code>, <code>tests\</code>, <code>tools\</code></td><td>The program, its self-checks (<code>tools\Tests.bat</code>) and the icon.</td></tr>
 <tr><td><code>data\library.db</code></td><td>Your library and personal data.</td></tr>
-<tr><td><code>data\backups\</code></td><td>Daily copies of your personal data (last 14).</td></tr>
-<tr><td><code>data\imdb\</code>, <code>data\imdb_index.db</code></td><td>IMDb datasets (about 1.9 GB) and the offline title index (about 1 GB).</td></tr>
-<tr><td><code>data\posters\</code></td><td>Downloaded posters.</td></tr>
-<tr><td><code>data\settings.json</code></td><td>Your settings, including optional API keys.</td></tr>
+<tr><td><code>data\backups\</code></td><td>Daily copies of your personal data (the last 14) and safety copies made before a restore.</td></tr>
+<tr><td><code>data\imdb\</code>, <code>data\imdb_index.db</code></td><td>The IMDb data (about 1.9 GB) and the offline title index (about 1 GB).</td></tr>
+<tr><td><code>data\posters\</code>, <code>data\people\</code></td><td>Downloaded posters and photos of people.</td></tr>
+<tr><td><code>data\settings.json</code></td><td>Your settings, including the optional API keys.</td></tr>
 <tr><td><code>data\setup.log</code>, <code>data\movieshelf.log</code></td><td>Logs of Setup and of the app.</td></tr>
 <tr><td><code>venv\</code></td><td>The private Python environment Setup creates.</td></tr>
 </table>
-<p>Everything the app makes is kept in <code>%LOCALAPPDATA%\MovieShelf</code>: the <code>data\</code> and <code>venv\</code> rows above are inside that folder. Setup moves the data there if an older version kept it inside the MovieShelf folder.</p>
-<p>IMDb data is used under IMDb’s non-commercial licence, for personal use only. Critic scores come from Wikidata (CC0) and, optionally, OMDb. Plots, cast photos and collections come from TMDB when you add a key; this product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+<p>Everything the app makes is kept in <code>%LOCALAPPDATA%\MovieShelf</code>: the <code>data\</code> and <code>venv\</code> rows above are inside that folder. The MovieShelf program folder holds only the program, so it can be updated or replaced without touching your library.</p>
+<p>IMDb data is used under IMDb's non-commercial licence, for personal use only. Critic scores come from Wikidata (CC0) and, optionally, OMDb. Plots, cast photos and collections come from TMDB when you add a key; this product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </section>

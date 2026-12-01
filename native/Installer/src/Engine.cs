@@ -33,6 +33,8 @@ class Choices
     {
         Previous = p;
         Upgrade = true;
+        Imdb = false;   // an upgrade keeps the data it has; the app updates IMDb data itself
+        SetupType = "custom";
         OldVersion = p.Version;
         InstallDir = p.Dir;
         AllUsers = p.AllUsers;
