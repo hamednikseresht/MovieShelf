@@ -8,29 +8,39 @@ const read = p => fs.readFileSync(new URL('../app/web/' + p, import.meta.url), '
 const sectionIds = html => [...html.matchAll(/<section id="([^"]+)">/g)].map(m => m[1]);
 const headings = html => [...html.matchAll(/<h[23]>/g)].length;
 
-test('the English and Persian help have the same topics in the same order', () => {
-  const en = read('help/en.html'), fa = read('help/fa.html');
-  assert.deepEqual(sectionIds(fa), sectionIds(en));
-  assert.ok(sectionIds(en).length >= 12);
-  assert.equal(headings(fa), headings(en), 'every heading is translated');
-});
+// Both apps have their own help (the Python app's in app/web/help, the Windows app's in native/MovieShelf.App/Help): the same checks for each.
+const HELPS = [['Python app', 'app/web/help/'], ['Windows app', 'native/MovieShelf.App/Help/']];
+const readHelp = (dir, f) => fs.readFileSync(new URL('../' + dir + f, import.meta.url), 'utf8');
 
-test('both help files are balanced and have no leftovers', () => {
-  for (const f of ['help/en.html', 'help/fa.html']) {
-    const h = read(f);
-    for (const tag of ['section', 'table', 'ul', 'ol', 'dl', 'tr']) {
-      const open = (h.match(new RegExp(`<${tag}[ >]`, 'g')) || []).length, close = (h.match(new RegExp(`</${tag}>`, 'g')) || []).length;
-      assert.equal(open, close, `${f}: <${tag}> balanced`);
+for (const [app, dir] of HELPS) {
+  test(`${app}: the English and Persian help have the same topics in the same order`, () => {
+    const en = readHelp(dir, 'en.html'), fa = readHelp(dir, 'fa.html');
+    assert.deepEqual(sectionIds(fa), sectionIds(en));
+    assert.ok(sectionIds(en).length >= 12);
+    assert.equal(headings(fa), headings(en), 'every heading is translated');
+  });
+
+  test(`${app}: both help files are balanced and have no leftovers`, () => {
+    for (const f of ['en.html', 'fa.html']) {
+      const h = readHelp(dir, f);
+      for (const tag of ['section', 'table', 'ul', 'ol', 'dl', 'tr']) {
+        const open = (h.match(new RegExp(`<${tag}[ >]`, 'g')) || []).length, close = (h.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+        assert.equal(open, close, `${dir}${f}: <${tag}> balanced`);
+      }
+      assert.ok(!/TODO|lorem/i.test(h), dir + f);
     }
-    assert.ok(!/TODO|lorem/i.test(h), f);
-  }
-});
+  });
 
-test('code and shortcut examples are identical in both languages', () => {
-  const codes = h => [...h.matchAll(/<code>([^<]*)<\/code>/g)].map(m => m[1]).sort();
-  const en = codes(read('help/en.html')), fa = codes(read('help/fa.html'));
-  const missing = en.filter(c => !fa.includes(c));
-  assert.deepEqual(missing, [], 'every command or file name in the English help also appears in the Persian help');
+  test(`${app}: code and shortcut examples are identical in both languages`, () => {
+    const codes = h => [...h.matchAll(/<code>([^<]*)<\/code>/g)].map(m => m[1]).sort();
+    const en = codes(readHelp(dir, 'en.html')), fa = codes(readHelp(dir, 'fa.html'));
+    const missing = en.filter(c => !fa.includes(c));
+    assert.deepEqual(missing, [], 'every command or file name in the English help also appears in the Persian help');
+  });
+}
+
+test("both apps' help have the same topics", () => {
+  assert.deepEqual(sectionIds(readHelp(HELPS[1][1], 'en.html')), sectionIds(readHelp(HELPS[0][1], 'en.html')));
 });
 
 test('every marked menu text has a Persian translation', () => {

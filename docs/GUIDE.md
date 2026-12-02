@@ -421,7 +421,7 @@ python -m unittest discover -s tests
 node --test tests/query.test.mjs tests/i18n.test.mjs
 ```
 
-The first line tests the Python side (parsing, quality, problems, export, backup, collections, updates); `query.test.mjs` tests the search language in `app\web\query.js`; `i18n.test.mjs` checks that the English and Persian help (`app\web\help\en.html` and `fa.html`, one `<section>` per topic) have the same topics and that every menu text has a Persian translation (the `FA` list in `app\web\i18n.js`).
+The first line tests the Python side (parsing, quality, problems, export, backup, collections, updates); `query.test.mjs` tests the search language in `app\web\query.js`; `i18n.test.mjs` checks that the English and Persian help of both apps (`app\web\help` and `native\MovieShelf.App\Help`, `en.html` and `fa.html`, one `<section>` per topic) have the same topics, that both apps cover the same topics, and that every menu text has a Persian translation (the `FA` list in `app\web\i18n.js`).
 
 ## 📜 Licences
 
