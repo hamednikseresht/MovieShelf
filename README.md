@@ -41,11 +41,11 @@ You have a pile of movie files (or just a list of names). MovieShelf turns them 
 | **Needs** | Nothing else | Python 3.9 or newer (set up for you) |
 | **Look** | Native WinUI 3 window, very fast | Web page in its own window or your browser |
 | **Same library?** | ✅ Both read the same data format | ✅ |
-| **Get it** | [**MovieShelf-Setup-1.0.11.exe**](https://github.com/hamednikseresht/MovieShelf/releases/latest) | [**MovieShelf-Python-1.0.11.zip**](https://github.com/hamednikseresht/MovieShelf/releases/latest) or clone this repo |
+| **Get it** | [**MovieShelf-Setup-1.0.12.exe**](https://github.com/hamednikseresht/MovieShelf/releases/latest) | [**MovieShelf-Python-1.0.12.zip**](https://github.com/hamednikseresht/MovieShelf/releases/latest) or clone this repo |
 
 ## 🪟 Windows: install in 3 steps
 
-1. ⬇️ Download **`MovieShelf-Setup-1.0.11.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest).
+1. ⬇️ Download **`MovieShelf-Setup-1.0.12.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest).
 2. ▶️ Run it and follow the wizard (English or فارسی). Windows may show a blue *SmartScreen* box: choose **More info → Run anyway** (the app is not code-signed, see [Security](#-security-and-privacy)).
 3. 🎉 Start **MovieShelf** from the Start menu. On the first start, give it your **movie folder** and/or a **list file**, press **Start**, and wait 10 to 20 minutes while it downloads the IMDb data (about 2 GB, once).
 
@@ -55,7 +55,7 @@ You have a pile of movie files (or just a list of names). MovieShelf turns them 
 <summary>🤫 Silent install (for IT or scripts)</summary>
 
 ```bat
-MovieShelf-Setup-1.0.11.exe /S /D=C:\Tools /NODESKTOP
+MovieShelf-Setup-1.0.12.exe /S /D=C:\Tools /NODESKTOP
 "C:\Tools\MovieShelf\uninstall.exe" /S
 ```
 All options: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md#-silent-install).
@@ -82,11 +82,15 @@ The first run creates a private Python environment (no changes to your system Py
 - ⭐ **Favorite, Watched, your own rating and notes** on every movie
 - 📺 **Series** have their own section
 - 🧑‍🎤 **People profiles** with photo, bio and filmography (TMDB)
+- 🗃️ **Separate lists:** keep several libraries (home, children, a friend's disk), each with its own movies and settings, and switch in a click or with Alt+1..9. The IMDb data and posters are shared
+- 🖱️ **Right-click menu** on every movie: favorite, watched, rating, show in folder, fix match, copy the title or IMDb link, copy its files
+- 🔤 **Titles in your language:** English, the original title, Persian or any language you translated titles into
 
 ### 🔎 Find anything, fast
 - 🧠 **Search language:** `year:1990-1999 rating:>8 genre:comedy dir:nolan actor:pitt res:4k is:unwatched has:poster -horror "exact phrase"`
 - 🎚️ **Filters** for status, genre, decade, rating, votes, resolution, source, audio, country, language
 - 💾 **Saved views**, group-by, and **Watch next** suggestions
+- 📦 **Copy movie files:** filter by year, director, actor, writer or rating, then copy those movies' files (whole folders, with subtitles) to another drive. Originals untouched, files already there skipped
 
 ### 📥 Getting movies in
 - 📁 **Movie folders:** every movie in them is listed and goes away when its video does
@@ -104,6 +108,8 @@ The first run creates a private Python environment (no changes to your system Py
 - 📤 **Export** to Excel (`.xlsx`) or CSV with the columns you choose
 - 💾 **Backups:** a quick personal backup every day, plus full `.zip` backups to move to another PC
 - 🌍 **English and Persian (فارسی)** with full right-to-left layout, light and dark themes
+- 👋 **Guided first start:** name the list, point to your movies, download the IMDb data now or later, add keys if you like, check the connection, start
+- 🐞 **Crash reports:** an unexpected error can be sent as a prefilled GitHub issue (nothing is sent until you press Submit)
 
 ### 🤖 AI (optional)
 - **AI search:** describe what you want (“funny 90s films with Jim Carrey”, “films like Inception”) and it becomes a search
@@ -176,7 +182,7 @@ MovieShelf/
 ├─ native/         🪟 Windows app (C#, .NET 10, WinUI 3) and its setup wizard
 │  ├─ MovieShelf.Core/        engine: matcher, IMDb index, backups, export, search
 │  ├─ MovieShelf.App/         the windows and dialogs
-│  ├─ MovieShelf.Core.Tests/  256 tests, including parity checks against the Python app
+│  ├─ MovieShelf.Core.Tests/  349 tests, including parity checks against the Python app
 │  └─ Installer/              the one-file setup and uninstall wizard
 ├─ docs/           📖 guides and images
 ├─ tests/          ✅ Python and search tests

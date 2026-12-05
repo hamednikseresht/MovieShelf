@@ -2,7 +2,7 @@
 
 The Windows 11 version of MovieShelf, written in C# on .NET 10 and WinUI 3 (Windows App SDK). It is a real desktop app: Mica backdrop, native title bar with the search box, light and dark theme that follow Windows, per-monitor DPI, and no web server or browser window behind it.
 
-It works on **the same data folder as the Python version** (`%LOCALAPPDATA%\MovieShelf\data`: `library.db`, `imdb_index.db`, `posters\`, `settings.json`). You can keep both apps and switch between them; favourites, watched marks, ratings, notes, fixed matches and ignored problems are shared. The Python version stays in `..\app` and is not changed.
+It works on **the same data folder as the Python version** (`%LOCALAPPDATA%\MovieShelf\data`: `library.db`, `imdb_index.db`, `posters\`, `settings.json`). You can keep both apps and switch between them; favourites, watched marks, ratings, notes, fixed matches and ignored problems are shared. Separate lists (`lists.json`, `lists\<id>\`) are shared too, with the IMDb data and posters kept once in `data\`. The Python version stays in `..\app` and is not changed.
 
 ## Build and run
 

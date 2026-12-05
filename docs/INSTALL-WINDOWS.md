@@ -7,12 +7,12 @@
 
 ### 1️⃣ Download
 
-Get **`MovieShelf-Setup-1.0.11.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest) (about 39 MB).
+Get **`MovieShelf-Setup-1.0.12.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest) (about 39 MB).
 
 🔐 *Optional check:* compare the file's SHA-256 with `SHA256SUMS.txt` on the release page:
 
 ```powershell
-Get-FileHash .\MovieShelf-Setup-1.0.11.exe -Algorithm SHA256
+Get-FileHash .\MovieShelf-Setup-1.0.12.exe -Algorithm SHA256
 ```
 
 ### 2️⃣ Run it
@@ -32,12 +32,16 @@ Double-click the file. If Windows shows **"Windows protected your PC"** (SmartSc
 
 <img src="images/first-run.png" width="380" align="right">
 
-1. Choose how to begin:
-   - 📁 **Movie folder:** where your movies are. MovieShelf finds every movie in it.
-   - 📝 **Movie list (optional):** a `.txt` or `.csv` with movie names (one per line), or a folder of them.
-   - One of the two is enough. Add more later in **Settings** (folders) or with **Load list**.
-2. Press **Start**. MovieShelf downloads the IMDb data (about 2 GB, **once**), matches your movies, and gets posters, cast and scores. Plan for **10 to 20 minutes**. A progress bar shows the work, and you can close the app: finished parts are kept.
-3. Already have a **full backup** from another PC? Choose **Load a backup** instead.
+A few steps set up your library; the rest of the app shows when they are done.
+
+1. **Name** the list (for example *Home*). Already have a **full backup** from another PC? Press **Load a backup instead**.
+2. **Movies:** the 📁 **Movie folder** (MovieShelf finds every movie in it), the 📝 **Movie list** (a `.txt` or `.csv` with movie names, one per line, or a folder of them), or both. One is enough; add more later in **Settings** (folders) or with **Load list**.
+3. **IMDb data:** **Download it now** (about 2 GB, **once**; skipped if Setup already downloaded it) or **Later** (press **Update** when you are ready).
+4. **Keys** (optional): TMDB and OMDb, for better posters, plots and critic scores.
+5. **Internet:** MovieShelf checks it can reach the IMDb data and that the keys work.
+6. **Start:** MovieShelf matches your movies and gets posters, cast and scores. Plan for **10 to 20 minutes**. A progress bar shows the work, and you can close the app: finished parts are kept.
+
+Want a second library (for children, or a friend's disk)? Click the list name in the title bar and choose **New list…**.
 
 <br clear="right">
 
@@ -55,7 +59,7 @@ Run a newer setup file over the old one: it offers **Upgrade or repair** and kee
 ## 🤫 Silent install
 
 ```bat
-MovieShelf-Setup-1.0.11.exe /S [/D=path] [/ALLUSERS] [/COMPONENTS=imdb,ffprobe] [/DESKTOP] [/NODESKTOP] [/NOSTARTMENU] [/PORTABLE] [/RUN] [/LANG=fa] [/LOG=path]
+MovieShelf-Setup-1.0.12.exe /S [/D=path] [/ALLUSERS] [/COMPONENTS=imdb,ffprobe] [/DESKTOP] [/NODESKTOP] [/NOSTARTMENU] [/PORTABLE] [/RUN] [/LANG=fa] [/LOG=path]
 uninstall.exe /S [/DELETEDATA=library,backups,settings,posters,imdb,all] [/LOG=path]
 ```
 

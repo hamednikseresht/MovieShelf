@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.12 (2026-12-05)
 
 ### 🗃️ Separate lists (both apps)
 - Keep several libraries, for example your home collection, the children's films or a friend's disk. Each list has its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups; only the IMDb data and posters are shared, so nothing big is downloaded twice

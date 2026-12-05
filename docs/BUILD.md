@@ -43,7 +43,7 @@ It publishes, removes the parts of the Windows App SDK the app never loads, pack
 dotnet test native\MovieShelf.Core.Tests -c Release
 ```
 
-256 xUnit tests, including **parity checks**: fixtures produced by the Python app (3,560 release names, 395 IMDb matches, backups, exports) must give the same answers in C#.
+349 xUnit tests, including **parity checks**: fixtures produced by the Python app (3,560 release names, 395 IMDb matches, backups, exports) must give the same answers in C#.
 
 Useful environment variables while testing: `MOVIESHELF_HOME` (use another data folder), `MOVIESHELF_SHOT=<folder>` (render windows to PNG), `MOVIESHELF_SETUP_TEST_RENDER=<folder>` (draw every setup page).
 

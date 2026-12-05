@@ -15,7 +15,7 @@ chmod +x run.sh
 ./run.sh
 ```
 
-Or download **`MovieShelf-Python-1.0.11.zip`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest), unzip it, and run `./run.sh` inside.
+Or download **`MovieShelf-Python-1.0.12.zip`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest), unzip it, and run `./run.sh` inside.
 
 What `run.sh` does the first time:
 1. finds Python 3.9 or newer,
@@ -50,12 +50,14 @@ python3 -m venv .venv
 
 ## 🚀 First start
 
-The first time, MovieShelf asks how to begin:
+The first time (and for each new list), a few steps set up the library:
 
-- 📁 **Movie folder** and/or 📝 **Movie list** (a `.txt` or `.csv`, one name per line). One is enough.
-- Or **Load a backup** (a full backup `.zip`).
+1. **Name** the list, or **Load a backup instead** (a full backup `.zip`).
+2. 📁 **Movie folder** and/or 📝 **Movie list** (a `.txt` or `.csv`, one name per line). One is enough.
+3. **IMDb data:** download it now (about 2 GB, once) or later with **Update**.
+4. Optional TMDB and OMDb **keys**, an **internet check**, then **Start**.
 
-It then downloads the IMDb data (about 2 GB, once) and builds your library. Plan for 10 to 20 minutes. Later, add movies with **Load list** or **Settings → Movie folders**. The complete walkthrough is in the [guide](GUIDE.md).
+Building the library takes 10 to 20 minutes. Later, add movies with **Load list** or **Settings → Movie folders**, and keep more libraries with the list name in the top bar. The complete walkthrough is in the [guide](GUIDE.md).
 
 ## 📂 Where your data lives
 
