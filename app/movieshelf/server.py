@@ -12,7 +12,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-from . import backup, exporter, extras, fullbackup
+from . import ai, backup, exporter, extras, fullbackup
 from .library import Library, image_type
 
 
@@ -100,6 +100,8 @@ def make_handler(lib: Library, web_dir):
                 return self.send(200, lib.ai_texts(int(m.group(1))))
             if path == '/api/ai/langs':
                 return self.send(200, lib.ai_langs())
+            if path == '/api/ai/batches':
+                return self.send(200, lib.ai_batches())
             m = re.fullmatch(r'/api/person/(\d+)', path)
             if m:
                 return self.send(200, lib.person_profile(int(m.group(1)), refresh=bool(qs.get('refresh'))))
@@ -402,10 +404,19 @@ def make_handler(lib: Library, web_dir):
                 if not tcs:
                     return self.send(400, {'error': 'No matched movies in that choice.'})
                 plan = lib.ai_batch_plan(lang, fields, tcs, bool(b.get('again')))
-                if not plan['work']:   # everything chosen is translated already: nothing is sent
-                    return self.send(200, {'ok': True, 'nothing': True, 'lang': plan['lang'], 'skipped': plan['skipped']})
-                started = lib.start(lib.ai_batch, lang, fields, tcs, bool(b.get('again')), queue=True)
-                return self.send(200, {'ok': True, 'started': started, 'movies': plan['todo'], 'skipped': plan['skipped'], 'lang': plan['lang']})
+                if not plan['work']:   # everything chosen is translated already (or waiting in a batch): nothing is sent
+                    return self.send(200, {'ok': True, 'nothing': True, 'lang': plan['lang'], 'skipped': plan['skipped'], 'waiting': plan['waiting']})
+                cheap = bool(b.get('cheap', lib.settings().get('ai_batch_api', True)))
+                lib.save_settings({'ai_batch_api': cheap})
+                started = lib.start(lib.ai_batch, lang, fields, tcs, bool(b.get('again')), cheap, queue=True)
+                return self.send(200, {'ok': True, 'started': started, 'movies': plan['todo'], 'skipped': plan['skipped'],
+                                       'waiting': plan['waiting'], 'lang': plan['lang'],
+                                       'batch': cheap and lib.settings().get('ai_provider') in ai.BATCH})
+            if path in ('/api/ai/batches/check', '/api/ai/batches/cancel'):
+                try:
+                    return self.send(200, lib.ai_batch_cancel(str(b.get('id') or '')) if path.endswith('cancel') else lib.ai_batch_check())
+                except ValueError as e:
+                    return self.send(400, {'error': str(e)})
             if path == '/api/ai/image':
                 try:
                     data = base64.b64decode(str(b.get('data') or ''), validate=False)
@@ -548,4 +559,5 @@ def serve(lib, web_dir, port=0):
         except Exception:
             pass
     threading.Thread(target=warm, daemon=True).start()
+    lib.ai_watch()   # translations sent in a batch before the last close are collected when they are ready
     return httpd

@@ -700,6 +700,15 @@ const AI_PROVIDERS = [['anthropic', 'Anthropic (Claude)', 'claude-opus-5-5', tru
   ['ollama', 'Ollama (on this PC)', '', false, 'http://localhost:11434'],
   ['openai_compat', 'Custom (OpenAI-compatible)', '', false, ''], ['anthropic_compat', 'Custom (Anthropic-compatible)', '', false, '']];
 const AI_CUSTOM = new Set(['openai_compat', 'anthropic_compat']);
+const AI_BATCH = new Set(['anthropic', 'openai', 'google']);   // providers with a batch API: half the price, answers within 24 hours
+// Translations waiting in a provider's batch: one line each, with a Cancel button, and Check now
+function batchesHtml(list) {
+  if (!list || !list.length) return '';
+  return `<div class="hint" style="margin-top:12px"><b>${tr('Waiting in a batch:')}</b></div>` + list.map(b => `<div class="line" style="align-items:center;gap:8px;margin-top:6px">
+    <span dir="auto">${esc(b.label)} · ${esc(b.lang)} · ${tr('{0} movies').replace('{0}', b.movies.toLocaleString())} · ${tr('{0} of {1} requests answered').replace('{0}', b.done.toLocaleString()).replace('{1}', b.total.toLocaleString())}${b.state === 'cancelling' ? ' · ' + tr('stopping') : ''}${b.note ? ' · ' + esc(b.note) : ''}</span>
+    <button type="button" class="btn outline" data-bid="${esc(b.id)}">${tr('Cancel')}</button></div>`).join('')
+    + `<div class="btns" style="margin-top:8px"><button type="button" class="btn outline" id="b-check">${tr('Check now')}</button></div>`;
+}
 let AI_READY = false, TITLE_LANG = '';
 function aiShape(changed) {
   const p = AI_PROVIDERS.find(x => x[0] === $('#s-aip').value);
@@ -727,14 +736,25 @@ async function aiClick(t) {
   if (t.id === 'b-go') {  // Translate many movies: a job, like an update; it shows on the job strip and can be stopped
     const fields = [['b-title', 'title'], ['b-plot', 'plot']].filter(([id]) => $('#' + id).checked).map(x => x[1]);
     const scope = $('#b-scope').value;
-    const r = await api('/api/ai/batch', { fields, scope, lang: $('#b-lang').value.trim(), again: $('#b-again').checked,
+    const r = await api('/api/ai/batch', { fields, scope, lang: $('#b-lang').value.trim(), again: $('#b-again').checked, cheap: $('#b-cheap').checked,
       y1: +$('#b-y1').value || null, y2: +$('#b-y2').value || +$('#b-y1').value || null, keys: scope === 'keys' ? VIEW.filter(m => m.tt).map(m => m.tt) : [] });
-    const skip = r.skipped ? ' ' + tr('{0} already translated are skipped.').replace('{0}', r.skipped.toLocaleString()) : '';
+    const skip = (r.skipped ? ' ' + tr('{0} already translated are skipped.').replace('{0}', r.skipped.toLocaleString()) : '')
+      + (r.waiting ? ' ' + tr('{0} waiting in a batch are skipped.').replace('{0}', r.waiting.toLocaleString()) : '');
     msg.textContent = r.error || (r.nothing
-      ? tr('Everything you chose is already translated into {0}. Tick “Translate again” to redo it.').replace('{0}', r.lang)
-      : (r.started ? tr('Started: {0} movies to translate. Follow it on the job strip; you can close Settings.') : tr('Queued: {0} movies to translate. It starts when the current job ends.')).replace('{0}', (r.movies || 0).toLocaleString()) + skip);
+      ? (r.waiting ? tr('Everything you chose is translated into {0} or waiting in a batch.') : tr('Everything you chose is already translated into {0}. Tick “Translate again” to redo it.')).replace('{0}', r.lang)
+      : (r.batch ? tr('Sending {0} movies as a batch: half the price. The answers come within 24 hours, usually much sooner, and are saved when they arrive, even after a restart.')
+        : r.started ? tr('Started: {0} movies to translate. Follow it on the job strip; you can close Settings.') : tr('Queued: {0} movies to translate. It starts when the current job ends.')).replace('{0}', (r.movies || 0).toLocaleString()) + skip);
     $('#b-msg').textContent = msg.textContent;
-    if (!r.error && !r.nothing) poll();
+    if (!r.error && !r.nothing) { poll(); if (r.batch) setTimeout(async () => { const w = $('#b-wait'); if (w) w.innerHTML = batchesHtml(await api('/api/ai/batches')); }, 4000); }
+    return true;
+  }
+  if (t.id === 'b-check' || t.dataset.bid) {  // ask the provider how the waiting batches are doing (a finished one is saved), or cancel one
+    t.disabled = true;
+    const r = await api('/api/ai/batches/' + (t.dataset.bid ? 'cancel' : 'check'), t.dataset.bid ? { id: t.dataset.bid } : {});
+    if (r.error) { t.disabled = false; toast(r.error, 'err'); return true; }
+    $('#b-wait').innerHTML = batchesHtml(r);
+    if (!r.length) toast(tr('All batch translations are back and saved.'));
+    poll();
     return true;
   }
   if (t.id === 's-ai-save') {
@@ -800,6 +820,7 @@ async function openSettings(tab) {
   const pr = await api('/api/probe');
   const pe = await api('/api/people/status');
   const langs = await api('/api/ai/langs');
+  const waiting = await api('/api/ai/batches');
   const s = st.settings, x = st.stats;
   const pane = (k, html) => `<div class="spane" id="sp-${k}" role="tabpanel" aria-labelledby="st-${k}"${STAB === k ? '' : ' hidden'}>${html}</div>`;
   const theme = themePref(), psize = document.documentElement.dataset.psize || 'm';
@@ -886,8 +907,11 @@ async function openSettings(tab) {
           <div class="line" id="b-years" style="display:none;margin-top:8px;align-items:center;gap:8px"><input type="number" id="b-y1" min="1880" max="2100" placeholder="2025" aria-label="From year" style="width:110px"> – <input type="number" id="b-y2" min="1880" max="2100" placeholder="2025" aria-label="To year" style="width:110px"></div></div>
         <div class="setrow"><label for="b-lang">Into</label><input type="text" id="b-lang" value="${esc(s.ai_lang || 'Persian')}"></div>
         <label class="check"><input type="checkbox" id="b-again"><span>Translate again what is already translated</span></label>
+        <label class="check"><input type="checkbox" id="b-cheap" ${s.ai_batch_api === false ? '' : 'checked'}><span>Half price: send them as one batch</span></label>
+        <div class="hint">Anthropic, OpenAI and Google answer a batch within 24 hours (usually much sooner) for half the usual price. MovieShelf saves the answers when they arrive, even after a restart. With other providers, or a model that cannot take a batch, the movies are translated one request at a time.</div>
         <div class="hint">Only movies not yet translated into this language are sent; the ones already translated are skipped, and a stopped run continues where it ended.</div>
         <div class="btns"><button type="button" class="btn" id="b-go">Start translating</button></div>
+        <div id="b-wait">${batchesHtml(waiting)}</div>
         <div class="hint" id="b-msg" role="status">${langs.length ? tr('Kept so far:') + ' ' + langs.map(l => `${esc(l.lang)}: ${l.titles.toLocaleString()} ${tr('titles')}, ${l.plots.toLocaleString()} ${tr('summaries')}`).join(' · ') : ''}</div>
         <div class="setrow" style="margin-top:16px"><label for="s-tl">Show titles in</label>
           <select id="s-tl"><option value="">${tr('Original titles')}</option>${langs.filter(l => l.titles).map(l => `<option value="${esc(l.lang)}" ${s.title_lang === l.lang ? 'selected' : ''}>${esc(l.lang)}</option>`).join('')}</select>

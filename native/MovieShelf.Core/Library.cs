@@ -14,6 +14,8 @@ public sealed class Settings
     public string RenamePattern = RenamePlanner.DefaultPattern;
     // Settings → AI: provider key (anthropic, openai, deepseek, google, ollama or "" for off), its API key, model, server address, translation language
     public string AiProvider = "", AiKey = "", AiModel = "", AiUrl = "", AiLang = "Persian";
+    // translate many movies through the provider's batch API when it has one (half price, answers within 24 hours)
+    public bool AiBatchApi = true;
     // the language whose stored AI titles the grid, list and movie pane show ("" = the original titles)
     public string TitleLang = "";
     // updates from GitHub releases and the first-run intro; the same keys as the Python app (update_check, update_auto, update_last…, intro_seen)
@@ -158,6 +160,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         Exec(Schema.Replace("\r", ""));
         Exec(NoVideoSchema);
         Exec(AiSchema);
+        Exec(AiBatchSchema);
         foreach (var (table, col, type) in NewColumns)
         {
             bool have = false;
@@ -201,6 +204,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         s.AiModel = (string?)o["ai_model"] ?? "";
         s.AiUrl = (string?)o["ai_url"] ?? "";
         s.AiLang = (string?)o["ai_lang"] ?? "Persian";
+        s.AiBatchApi = Flag(o["ai_batch_api"]) ?? true;
         s.TitleLang = (string?)o["title_lang"] ?? "";
         s.UpdateCheck = Flag(o["update_check"]) ?? true;
         s.UpdateAuto = Flag(o["update_auto"]) ?? false;
@@ -240,6 +244,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         o["ai_model"] = s.AiModel;
         o["ai_url"] = s.AiUrl;
         o["ai_lang"] = s.AiLang;
+        o["ai_batch_api"] = s.AiBatchApi;
         o["title_lang"] = s.TitleLang;
         o["update_check"] = s.UpdateCheck;
         o["update_auto"] = s.UpdateAuto;

@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS unlisted(path TEXT PRIMARY KEY, raw TEXT, size INT, m
 CREATE TABLE IF NOT EXISTS removed(raw TEXT PRIMARY KEY, tconst INT, title TEXT, removed TEXT);
 CREATE TABLE IF NOT EXISTS novideo(path TEXT PRIMARY KEY, raw TEXT, nfiles INT, size INT, names TEXT);
 CREATE TABLE IF NOT EXISTS ai_text(tconst INTEGER, lang TEXT, title TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang));
+-- translations sent with a provider's batch API and not collected yet: work = [[request id, 'title' | 'plot', [tconst, ...]], ...]
+CREATE TABLE IF NOT EXISTS ai_batch(id TEXT PRIMARY KEY, provider TEXT, model TEXT, lang TEXT, work TEXT, made TEXT,
+    state TEXT, done INT DEFAULT 0, total INT DEFAULT 0, note TEXT);
 CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL, ok INT, duration INT, width INT, height INT,
     vcodec TEXT, bitrate INT, audio TEXT, subs TEXT, n_audio INT, n_subs INT);
 '''
@@ -153,6 +156,7 @@ class Library:
              'rename_pattern': '{title} ({year}) [{res} {src}]',  # = extras.DEFAULT_PATTERN
              # Settings -> AI: provider (anthropic, openai, deepseek, google, ollama or '' for off), its key, model, address, translation language
              'ai_provider': '', 'ai_key': '', 'ai_model': '', 'ai_url': '', 'ai_lang': 'Persian',
+             'ai_batch_api': True,  # translate many movies through the provider's batch API when it has one (half price, answers within 24 hours)
              'title_lang': '',  # titles shown in this stored language ('' = the original titles)
              # updates from GitHub (see updater.py) and the first-run intro; the Windows app reads the same keys
              'update_check': True, 'update_auto': False, 'update_last': 0, 'update_latest': '', 'update_url': '', 'update_notes': '',
@@ -1238,56 +1242,79 @@ class Library:
             lang = self._lang(db, lang)
             rows = {r['tconst']: r for r in db.execute('SELECT tconst, title, en_title, orig, year, plot, tagline FROM titles')}
             done = {r['tconst']: r for r in db.execute('SELECT tconst, title, plot, tagline FROM ai_text WHERE lang=?', (lang,))}
+            waiting = {'title': set(), 'plot': set()}   # sent in a batch that is not back yet: never sent twice
+            for (w,) in db.execute('SELECT work FROM ai_batch WHERE lang=?', (lang,)):
+                for _, kind, chunk in json.loads(w or '[]'):
+                    waiting.setdefault(kind, set()).update(chunk)
         finally:
             db.close()
         want = [tc for tc in dict.fromkeys(tconsts) if tc in rows]
         work, todo = [], set()
         if 'title' in fields:
-            t = [tc for tc in want if again or not (done.get(tc) and done[tc]['title'])]
+            t = [tc for tc in want if tc not in waiting['title'] and (again or not (done.get(tc) and done[tc]['title']))]
             work += [('title', t[i:i + ai.TITLE_CHUNK]) for i in range(0, len(t), ai.TITLE_CHUNK)]
             todo.update(t)
         if 'plot' in fields:
-            t = [tc for tc in want if ((rows[tc]['plot'] or '').strip() or (rows[tc]['tagline'] or '').strip())
+            t = [tc for tc in want if ((rows[tc]['plot'] or '').strip() or (rows[tc]['tagline'] or '').strip()) and tc not in waiting['plot']
                  and (again or not (done.get(tc) and (done[tc]['plot'] or done[tc]['tagline'])))]
             work += [('plot', t[i:i + ai.PLOT_CHUNK]) for i in range(0, len(t), ai.PLOT_CHUNK)]
             todo.update(t)
-        return {'lang': lang, 'work': work, 'todo': len(todo), 'skipped': len(want) - len(todo), 'rows': rows}
+        wait = {tc for tc in want if any(tc in waiting[k] for k in ('title', 'plot') if k in fields)} - todo
+        return {'lang': lang, 'work': work, 'todo': len(todo), 'skipped': len(want) - len(todo) - len(wait), 'waiting': len(wait), 'rows': rows}
 
-    def ai_batch(self, lang, fields, tconsts, again=False):
+    @staticmethod
+    def _ai_question(lang, kind, chunk, rows):
+        """(system, user, max_tokens) for one chunk of a batch translation."""
+        tid = lambda tc: f'tt{tc:07d}'
+        if kind == 'title':
+            return ai.title_question(lang, [{'id': tid(tc), 'title': rows[tc]['en_title'] or rows[tc]['title'] or '',
+                                             'orig': rows[tc]['orig'] or '', 'year': rows[tc]['year']} for tc in chunk])
+        return ai.plot_question(lang, [{'id': tid(tc), 'title': rows[tc]['en_title'] or rows[tc]['title'] or '',
+                                        'plot': rows[tc]['plot'] or '', 'tagline': rows[tc]['tagline'] or ''} for tc in chunk])
+
+    def _ai_save(self, lang, kind, chunk, answer):
+        """Reads one answer and stores it; the number of movies saved."""
+        ids = {f'tt{tc:07d}' for tc in chunk}
+        got = ai.read_titles(answer, ids) if kind == 'title' else ai.read_plots(answer, ids)
+        save = {int(i[2:]): v for i, v in got.items()}
+        with self.lock:
+            (self._save_titles if kind == 'title' else self._save_plots)(lang, save)
+        self.version += 1
+        return len(save)
+
+    def ai_batch(self, lang, fields, tconsts, again=False, cheap=None):
         """Settings -> AI -> Translate many movies (a job): titles and/or summaries of the given titles into lang, stored for good.
-        Only what is not translated yet is sent (unless again). Chunks of films per request, saved after each one, so a stopped run
-        keeps its work and the next run continues."""
+        Only what is not translated yet is sent (unless again). With the provider's batch API (cheap; Anthropic, OpenAI, Google) every
+        chunk goes in one batch that the provider answers within 24 hours at half the price, collected by ai_batch_check. Otherwise
+        chunks of films per request, saved after each one, so a stopped run keeps its work and the next run continues."""
         if not ai.lang_name(lang):
             raise ai.AiError('Type the language to translate into.')
         client = self._ai()
         plan = self.ai_batch_plan(lang, fields, tconsts, again)
         lang, work, rows = plan['lang'], plan['work'], plan['rows']
         stage = f'AI translation into {lang}'
-        tid = lambda tc: f'tt{tc:07d}'
         total = sum(len(c) for _, c in work)
         if plan['skipped']:
             self.log(f'{stage}: {plan["skipped"]:,} movies already translated, skipped')
+        if plan.get('waiting'):
+            self.log(f'{stage}: {plan["waiting"]:,} movies are waiting in a batch already, skipped')
+        if cheap is None:
+            cheap = bool(self.settings().get('ai_batch_api', True))
+        if cheap and work and client.can_batch():
+            try:
+                return self._ai_send_batch(client, lang, work, rows, stage)
+            except ai.AiError as e:
+                if e.code not in (400, 403, 404, 405, 422):
+                    raise
+                self.log(f'{stage}: the batch API did not take it ({e}); translating one request at a time instead')
         n = {'title': 0, 'plot': 0}
         fails, count = 0, 0
         self.log(f'{stage}: {total:,} to do')
         for kind, chunk in work:
             self.progress(stage, count, total)
             try:
-                if kind == 'title':
-                    got = ai.translate_titles(client, lang, [{'id': tid(tc), 'title': rows[tc]['en_title'] or rows[tc]['title'] or '',
-                                                              'orig': rows[tc]['orig'] or '', 'year': rows[tc]['year']} for tc in chunk])
-                    save = {int(i[2:]): v for i, v in got.items()}
-                    with self.lock:
-                        self._save_titles(lang, save)
-                else:
-                    got = ai.translate_plots(client, lang, [{'id': tid(tc), 'title': rows[tc]['en_title'] or rows[tc]['title'] or '',
-                                                             'plot': rows[tc]['plot'] or '', 'tagline': rows[tc]['tagline'] or ''} for tc in chunk])
-                    save = {int(i[2:]): v for i, v in got.items()}
-                    with self.lock:
-                        self._save_plots(lang, save)
-                n[kind] += len(save)
+                n[kind] += self._ai_save(lang, kind, chunk, client.ask(*self._ai_question(lang, kind, chunk, rows)))
                 fails = 0
-                self.version += 1
             except ai.AiError as e:
                 fails += 1
                 self.log(f'{stage}: {len(chunk)} skipped ({e})')
@@ -1296,6 +1323,133 @@ class Library:
             count += len(chunk)
         self.progress(stage, total, total)
         self.log(f'AI translation: {n["title"]:,} titles and {n["plot"]:,} summaries saved in {lang}')
+
+    # ---------- batch API: sent now, answered by the provider within 24 hours, collected by a check every few minutes ----------
+    def _ai_send_batch(self, client, lang, work, rows, stage):
+        reqs, meta = [], {}
+        for i, (kind, chunk) in enumerate(work):
+            cid = f'{kind}-{i:05d}'
+            reqs.append((cid, *self._ai_question(lang, kind, chunk, rows)))
+            meta[cid] = [cid, kind, chunk]
+        self.progress(stage, 0, len(reqs))
+        sent = 0
+        for group in ai.batch_groups(reqs):
+            bid = client.batch_submit(group)
+            if not bid:
+                raise ai.AiError(f'{client.p[1]} did not say which batch it made.')
+            with self.lock:
+                self.db.execute('INSERT OR REPLACE INTO ai_batch(id, provider, model, lang, work, made, state, done, total) VALUES (?,?,?,?,?,?,?,?,?)',
+                                (bid, client.p[0], client.model, lang, json.dumps([meta[r[0]] for r in group]), now(), 'running', 0, len(group)))
+                self.db.commit()
+            sent += len(group)
+            self.progress(stage, sent, len(reqs))
+        movies = len({tc for _, c in work for tc in c})
+        self.log(f'{stage}: {movies:,} movies sent to {client.p[1]} as a batch ({len(reqs):,} requests, half the price). '
+                 'The answers come within 24 hours, usually much sooner; MovieShelf saves them when they arrive.')
+        self.version += 1
+        self.ai_watch()
+
+    def ai_batches(self):
+        """The batches still waiting: [{'id', 'provider', 'label', 'lang', 'movies', 'done', 'total', 'state', 'made', 'note'}]."""
+        db = self.reader()
+        try:
+            rows = db.execute('SELECT * FROM ai_batch ORDER BY made').fetchall()
+        finally:
+            db.close()
+        out = []
+        for r in rows:
+            work = json.loads(r['work'] or '[]')
+            out.append({'id': r['id'], 'provider': r['provider'], 'label': (ai.BY_KEY.get(r['provider']) or [r['provider']] * 2)[1],
+                        'lang': r['lang'], 'movies': len({tc for _, _, c in work for tc in c}), 'done': r['done'] or 0,
+                        'total': r['total'] or len(work), 'state': r['state'] or 'running', 'made': r['made'], 'note': r['note'] or ''})
+        return out
+
+    def _ai_batch_client(self, provider):
+        """The client for a waiting batch: only the provider it was sent to can answer it."""
+        s = self.settings()
+        if s.get('ai_provider') != provider:
+            raise ai.AiError(f'Sent to {(ai.BY_KEY.get(provider) or [provider] * 2)[1]}: choose it again in Settings → AI to collect the answers.')
+        return self._ai()
+
+    def ai_batch_check(self):
+        """Asks the provider how each waiting batch is doing; a finished one is collected (its answers saved). Returns ai_batches()."""
+        db = self.reader()
+        try:
+            rows = db.execute('SELECT id, provider FROM ai_batch').fetchall()
+        finally:
+            db.close()
+        for r in rows:
+            try:
+                st = self._ai_batch_client(r['provider']).batch_status(r['id'])
+                with self.lock:
+                    self.db.execute('UPDATE ai_batch SET state=?, done=?, total=CASE WHEN ?>0 THEN ? ELSE total END, note=? WHERE id=?',
+                                    (st['state'], st['done'], st['total'], st['total'], st.get('error') or '', r['id']))
+                    self.db.commit()
+                if st['state'] == 'ended':
+                    self.ai_collect(r['id'])
+            except ai.AiError as e:
+                with self.lock:
+                    self.db.execute('UPDATE ai_batch SET note=? WHERE id=?', (str(e)[:300], r['id']))
+                    self.db.commit()
+        return self.ai_batches()
+
+    def ai_collect(self, bid):
+        """Saves the answers of a finished batch and forgets it. Movies whose answer is missing are translated on the next run."""
+        with self.lock:
+            r = self.db.execute('SELECT * FROM ai_batch WHERE id=?', (bid,)).fetchone()
+        if not r:
+            return
+        work = json.loads(r['work'] or '[]')
+        answers = self._ai_batch_client(r['provider']).batch_results(bid, [w[0] for w in work])
+        n, missing = {'title': 0, 'plot': 0}, 0
+        for cid, kind, chunk in work:
+            try:
+                if cid not in answers:
+                    raise ai.AiError('no answer')
+                n[kind] += self._ai_save(r['lang'], kind, chunk, answers[cid])
+            except ai.AiError:
+                missing += len(chunk)
+        with self.lock:
+            self.db.execute('DELETE FROM ai_batch WHERE id=?', (bid,))
+            self.db.commit()
+        self.version += 1
+        self.log(f'AI translation (batch): {n["title"]:,} titles and {n["plot"]:,} summaries saved in {r["lang"]}'
+                 + (f'; {missing:,} came back without an answer and are translated on the next run' if missing else ''))
+
+    def ai_batch_cancel(self, bid):
+        """Asks the provider to stop a batch; what it already answered is still collected."""
+        with self.lock:
+            r = self.db.execute('SELECT provider FROM ai_batch WHERE id=?', (bid,)).fetchone()
+        if not r:
+            return self.ai_batches()
+        self._ai_batch_client(r['provider']).batch_cancel(bid)
+        with self.lock:
+            self.db.execute("UPDATE ai_batch SET state='cancelling' WHERE id=?", (bid,))
+            self.db.commit()
+        return self.ai_batch_check()
+
+    def ai_watch(self, every=120):
+        """While a batch is waiting, check it every few minutes in the background (also after a restart)."""
+        if getattr(self, '_ai_watching', False):
+            return
+        self._ai_watching = True
+
+        def run():
+            try:
+                while True:
+                    time.sleep(every if getattr(self, '_ai_watched', False) else 5)
+                    self._ai_watched = True
+                    with self.lock:
+                        left = self.db.execute('SELECT count(*) FROM ai_batch').fetchone()[0]
+                    if not left:
+                        return
+                    try:
+                        self.ai_batch_check()
+                    except Exception as e:  # offline or a database being replaced: try again next time
+                        print(f'AI batch check skipped: {e}')
+            finally:
+                self._ai_watching = False
+        threading.Thread(target=run, daemon=True).start()
 
     def ai_image(self, data, name):
         """AI search by picture: Windows OCR reads its text; an AI model that reads pictures names the film(s).

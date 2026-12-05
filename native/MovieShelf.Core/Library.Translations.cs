@@ -7,8 +7,12 @@ namespace MovieShelf.Core;
 public sealed record AiText(string Lang, string Title, string Plot, string Tagline);
 
 /// <summary>What a batch translation has to do: the language name it is stored under, the chunks to send, the movies to send and the movies
-/// skipped because they are translated into that language already.</summary>
-public sealed record AiBatchPlan(string Lang, List<(string Kind, List<int> Chunk)> Work, int Todo, int Skipped);
+/// skipped because they are translated into that language already.
+/// <see cref="Waiting"/>: movies left out because they are waiting in a batch sent to the provider earlier (never sent twice).</summary>
+public sealed record AiBatchPlan(string Lang, List<(string Kind, List<int> Chunk)> Work, int Todo, int Skipped, int Waiting = 0);
+
+/// <summary>A batch translation sent to a provider's batch API and not collected yet (Settings → AI shows them, with Cancel).</summary>
+public sealed record AiWaitingBatch(string Id, string Provider, string Label, string Lang, int Movies, int Done, int Total, string State, string Made, string Note);
 
 /// <summary>A language something is stored in, with how many titles and summaries.</summary>
 public sealed record AiLangCount(string Lang, int Titles, int Plots);
@@ -23,6 +27,10 @@ public sealed partial class Library
                               "ON CONFLICT(tconst, lang) DO UPDATE SET plot=excluded.plot, tagline=excluded.tagline, made=excluded.made";
 
     public const int TitleChunk = 40, PlotChunk = 8;   // films per request in a batch translation
+
+    // translations sent with a provider's batch API and not collected yet: work = [[request id, "title" | "plot", [tconst, ...]], ...] (as in the Python app)
+    const string AiBatchSchema = "CREATE TABLE IF NOT EXISTS ai_batch(id TEXT PRIMARY KEY, provider TEXT, model TEXT, lang TEXT, work TEXT, made TEXT, " +
+                                 "state TEXT, done INT DEFAULT 0, total INT DEFAULT 0, note TEXT)";
 
     public static string TitlePrompt(string lang) =>
         $"You translate movie titles into {lang}. For each film give the title it is known by in {lang} (its official release title there, if it has one), " +
@@ -107,15 +115,27 @@ public sealed partial class Library
 
     /// <summary>Translates the titles and/or summaries (<paramref name="fields"/>: "title", "plot") of the given titles into <paramref name="lang"/> and keeps them.
     /// A job: run it with StartOrQueue. Chunks of films per request, saved after each, so a stopped or failed run keeps its work and the next one continues.</summary>
-    public void AiBatch(string lang, IReadOnlyCollection<string> fields, IReadOnlyList<int> tconsts, bool again = false)
+    /// With the provider's batch API (<paramref name="cheap"/>; Anthropic, OpenAI, Google) every chunk goes in one batch that the provider answers within 24 hours
+    /// at half the price; <see cref="AiBatchCheck"/> collects it. A model that cannot take a batch is translated one request at a time instead.</summary>
+    public void AiBatch(string lang, IReadOnlyCollection<string> fields, IReadOnlyList<int> tconsts, bool again = false, bool? cheap = null)
     {
         if (LangName(lang).Length == 0) throw new InvalidOperationException("Type the language to translate into.");
-        var client = Ai();
+        var settings = LoadSettings();
+        var client = Ai(settings);
         var (plan, rows) = Plan(lang, fields, tconsts, again);
         lang = plan.Lang;
         var work = plan.Work;
         string stage = $"AI translation into {lang}";
         if (plan.Skipped > 0) Log($"{stage}: {plan.Skipped.ToString("N0", CultureInfo.InvariantCulture)} movies already translated, skipped");
+        if (plan.Waiting > 0) Log($"{stage}: {plan.Waiting.ToString("N0", CultureInfo.InvariantCulture)} movies are waiting in a batch already, skipped");
+        if ((cheap ?? settings.AiBatchApi) && work.Count > 0 && client.CanBatch)
+        {
+            try { SendBatch(client, lang, stage, work, rows); return; }
+            catch (AiHttpException e) when (e.Status is 400 or 403 or 404 or 405 or 422)
+            {
+                Log($"{stage}: the batch API did not take it ({e.Message}); translating one request at a time instead");
+            }
+        }
         RunBatch(client, lang, stage, work, rows);
     }
 
@@ -128,8 +148,14 @@ public sealed partial class Library
         lang = StoredLang(lang);
         var rows = new Dictionary<int, TrSource>();
         var done = new Dictionary<int, (bool Title, bool Plot)>();
+        var waiting = new Dictionary<string, HashSet<int>> { ["title"] = new(), ["plot"] = new() };   // sent in a batch that is not back yet
         using (var rd = Reader())
         {
+            using (var c = Cmd(rd, "SELECT work FROM ai_batch WHERE lang=?", new object?[] { lang }))
+            using (var r = c.ExecuteReader())
+                while (r.Read())
+                    foreach (var w in ParseWork(r.IsDBNull(0) ? "" : r.GetString(0)))
+                        if (waiting.TryGetValue(w.Kind, out var set)) set.UnionWith(w.Chunk);
             using (var c = Cmd(rd, "SELECT tconst, title, en_title, orig, year, plot, tagline FROM titles", Array.Empty<object?>()))
             using (var r = c.ExecuteReader())
             {
@@ -149,71 +175,85 @@ public sealed partial class Library
         var todo = new HashSet<int>();
         if (fields.Contains("title"))
         {
-            var t = want.Where(tc => again || !done.GetValueOrDefault(tc).Title).ToList();
+            var t = want.Where(tc => !waiting["title"].Contains(tc) && (again || !done.GetValueOrDefault(tc).Title)).ToList();
             work.AddRange(t.Chunk(TitleChunk).Select(c => ("title", c.ToList())));
             todo.UnionWith(t);
         }
         if (fields.Contains("plot"))
         {
-            var t = want.Where(tc => (rows[tc].Plot.Trim().Length > 0 || rows[tc].Tagline.Trim().Length > 0) && (again || !done.GetValueOrDefault(tc).Plot)).ToList();
+            var t = want.Where(tc => (rows[tc].Plot.Trim().Length > 0 || rows[tc].Tagline.Trim().Length > 0) && !waiting["plot"].Contains(tc)
+                                     && (again || !done.GetValueOrDefault(tc).Plot)).ToList();
             work.AddRange(t.Chunk(PlotChunk).Select(c => ("plot", c.ToList())));
             todo.UnionWith(t);
         }
-        return (new AiBatchPlan(lang, work, todo.Count, want.Count - todo.Count), rows);
+        var wait = want.Where(tc => !todo.Contains(tc) && fields.Any(f => waiting.TryGetValue(f, out var set) && set.Contains(tc))).Count();
+        return (new AiBatchPlan(lang, work, todo.Count, want.Count - todo.Count - wait, wait), rows);
+    }
+
+    static string Id(int tc) => $"tt{tc:0000000}";
+
+    /// <summary>(system, user, max tokens) for one chunk of a batch translation: the same prompts and JSON as the Python app.</summary>
+    static (string System, string User, int MaxTokens) Question(string lang, string kind, List<int> chunk, Dictionary<int, TrSource> rows)
+    {
+        var items = new JsonArray();
+        foreach (int tc in chunk)
+        {
+            var t = rows[tc];
+            items.Add(kind == "title"
+                ? new JsonObject { ["id"] = Id(tc), ["title"] = t.Title, ["orig"] = t.Orig, ["year"] = t.Year }
+                : new JsonObject { ["id"] = Id(tc), ["title"] = t.Title, ["plot"] = t.Plot, ["tagline"] = t.Tagline });
+        }
+        string user = new JsonObject { ["items"] = items }.ToJsonString();
+        return kind == "title" ? (TitlePrompt(lang), user, 4000) : (PlotPrompt(lang), user, 12000);
+    }
+
+    /// <summary>Reads one answer and stores it; the number of movies saved.</summary>
+    int SaveAnswer(string lang, string kind, List<int> chunk, string answer)
+    {
+        var got = AiClient.JsonIn(answer)?["items"] as JsonArray ?? throw new InvalidOperationException("The AI did not answer in the expected form.");
+        var asked = chunk.ToHashSet();
+        int saved = 0;
+        lock (Lock)
+        {
+            using var tx = db.BeginTransaction();
+            foreach (var x in got.OfType<JsonObject>())
+            {
+                string id = x["id"] is JsonValue v && v.TryGetValue<string>(out var sid) ? sid : "";
+                if (!id.StartsWith("tt", StringComparison.Ordinal) || !int.TryParse(id[2..], NumberStyles.None, CultureInfo.InvariantCulture, out int tc) || !asked.Remove(tc))
+                    continue;   // an id it was not asked for, or one it answered twice
+                if (kind == "title")
+                {
+                    string title = Text(x["title"]);
+                    if (title.Length == 0) continue;
+                    Exec(TitleUpsert, tc, lang, title, Now());
+                }
+                else
+                {
+                    string p = Text(x["plot"]), tg = Text(x["tagline"]);
+                    if (p.Length == 0 && tg.Length == 0) continue;
+                    Exec(PlotUpsert, tc, lang, p, tg, Now());
+                }
+                saved++;
+            }
+            tx.Commit();
+        }
+        Version++;
+        return saved;
     }
 
     void RunBatch(AiClient client, string lang, string stage, List<(string Kind, List<int> Chunk)> work, Dictionary<int, TrSource> rows)
     {
         int total = work.Sum(w => w.Chunk.Count), count = 0, fails = 0, titles = 0, plots = 0;
         Log($"{stage}: {total.ToString("N0", CultureInfo.InvariantCulture)} to do");
-        static string Id(int tc) => $"tt{tc:0000000}";
         foreach (var (kind, chunk) in work)
         {
             Progress(stage, count, total);   // stops here on Stop
             try
             {
-                var items = new JsonArray();
-                foreach (int tc in chunk)
-                {
-                    var t = rows[tc];
-                    items.Add(kind == "title"
-                        ? new JsonObject { ["id"] = Id(tc), ["title"] = t.Title, ["orig"] = t.Orig, ["year"] = t.Year }
-                        : new JsonObject { ["id"] = Id(tc), ["title"] = t.Title, ["plot"] = t.Plot, ["tagline"] = t.Tagline });
-                }
-                string user = new JsonObject { ["items"] = items }.ToJsonString();
-                string answer = kind == "title"
-                    ? client.AskAsync(TitlePrompt(lang), user, 4000, StopToken).GetAwaiter().GetResult()
-                    : client.AskAsync(PlotPrompt(lang), user, 12000, StopToken).GetAwaiter().GetResult();
-                var got = AiClient.JsonIn(answer)?["items"] as JsonArray ?? throw new InvalidOperationException("The AI did not answer in the expected form.");
-                var asked = chunk.ToHashSet();
-                int saved = 0;
-                lock (Lock)
-                {
-                    using var tx = db.BeginTransaction();
-                    foreach (var x in got.OfType<JsonObject>())
-                    {
-                        string id = x["id"] is JsonValue v && v.TryGetValue<string>(out var sid) ? sid : "";
-                        if (!id.StartsWith("tt", StringComparison.Ordinal) || !int.TryParse(id[2..], NumberStyles.None, CultureInfo.InvariantCulture, out int tc) || !asked.Remove(tc))
-                            continue;   // an id it was not asked for, or one it answered twice
-                        if (kind == "title")
-                        {
-                            string title = Text(x["title"]);
-                            if (title.Length == 0) continue;
-                            Exec(TitleUpsert, tc, lang, title, Now());
-                        }
-                        else
-                        {
-                            string p = Text(x["plot"]), tg = Text(x["tagline"]);
-                            if (p.Length == 0 && tg.Length == 0) continue;
-                            Exec(PlotUpsert, tc, lang, p, tg, Now());
-                        }
-                        saved++;
-                    }
-                    tx.Commit();
-                }
+                var q = Question(lang, kind, chunk, rows);
+                int saved = SaveAnswer(lang, kind, chunk, client.AskAsync(q.System, q.User, q.MaxTokens, StopToken).GetAwaiter().GetResult());
                 if (kind == "title") titles += saved; else plots += saved;
                 fails = 0;
-                Version++;
             }
             catch (Exception e) when (!StopToken.IsCancellationRequested)   // a timeout is a failed chunk; only Stop ends the job here
             {
@@ -225,6 +265,165 @@ public sealed partial class Library
         }
         Progress(stage, total, total);
         Log($"AI translation: {titles.ToString("N0", CultureInfo.InvariantCulture)} titles and {plots.ToString("N0", CultureInfo.InvariantCulture)} summaries saved in {lang}");
+    }
+
+    // ---------- batch API: sent now, answered by the provider within 24 hours, collected by a check every few minutes ----------
+
+    static List<(string Id, string Kind, List<int> Chunk)> ParseWork(string json)
+    {
+        var list = new List<(string, string, List<int>)>();
+        if (json.Length == 0) return list;
+        foreach (var w in JsonNode.Parse(json) as JsonArray ?? new())
+            if (w is JsonArray a && a.Count == 3)
+                list.Add(((string?)a[0] ?? "", (string?)a[1] ?? "", (a[2] as JsonArray ?? new()).Select(x => (int?)x ?? 0).ToList()));
+        return list;
+    }
+
+    void SendBatch(AiClient client, string lang, string stage, List<(string Kind, List<int> Chunk)> work, Dictionary<int, TrSource> rows)
+    {
+        var reqs = new List<(string Id, string System, string User, int MaxTokens)>();
+        var meta = new Dictionary<string, (string Kind, List<int> Chunk)>();
+        for (int i = 0; i < work.Count; i++)
+        {
+            string id = $"{work[i].Kind}-{i:00000}";
+            var q = Question(lang, work[i].Kind, work[i].Chunk, rows);
+            reqs.Add((id, q.System, q.User, q.MaxTokens));
+            meta[id] = work[i];
+        }
+        Progress(stage, 0, reqs.Count);
+        int sent = 0;
+        foreach (var group in AiClient.BatchGroups(reqs, r => System.Text.Encoding.UTF8.GetByteCount(r.System) + System.Text.Encoding.UTF8.GetByteCount(r.User)))
+        {
+            string bid = client.BatchSubmitAsync(group, StopToken).GetAwaiter().GetResult();
+            if (bid.Length == 0) throw new InvalidOperationException($"{client.ProviderLabel} did not say which batch it made.");
+            var w = new JsonArray();
+            foreach (var r in group) w.Add(new JsonArray(r.Id, meta[r.Id].Kind, new JsonArray(meta[r.Id].Chunk.Select(tc => (JsonNode)tc).ToArray())));
+            lock (Lock)
+                Exec("INSERT OR REPLACE INTO ai_batch(id, provider, model, lang, work, made, state, done, total) VALUES (?,?,?,?,?,?,?,?,?)",
+                    bid, client.ProviderKey, client.Model, lang, w.ToJsonString(), Now(), "running", 0, group.Count);
+            sent += group.Count;
+            Progress(stage, sent, reqs.Count);
+        }
+        int movies = work.SelectMany(x => x.Chunk).Distinct().Count();
+        Log($"{stage}: {movies.ToString("N0", CultureInfo.InvariantCulture)} movies sent to {client.ProviderLabel} as a batch ({reqs.Count.ToString("N0", CultureInfo.InvariantCulture)} requests, half the price). " +
+            "The answers come within 24 hours, usually much sooner; MovieShelf saves them when they arrive.");
+        Version++;
+        AiWatch();
+    }
+
+    /// <summary>The batches still waiting (oldest first).</summary>
+    public List<AiWaitingBatch> AiBatches()
+    {
+        var list = new List<AiWaitingBatch>();
+        using var rd = Reader();
+        using var c = Cmd(rd, "SELECT id, provider, lang, work, done, total, state, made, note FROM ai_batch ORDER BY made", Array.Empty<object?>());
+        using var r = c.ExecuteReader();
+        string S(int i) => r.IsDBNull(i) ? "" : r.GetString(i);
+        while (r.Read())
+        {
+            var work = ParseWork(S(3));
+            string prov = S(1);
+            list.Add(new AiWaitingBatch(S(0), prov, AiClient.Find(prov)?.Label ?? prov, S(2), work.SelectMany(w => w.Chunk).Distinct().Count(),
+                r.IsDBNull(4) ? 0 : r.GetInt32(4), r.IsDBNull(5) || r.GetInt32(5) == 0 ? work.Count : r.GetInt32(5), S(6).Length > 0 ? S(6) : "running", S(7), S(8)));
+        }
+        return list;
+    }
+
+    /// <summary>The client for a waiting batch: only the provider it was sent to can answer it.</summary>
+    AiClient BatchClient(string provider)
+    {
+        var s = LoadSettings();
+        if (s.AiProvider != provider)
+            throw new InvalidOperationException($"Sent to {AiClient.Find(provider)?.Label ?? provider}: choose it again in Settings → AI to collect the answers.");
+        return Ai(s);
+    }
+
+    /// <summary>Asks the provider how each waiting batch is doing; a finished one is collected (its answers saved). Blocking: call it off the UI thread.</summary>
+    public List<AiWaitingBatch> AiBatchCheck(CancellationToken ct = default)
+    {
+        foreach (var b in AiBatches())
+        {
+            try
+            {
+                var st = BatchClient(b.Provider).BatchStatusAsync(b.Id, ct).GetAwaiter().GetResult();
+                lock (Lock)
+                    Exec("UPDATE ai_batch SET state=?, done=?, total=CASE WHEN ?>0 THEN ? ELSE total END, note=? WHERE id=?",
+                        st.Ended ? "ended" : (b.State == "cancelling" ? "cancelling" : "running"), st.Done, st.Total, st.Total, st.Error, b.Id);
+                if (st.Ended) AiCollect(b.Id, ct);
+            }
+            catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or System.Text.Json.JsonException)
+            {
+                lock (Lock) Exec("UPDATE ai_batch SET note=? WHERE id=?", e.Message.Length > 300 ? e.Message[..300] : e.Message, b.Id);
+            }
+        }
+        return AiBatches();
+    }
+
+    /// <summary>Saves the answers of a finished batch and forgets it. Movies whose answer is missing are translated on the next run.</summary>
+    public void AiCollect(string id, CancellationToken ct = default)
+    {
+        var b = AiBatches().FirstOrDefault(x => x.Id == id);
+        if (b == null) return;
+        string json;
+        using (var rd = Reader())
+            json = Convert.ToString(Cmd(rd, "SELECT work FROM ai_batch WHERE id=?", new object?[] { id }).ExecuteScalar()) ?? "";
+        var work = ParseWork(json);
+        var answers = BatchClient(b.Provider).BatchResultsAsync(id, work.Select(w => w.Id).ToList(), ct).GetAwaiter().GetResult();
+        int titles = 0, plots = 0, missing = 0;
+        foreach (var (rid, kind, chunk) in work)
+        {
+            try
+            {
+                if (!answers.TryGetValue(rid, out var text)) throw new InvalidOperationException("no answer");
+                int n = SaveAnswer(b.Lang, kind, chunk, text);
+                if (kind == "title") titles += n; else plots += n;
+            }
+            catch (InvalidOperationException) { missing += chunk.Count; }
+        }
+        lock (Lock) Exec("DELETE FROM ai_batch WHERE id=?", id);
+        Version++;
+        Log($"AI translation (batch): {titles.ToString("N0", CultureInfo.InvariantCulture)} titles and {plots.ToString("N0", CultureInfo.InvariantCulture)} summaries saved in {b.Lang}" +
+            (missing > 0 ? $"; {missing.ToString("N0", CultureInfo.InvariantCulture)} came back without an answer and are translated on the next run" : ""));
+    }
+
+    /// <summary>Asks the provider to stop a batch; what it already answered is still collected.</summary>
+    public List<AiWaitingBatch> AiBatchCancel(string id, CancellationToken ct = default)
+    {
+        var b = AiBatches().FirstOrDefault(x => x.Id == id);
+        if (b == null) return AiBatches();
+        BatchClient(b.Provider).BatchCancelAsync(id, ct).GetAwaiter().GetResult();
+        lock (Lock) Exec("UPDATE ai_batch SET state='cancelling' WHERE id=?", id);
+        return AiBatchCheck(ct);
+    }
+
+    int aiWatching;
+
+    /// <summary>False keeps the background batch check from starting (tests check by hand with <see cref="AiBatchCheck"/>).</summary>
+    public bool AiWatchEnabled { get; set; } = true;
+
+    /// <summary>While a batch is waiting, check it every few minutes in the background (the app calls it at start, so a batch sent before a restart is collected too).</summary>
+    public void AiWatch(int firstSeconds = 5, int everySeconds = 120)
+    {
+        if (!AiWatchEnabled || Interlocked.Exchange(ref aiWatching, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                int wait = firstSeconds;
+                while (true)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(wait)).ConfigureAwait(false);
+                    wait = everySeconds;
+                    int left;
+                    using (var rd = Reader()) left = Convert.ToInt32(Cmd(rd, "SELECT count(*) FROM ai_batch", Array.Empty<object?>()).ExecuteScalar());
+                    if (left == 0) return;
+                    try { AiBatchCheck(); }
+                    catch (Exception e) { System.Diagnostics.Debug.WriteLine($"AI batch check skipped: {e.Message}"); }   // offline or the database being replaced: next time
+                }
+            }
+            catch (Exception) { }   // the library was closed
+            finally { Interlocked.Exchange(ref aiWatching, 0); }
+        });
     }
 
     static string Text(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : "";

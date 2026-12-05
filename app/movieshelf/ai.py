@@ -66,6 +66,7 @@ def lang_name(lang):
     return LANG_ALIASES.get(lang.casefold(), lang)
 
 
+BATCH = {'anthropic', 'openai', 'google'}  # providers with a batch API (half price, answers within 24 hours)
 VISION = {'anthropic', 'openai', 'google', 'ollama', 'openai_compat', 'anthropic_compat'}  # providers whose models can read a picture (DeepSeek's chat model cannot)
 IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp'}
 MAX_IMAGE = 8 * 1024 * 1024
@@ -86,7 +87,46 @@ def plot_prompt(lang):
 
 
 class AiError(ValueError):
-    pass
+    def __init__(self, msg, code=0):
+        super().__init__(msg)
+        self.code = code   # the HTTP status when the provider refused the request
+
+
+def _batch_errors(r):
+    data = ((r.get('errors') or {}).get('data')) or []
+    return '; '.join(str(e.get('message') or '') for e in data if isinstance(e, dict))[:300] or 'the batch failed'
+
+
+def _inlined(o):
+    """Gemini: the list of answers of a finished batch, wherever the response puts it (response.inlinedResponses.inlinedResponses, ...)."""
+    if isinstance(o, dict):
+        for k in ('inlinedResponses', 'inlined_responses'):
+            v = o.get(k)
+            if isinstance(v, list):
+                return v
+            if isinstance(v, dict):
+                got = _inlined(v)
+                if got is not None:
+                    return got
+        for v in o.values():
+            if isinstance(v, dict):
+                got = _inlined(v)
+                if got is not None:
+                    return got
+    return None
+
+
+def batch_groups(reqs, most=5000, size=15_000_000):
+    """The requests split into batches small enough for every provider (Gemini takes about 20 MB inline, OpenAI 50,000 requests)."""
+    groups, cur, n = [], [], 0
+    for r in reqs:
+        b = len(r[1].encode('utf-8')) + len(r[2].encode('utf-8')) + 200
+        if cur and (len(cur) >= most or n + b > size):
+            groups.append(cur)
+            cur, n = [], 0
+        cur.append(r)
+        n += b
+    return groups + ([cur] if cur else [])
 
 
 def _current_claude(m):  # Claude models that take output_config.effort
@@ -134,23 +174,27 @@ class Client:
         if p[0] in CUSTOM and not self.url:
             raise AiError('Type the address of your custom provider in Settings → AI.')
 
+    def _raw(self, url, data=None, headers=None, timeout=120, method=None):
+        h = {'User-Agent': UA, **(headers or {})}
+        req = urllib.request.Request(url, data=data, headers=h, method=method or ('POST' if data is not None else 'GET'))
+        try:
+            with self.open(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            raise AiError(f'{self.p[1]}: HTTP {e.code}{_error_text(e.read().decode("utf-8", "replace"))}', e.code)
+        except (urllib.error.URLError, OSError) as e:
+            raise AiError(f'{self.p[1]} could not be reached: {getattr(e, "reason", e)}')
+
     def _call(self, url, body=None, headers=None, timeout=120):
-        h = {'User-Agent': UA, 'Accept': 'application/json', **(headers or {})}
+        h = {'Accept': 'application/json', **(headers or {})}
         data = None
         if body is not None:
             data = json.dumps(body).encode('utf-8')
             h['Content-Type'] = 'application/json'
-        req = urllib.request.Request(url, data=data, headers=h, method='POST' if body is not None else 'GET')
-        try:
-            with self.open(req, timeout=timeout) as r:
-                return json.loads(r.read().decode('utf-8') or '{}')
-        except urllib.error.HTTPError as e:
-            raise AiError(f'{self.p[1]}: HTTP {e.code}{_error_text(e.read().decode("utf-8", "replace"))}')
-        except (urllib.error.URLError, OSError) as e:
-            raise AiError(f'{self.p[1]} could not be reached: {getattr(e, "reason", e)}')
+        return json.loads(self._raw(url, data, h, timeout).decode('utf-8') or '{}')
 
-    def ask(self, system, user, max_tokens=4000, image=None):
-        """One question, one answer (text). image: (bytes, media type) sent with the question, for providers in VISION."""
+    def _request(self, system, user, max_tokens=4000, image=None):
+        """The request one question becomes: (path after the address, body, headers)."""
         if not self.model:
             raise AiError(f'Choose a model for {self.p[1]} in Settings → AI (press “List models”).')
         k = self.p[0]
@@ -158,7 +202,7 @@ class Client:
             raise AiError(f'{self.p[1]} cannot read pictures.')
         b64, mt = (base64.b64encode(image[0]).decode('ascii'), image[1]) if image else (None, None)
         if k in ('anthropic', 'anthropic_compat'):
-            h = {'anthropic-version': '2026-10-21', **({'x-api-key': self.key} if self.key else {})}
+            h = self._anthropic_headers()
             content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': mt, 'data': b64}}, {'type': 'text', 'text': user}] if image else user
             body = {'model': self.model, 'max_tokens': max_tokens, 'system': system, 'messages': [{'role': 'user', 'content': content}]}
             official = k == 'anthropic'   # effort and the refusal fallback exist on Anthropic's own API only
@@ -167,26 +211,153 @@ class Client:
             if official and _fallback_claude(self.model):
                 h['anthropic-beta'] = 'server-side-fallback-2026-07-01'
                 body['fallbacks'] = 'default'
-            r = self._call(self.url + '/v1/messages', body, h)
+            return '/v1/messages', body, h
+        if k in ('openai', 'deepseek', 'openai_compat'):
+            content = [{'type': 'text', 'text': user}, {'type': 'image_url', 'image_url': {'url': f'data:{mt};base64,{b64}'}}] if image else user
+            body = {'model': self.model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': content}]}
+            return '/chat/completions', body, self._bearer()
+        if k == 'google':
+            parts = ([{'inline_data': {'mime_type': mt, 'data': b64}}] if image else []) + [{'text': user}]
+            body = {'systemInstruction': {'parts': [{'text': system}]}, 'contents': [{'role': 'user', 'parts': parts}]}
+            return f'/models/{urllib.parse.quote(self._gmodel())}:generateContent', body, {'x-goog-api-key': self.key}
+        msg = {'role': 'user', 'content': user, **({'images': [b64]} if image else {})}
+        return '/api/chat', {'model': self.model, 'stream': False, 'messages': [{'role': 'system', 'content': system}, msg]}, {}
+
+    def _anthropic_headers(self):
+        return {'anthropic-version': '2026-10-21', **({'x-api-key': self.key} if self.key else {})}
+
+    def _bearer(self):
+        return {'Authorization': 'Bearer ' + self.key} if self.key else {}
+
+    def _gmodel(self):
+        return self.model[7:] if self.model.startswith('models/') else self.model
+
+    def _text(self, r):
+        """The text of one answer, in the shape the provider sends."""
+        k = self.p[0]
+        if k in ('anthropic', 'anthropic_compat'):
             if r.get('stop_reason') == 'refusal':
                 raise AiError('Claude declined this request.')
             return ''.join(b.get('text') or '' for b in r.get('content') or [] if b.get('type') == 'text')
         if k in ('openai', 'deepseek', 'openai_compat'):
-            content = [{'type': 'text', 'text': user}, {'type': 'image_url', 'image_url': {'url': f'data:{mt};base64,{b64}'}}] if image else user
-            body = {'model': self.model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': content}]}
-            r = self._call(self.url + '/chat/completions', body, {'Authorization': 'Bearer ' + self.key} if self.key else {})
             return ((r.get('choices') or [{}])[0].get('message') or {}).get('content') or ''
         if k == 'google':
-            m = self.model[7:] if self.model.startswith('models/') else self.model
-            parts = ([{'inline_data': {'mime_type': mt, 'data': b64}}] if image else []) + [{'text': user}]
-            body = {'systemInstruction': {'parts': [{'text': system}]}, 'contents': [{'role': 'user', 'parts': parts}]}
-            r = self._call(f'{self.url}/models/{urllib.parse.quote(m)}:generateContent', body, {'x-goog-api-key': self.key})
             parts = (((r.get('candidates') or [{}])[0].get('content') or {}).get('parts')) or []
             return ''.join(p.get('text') or '' for p in parts)
-        msg = {'role': 'user', 'content': user, **({'images': [b64]} if image else {})}
-        body = {'model': self.model, 'stream': False, 'messages': [{'role': 'system', 'content': system}, msg]}
-        r = self._call(self.url + '/api/chat', body, timeout=300)
         return (r.get('message') or {}).get('content') or ''
+
+    def ask(self, system, user, max_tokens=4000, image=None):
+        """One question, one answer (text). image: (bytes, media type) sent with the question, for providers in VISION."""
+        path, body, h = self._request(system, user, max_tokens, image)
+        return self._text(self._call(self.url + path, body, h, timeout=300 if self.p[0] == 'ollama' else 120))
+
+    # ---------- batch API: many questions sent at once, answered within 24 hours (usually much sooner) at half the price ----------
+    def can_batch(self):
+        return self.p[0] in BATCH
+
+    def batch_submit(self, reqs):
+        """reqs: [(id, system, user, max_tokens)] -> the batch's id at the provider."""
+        k = self.p[0]
+        if k == 'anthropic':
+            items = []
+            for cid, system, user, mt in reqs:
+                _, body, _ = self._request(system, user, mt)
+                body.pop('fallbacks', None)   # the refusal fallback is not available in a batch
+                items.append({'custom_id': cid, 'params': body})
+            r = self._call(self.url + '/v1/messages/batches', {'requests': items}, self._anthropic_headers())
+            return str(r.get('id') or '')
+        if k == 'openai':
+            lines = []
+            for cid, system, user, mt in reqs:
+                _, body, _ = self._request(system, user, mt)
+                lines.append(json.dumps({'custom_id': cid, 'method': 'POST', 'url': '/v1/chat/completions', 'body': body}, ensure_ascii=False))
+            fid = self._upload('\n'.join(lines).encode('utf-8'))
+            r = self._call(self.url + '/batches', {'input_file_id': fid, 'endpoint': '/v1/chat/completions', 'completion_window': '24h'}, self._bearer())
+            return str(r.get('id') or '')
+        if k == 'google':
+            items = []
+            for cid, system, user, mt in reqs:
+                _, body, _ = self._request(system, user, mt)
+                items.append({'request': body, 'metadata': {'key': cid}})
+            body = {'batch': {'display_name': 'MovieShelf translation', 'input_config': {'requests': {'requests': items}}}}
+            r = self._call(f'{self.url}/models/{urllib.parse.quote(self._gmodel())}:batchGenerateContent', body, {'x-goog-api-key': self.key})
+            return str(r.get('name') or (r.get('metadata') or {}).get('name') or '')
+        raise AiError(f'{self.p[1]} has no batch API.')
+
+    def _upload(self, data):
+        """OpenAI: the batch's requests as a JSONL file (purpose "batch") -> the file id."""
+        bound = 'movieshelf' + os.urandom(12).hex()
+        body = (f'--{bound}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nbatch\r\n'
+                f'--{bound}\r\nContent-Disposition: form-data; name="file"; filename="movieshelf.jsonl"\r\n'
+                'Content-Type: application/jsonl\r\n\r\n').encode('utf-8') + data + f'\r\n--{bound}--\r\n'.encode('utf-8')
+        r = json.loads(self._raw(self.url + '/files', body, {**self._bearer(), 'Accept': 'application/json',
+                                                             'Content-Type': f'multipart/form-data; boundary={bound}'}).decode('utf-8') or '{}')
+        if not r.get('id'):
+            raise AiError(f'{self.p[1]} did not take the batch file.')
+        return r['id']
+
+    def _gbatch(self, bid):
+        return self._call(f'{self.url}/{bid if bid.startswith("batches/") else "batches/" + bid}', headers={'x-goog-api-key': self.key}, timeout=60)
+
+    def batch_status(self, bid):
+        """{'state': 'running' | 'ended', 'done', 'total'}: ended also covers a cancelled, expired or failed batch (its answers are read)."""
+        k = self.p[0]
+        if k == 'anthropic':
+            r = self._call(f'{self.url}/v1/messages/batches/{bid}', headers=self._anthropic_headers(), timeout=60)
+            c = r.get('request_counts') or {}
+            done = sum(int(c.get(x) or 0) for x in ('succeeded', 'errored', 'canceled', 'expired'))
+            return {'state': 'ended' if r.get('processing_status') == 'ended' else 'running', 'done': done, 'total': done + int(c.get('processing') or 0)}
+        if k == 'openai':
+            r = self._call(f'{self.url}/batches/{bid}', headers=self._bearer(), timeout=60)
+            c = r.get('request_counts') or {}
+            ended = r.get('status') in ('completed', 'failed', 'expired', 'cancelled')
+            return {'state': 'ended' if ended else 'running', 'done': int(c.get('completed') or 0) + int(c.get('failed') or 0),
+                    'total': int(c.get('total') or 0), **({'error': _batch_errors(r)} if r.get('status') == 'failed' else {})}
+        r = self._gbatch(bid)
+        meta = r.get('metadata') or {}
+        state = str(meta.get('state') or r.get('state') or '')
+        stats = meta.get('batchStats') or meta.get('batch_stats') or {}
+        total = int(stats.get('requestCount') or 0)
+        ended = bool(r.get('done')) or state.endswith(('SUCCEEDED', 'FAILED', 'CANCELLED', 'EXPIRED'))
+        return {'state': 'ended' if ended else 'running', 'total': total,
+                'done': total - int(stats.get('pendingRequestCount') or 0) if total else 0}
+
+    def batch_results(self, bid, ids):
+        """{id: answer text} for the requests that were answered (ids: the request ids in the order they were sent)."""
+        k = self.p[0]
+        out = {}
+        if k == 'anthropic':
+            for line in self._raw(f'{self.url}/v1/messages/batches/{bid}/results', headers=self._anthropic_headers(), timeout=300).decode('utf-8').splitlines():
+                o = json.loads(line) if line.strip() else {}
+                res = o.get('result') or {}
+                if res.get('type') == 'succeeded' and (res.get('message') or {}).get('stop_reason') != 'refusal':
+                    out[o.get('custom_id')] = self._text(res.get('message') or {})
+            return out
+        if k == 'openai':
+            r = self._call(f'{self.url}/batches/{bid}', headers=self._bearer(), timeout=60)
+            if not r.get('output_file_id'):
+                return out
+            for line in self._raw(f'{self.url}/files/{r["output_file_id"]}/content', headers=self._bearer(), timeout=300).decode('utf-8').splitlines():
+                o = json.loads(line) if line.strip() else {}
+                resp = o.get('response') or {}
+                if resp.get('status_code') == 200:
+                    out[o.get('custom_id')] = self._text(resp.get('body') or {})
+            return out
+        found = _inlined(self._gbatch(bid)) or []
+        for i, item in enumerate(found):  # answers come in the order the requests were sent; a key is used when there is one
+            cid = ((item.get('metadata') or {}).get('key')) or (ids[i] if i < len(ids) else None)
+            if cid and item.get('response'):
+                out[cid] = self._text(item['response'])
+        return out
+
+    def batch_cancel(self, bid):
+        k = self.p[0]
+        if k == 'anthropic':
+            self._call(f'{self.url}/v1/messages/batches/{bid}/cancel', {}, self._anthropic_headers())
+        elif k == 'openai':
+            self._call(f'{self.url}/batches/{bid}/cancel', {}, self._bearer())
+        else:
+            self._call(f'{self.url}/{bid if bid.startswith("batches/") else "batches/" + bid}:cancel', {}, {'x-goog-api-key': self.key})
 
     def models(self):
         """The models this key can use, as the provider lists them."""
@@ -245,23 +416,42 @@ def _items(answer):
     return {str(x.get('id')): x for x in items if isinstance(x, dict) and x.get('id')}
 
 
-def translate_titles(client, lang, items):
-    """items: [{'id', 'title', 'orig', 'year'}] -> {id: title in lang} (only non-empty answers for the ids asked)."""
-    got = _items(client.ask(title_prompt(lang), json.dumps({'items': items}, ensure_ascii=False), 4000))
-    ids = {x['id'] for x in items}
+TITLE_TOKENS, PLOT_TOKENS = 4000, 12000
+
+
+def title_question(lang, items):
+    """(system, user, max_tokens) for a chunk of titles."""
+    return title_prompt(lang), json.dumps({'items': items}, ensure_ascii=False), TITLE_TOKENS
+
+
+def plot_question(lang, items):
+    return plot_prompt(lang), json.dumps({'items': items}, ensure_ascii=False), PLOT_TOKENS
+
+
+def read_titles(answer, ids):
+    """A titles answer -> {id: title} (only non-empty answers for the ids asked)."""
+    got = _items(answer)
     return {i: str(x.get('title') or '').strip() for i, x in got.items() if i in ids and str(x.get('title') or '').strip()}
 
 
-def translate_plots(client, lang, items):
-    """items: [{'id', 'title', 'plot', 'tagline'}] -> {id: (plot, tagline)} in lang."""
-    got = _items(client.ask(plot_prompt(lang), json.dumps({'items': items}, ensure_ascii=False), 12000))
-    ids = {x['id'] for x in items}
+def read_plots(answer, ids):
+    got = _items(answer)
     out = {}
     for i, x in got.items():
         p, t = str(x.get('plot') or '').strip(), str(x.get('tagline') or '').strip()
         if i in ids and (p or t):
             out[i] = (p, t)
     return out
+
+
+def translate_titles(client, lang, items):
+    """items: [{'id', 'title', 'orig', 'year'}] -> {id: title in lang} (only non-empty answers for the ids asked)."""
+    return read_titles(client.ask(*title_question(lang, items)), {x['id'] for x in items})
+
+
+def translate_plots(client, lang, items):
+    """items: [{'id', 'title', 'plot', 'tagline'}] -> {id: (plot, tagline)} in lang."""
+    return read_plots(client.ask(*plot_question(lang, items)), {x['id'] for x in items})
 
 
 def image_type(name):

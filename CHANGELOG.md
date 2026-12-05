@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### 💸 Half-price batch translation (both apps)
+- **Settings → AI → Translate many movies** has **Half price: send them as one batch** (on by default). With Anthropic, OpenAI or Google, all the movies go through the provider's batch API: half the usual price, answered within 24 hours (usually much sooner).
+- The answers are saved by themselves when they arrive: the app checks every two minutes, also after it was closed and opened again. The waiting batches are listed with how many requests are answered, a **Cancel** button (what was answered is still saved) and **Check now**.
+- Movies waiting in a batch are never sent twice; requests that come back without an answer are translated on the next run.
+- With DeepSeek, Ollama or a custom provider, or a model that cannot take a batch (the provider refuses it), the movies are translated one request at a time as before.
+
 ## 1.0.11 (2026-12-02)
 
 ### 🌐 Translate only what is missing (both apps)

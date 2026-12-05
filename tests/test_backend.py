@@ -1631,6 +1631,123 @@ class AiBatchAndPictures(TempLibrary):
                 self.lib.ai_image(b'x', 'notes.txt')
         finally:
             ai.ocr = orig
+class AiBatchApi(TempLibrary):
+    """Translate many movies through a provider's batch API (half price): sent, kept as waiting, collected when it ends.
+    A fake provider answers by address; nothing leaves the test."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls, self.routes = [], []
+        self.orig = ai.Client.__init__
+        test = self
+
+        def opener(req, timeout=0):
+            test.calls.append(req)
+            for frag, method, answer in test.routes:
+                if frag in req.full_url and req.get_method() == method:
+                    a = answer(req) if callable(answer) else answer
+                    if isinstance(a, Exception):
+                        raise a
+                    return _Resp(a if isinstance(a, bytes) else json.dumps(a).encode('utf-8'))
+            raise AssertionError(f'unexpected call {req.get_method()} {req.full_url}')
+
+        def init(c, *a, **k):
+            test.orig(c, *a, **k)
+            c.open = opener
+        ai.Client.__init__ = init
+        for tc in range(1, 46):
+            self.title(tc, f'Film {tc}', 2000 + tc % 30)
+            self.file(f'Film.{tc}.{2000 + tc % 30}.720p', tc)
+        self.lib.db.commit()
+
+    def tearDown(self):
+        ai.Client.__init__ = self.orig
+        super().tearDown()
+
+    def route(self, frag, method, answer):
+        self.routes.append((frag, method, answer))
+
+    @staticmethod
+    def titles(rng):
+        return json.dumps({'items': [{'id': f'tt{tc:07d}', 'title': f'فیلم {tc}'} for tc in rng]}, ensure_ascii=False)
+
+    def test_anthropic_batch_is_sent_kept_and_collected(self):
+        self.lib.save_settings({'ai_provider': 'anthropic', 'ai_key': 'k-1'})
+        self.route('/v1/messages/batches/msgbatch_1/results', 'GET', (json.dumps({'custom_id': 'title-00000', 'result': {'type': 'succeeded', 'message': {
+            'content': [{'type': 'text', 'text': self.titles(range(1, 41))}]}}}) + '\n' + json.dumps({'custom_id': 'title-00001', 'result': {
+                'type': 'errored', 'error': {'type': 'server_error'}}}) + '\n').encode('utf-8'))
+        self.route('/v1/messages/batches/msgbatch_1', 'GET', {'id': 'msgbatch_1', 'processing_status': 'ended',
+                                                             'request_counts': {'processing': 0, 'succeeded': 1, 'errored': 1}})
+        self.route('/v1/messages/batches', 'POST', {'id': 'msgbatch_1', 'processing_status': 'in_progress'})
+        self.lib._ai_watching = True   # no background checks during the test
+        self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles(), cheap=True)
+        sent = json.loads(self.calls[0].data)
+        self.assertEqual([r['custom_id'] for r in sent['requests']], ['title-00000', 'title-00001'])
+        p = sent['requests'][0]['params']
+        self.assertEqual((p['model'], p['max_tokens'], 'fallbacks' in p), ('claude-opus-5-5', 4000, False))
+        self.assertIn('movie titles into Persian', p['system'])
+        self.assertEqual(len(json.loads(p['messages'][0]['content'])['items']), 40)
+        self.assertEqual(self.calls[0].get_header('X-api-key'), 'k-1')
+        self.assertEqual([(b['id'], b['movies'], b['total']) for b in self.lib.ai_batches()], [('msgbatch_1', 45, 2)])
+        self.assertIn('as a batch', ' '.join(self.lib.job['log']))
+        plan = self.lib.ai_batch_plan('Persian', ['title'], self.lib.ai_batch_titles())
+        self.assertEqual((plan['work'], plan['waiting']), ([], 45))   # never sent twice while it waits
+        self.assertEqual(self.lib.ai_batch_check(), [])
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM ai_text').fetchone()[0], 40)
+        self.assertIn('5 came back without an answer', ' '.join(self.lib.job['log']))
+        self.assertEqual(self.lib.ai_batch_plan('Persian', ['title'], self.lib.ai_batch_titles())['todo'], 5)
+
+    def test_openai_batch_uploads_a_jsonl_file(self):
+        self.lib.save_settings({'ai_provider': 'openai', 'ai_key': 'k-2', 'ai_model': 'gpt-x'})
+        self.route('/v1/files/file-1/content', 'GET', (json.dumps({'custom_id': 'title-00000', 'response': {'status_code': 200, 'body': {
+            'choices': [{'message': {'content': self.titles(range(1, 41))}}]}}}) + '\n' + json.dumps({'custom_id': 'title-00001', 'response': {
+                'status_code': 200, 'body': {'choices': [{'message': {'content': self.titles(range(41, 46))}}]}}})).encode('utf-8'))
+        self.route('/v1/files', 'POST', {'id': 'file-in'})
+        self.route('/v1/batches/batch_1', 'GET', {'id': 'batch_1', 'status': 'completed', 'output_file_id': 'file-1', 'request_counts': {'total': 2, 'completed': 2, 'failed': 0}})
+        self.route('/v1/batches', 'POST', {'id': 'batch_1', 'status': 'validating'})
+        self.lib._ai_watching = True
+        self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles(), cheap=True)
+        up = self.calls[0]
+        self.assertIn('multipart/form-data; boundary=', up.get_header('Content-type'))
+        self.assertIn(b'name="purpose"\r\n\r\nbatch', up.data)
+        line = json.loads(up.data.split(b'\r\n\r\n')[2].split(b'\n')[0])
+        self.assertEqual((line['custom_id'], line['url'], line['body']['model']), ('title-00000', '/v1/chat/completions', 'gpt-x'))
+        self.assertEqual(json.loads(self.calls[1].data), {'input_file_id': 'file-in', 'endpoint': '/v1/chat/completions', 'completion_window': '24h'})
+        self.lib.ai_batch_check()
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM ai_text').fetchone()[0], 45)
+        self.assertEqual(self.lib.ai_batches(), [])
+
+    def test_google_batch_answers_come_in_order(self):
+        self.lib.save_settings({'ai_provider': 'google', 'ai_key': 'k-3', 'ai_model': 'gemini-x'})
+        ans = lambda rng: {'candidates': [{'content': {'parts': [{'text': self.titles(rng)}]}}]}
+        self.route('/batches/b1', 'GET', {'name': 'batches/b1', 'done': True, 'metadata': {'state': 'BATCH_STATE_SUCCEEDED'},
+                                          'response': {'inlinedResponses': {'inlinedResponses': [{'response': ans(range(1, 41))}, {'response': ans(range(41, 46))}]}}})
+        self.route('/models/gemini-x:batchGenerateContent', 'POST', {'name': 'batches/b1'})
+        self.lib._ai_watching = True
+        self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles(), cheap=True)
+        b = json.loads(self.calls[0].data)['batch']['input_config']['requests']['requests']
+        self.assertEqual([x['metadata']['key'] for x in b], ['title-00000', 'title-00001'])
+        self.assertIn('contents', b[0]['request'])
+        self.lib.ai_batch_check()
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM ai_text').fetchone()[0], 45)
+
+    def test_a_model_without_batches_falls_back_to_one_request_at_a_time(self):
+        self.lib.save_settings({'ai_provider': 'openai', 'ai_key': 'k', 'ai_model': 'gpt-x'})
+        import urllib.error
+        self.route('/v1/files', 'POST', lambda req: urllib.error.HTTPError(req.full_url, 400, 'bad', {}, io.BytesIO(b'{"error": {"message": "no batch"}}')))
+        answers = [self.titles(range(1, 41)), self.titles(range(41, 46))]
+        self.route('/chat/completions', 'POST', lambda req: {'choices': [{'message': {'content': answers.pop(0)}}]})
+        self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles(), cheap=True)
+        self.assertIn('one request at a time', ' '.join(self.lib.job['log']))
+        self.assertEqual(self.lib.db.execute('SELECT count(*) FROM ai_text').fetchone()[0], 45)
+        self.assertEqual(self.lib.ai_batches(), [])
+
+    def test_deepseek_has_no_batch_api_and_a_batch_for_another_provider_waits(self):
+        self.lib.save_settings({'ai_provider': 'deepseek', 'ai_key': 'k'})
+        self.assertFalse(self.lib._ai().can_batch())
+        self.lib.db.execute("INSERT INTO ai_batch(id, provider, lang, work, made, total) VALUES ('x', 'anthropic', 'Persian', '[]', 'now', 1)")
+        self.lib.db.commit()
+        self.assertIn('choose it again', self.lib.ai_batch_check()[0]['note'])
 
 
 class Updates(TempLibrary):

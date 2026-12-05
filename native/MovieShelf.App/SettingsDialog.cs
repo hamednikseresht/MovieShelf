@@ -695,6 +695,48 @@ internal sealed class SettingsWindow : ShellPage
         var y1 = new TextBox { PlaceholderText = "1990", Width = 90, FlowDirection = FlowDirection.LeftToRight };
         var y2 = new TextBox { PlaceholderText = "1999", Width = 90, FlowDirection = FlowDirection.LeftToRight };
         var again = new CheckBox { Content = Loc.T("Translate again what is already stored") };
+        var cheap = new CheckBox { Content = Loc.T("Half price: send them as one batch"), IsChecked = s.AiBatchApi };
+        cheap.Click += async (_, _) => await Change(x => x.AiBatchApi = cheap.IsChecked == true, null);
+        // the batches still waiting at the provider: one line each with Cancel, and Check now (a finished one is saved)
+        var waitPanel = new StackPanel { Spacing = 6 };
+        void ShowWaiting(List<AiWaitingBatch> list)
+        {
+            waitPanel.Children.Clear();
+            if (list.Count == 0) return;
+            waitPanel.Children.Add(Label("Waiting in a batch:"));
+            var cul = System.Globalization.CultureInfo.CurrentCulture;
+            foreach (var b in list)
+            {
+                string line = $"{b.Label} · {Loc.T(b.Lang)} · {Fmt("{0} movies", b.Movies.ToString("N0", cul))} · {Fmt("{0} of {1} requests answered", b.Done.ToString("N0", cul), b.Total.ToString("N0", cul))}"
+                              + (b.State == "cancelling" ? " · " + Loc.T("stopping") : "") + (b.Note.Length > 0 ? " · " + b.Note : "");
+                string id = b.Id;
+                var cancel = Btn("Cancel", async (sender, _) => await BatchCall(sender as Button, () => lib.AiBatchCancel(id)));
+                waitPanel.Children.Add(Row(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 560 }, cancel));
+            }
+            waitPanel.Children.Add(Row(Btn("Check now", async (sender, _) => await BatchCall(sender as Button, () => lib.AiBatchCheck()))));
+        }
+        async Task BatchCall(Button? b, Func<List<AiWaitingBatch>> call)
+        {
+            if (b != null) b.IsEnabled = false;
+            try
+            {
+                var list = await Task.Run(call);
+                ShowWaiting(list);
+                if (list.Count == 0) Say(Loc.T("All batch translations are back and saved."));
+                main.AiChanged();
+            }
+            catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                Say(e.Message, InfoBarSeverity.Error);
+                if (b != null) b.IsEnabled = true;
+            }
+        }
+        async Task LoadWaiting()
+        {
+            try { ShowWaiting(await Task.Run(lib.AiBatches)); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { }
+        }
+        _ = LoadWaiting();
         var go = Btn("Translate", async (sender, _) =>
         {
             string lg = lang.Text.Trim();
@@ -725,17 +767,23 @@ internal sealed class SettingsWindow : ShellPage
             AiBatchPlan plan;
             try { plan = await Task.Run(() => lib.AiBatchPlanFor(lg, fields, ids, redo)); }
             catch (Microsoft.Data.Sqlite.SqliteException e) { Say(e.Message, InfoBarSeverity.Error); return; }
-            if (plan.Work.Count == 0)   // everything chosen is translated already: nothing is sent
+            var cul = System.Globalization.CultureInfo.CurrentCulture;
+            if (plan.Work.Count == 0)   // everything chosen is translated already (or waiting in a batch): nothing is sent
             {
-                Say(Fmt("Everything you chose is already translated into {0}. Tick “Translate again what is already stored” to redo it.", plan.Lang), InfoBarSeverity.Informational);
+                Say(Fmt(plan.Waiting > 0 ? "Everything you chose is translated into {0} or waiting in a batch."
+                    : "Everything you chose is already translated into {0}. Tick “Translate again what is already stored” to redo it.", plan.Lang), InfoBarSeverity.Informational);
                 return;
             }
             try
             {
-                bool started = lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo), key: ("ai translation", plan.Lang, string.Join(",", fields)));
-                string what = Fmt(started ? "Started: {0} movies to translate." : "Queued: {0} movies to translate. It starts when the current job ends.",
-                    plan.Todo.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
-                Say(plan.Skipped > 0 ? what + " " + Fmt("{0} already translated are skipped.", plan.Skipped.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)) : what);
+                bool batch = cheap.IsChecked == true && AiClient.HasBatch(lib.LoadSettings().AiProvider);
+                bool started = lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo, cheap.IsChecked == true), key: ("ai translation", plan.Lang, string.Join(",", fields)));
+                string what = Fmt(batch ? "Sending {0} movies as a batch: half the price. The answers come within 24 hours, usually much sooner, and are saved when they arrive, even after a restart."
+                    : started ? "Started: {0} movies to translate." : "Queued: {0} movies to translate. It starts when the current job ends.", plan.Todo.ToString("N0", cul));
+                if (plan.Skipped > 0) what += " " + Fmt("{0} already translated are skipped.", plan.Skipped.ToString("N0", cul));
+                if (plan.Waiting > 0) what += " " + Fmt("{0} waiting in a batch are skipped.", plan.Waiting.ToString("N0", cul));
+                Say(what);
+                if (batch) { await Task.Delay(4000); await LoadWaiting(); }   // the batch shows under the button once it is sent
             }
             catch (Exception e) when (e is InvalidOperationException or ArgumentException) { Say(e.Message, InfoBarSeverity.Error); }
         }, accent: true);
@@ -744,7 +792,9 @@ internal sealed class SettingsWindow : ShellPage
             show,
             Heading("Translate many movies"),
             Note(Loc.T("Translates the titles and summaries of many movies at once, 40 titles or 8 summaries per request, and keeps them. Only movies not yet translated into this language are sent: the ones already translated are skipped, so a stopped run continues where it ended. They are sent to your AI provider, which may charge for use.")),
-            lang, Row(titles, plots), all, Row(years, y1, new TextBlock { Text = "–", VerticalAlignment = VerticalAlignment.Center }, y2), shown, again, Row(go));
+            lang, Row(titles, plots), all, Row(years, y1, new TextBlock { Text = "–", VerticalAlignment = VerticalAlignment.Center }, y2), shown, again, cheap,
+            Note(Loc.T("Anthropic, OpenAI and Google answer a batch within 24 hours (usually much sooner) for half the usual price. MovieShelf saves the answers when they arrive, even after a restart. With other providers, or a model that cannot take a batch, the movies are translated one request at a time.")),
+            Row(go), waitPanel);
     }
 
     // ---------- maintenance ----------

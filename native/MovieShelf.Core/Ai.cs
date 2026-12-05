@@ -13,6 +13,15 @@ public sealed record AiProvider(string Key, string Label, string DefaultModel, b
 /// <see cref="Ocr"/>: for a search by picture, the text Windows OCR read in it (null for a typed request).</summary>
 public sealed record AiSearchResult(string Query, List<string> Imdb, string Note, string? Ocr = null);
 
+/// <summary>The provider refused a request: <see cref="Status"/> is its HTTP status (a 400 from the batch API means the model cannot take a batch).</summary>
+public sealed class AiHttpException(int status, string message) : InvalidOperationException(message)
+{
+    public int Status { get; } = status;
+}
+
+/// <summary>How a batch sent to a provider is doing: ended (answers can be read; also when cancelled, expired or failed), requests answered, requests sent.</summary>
+public sealed record AiBatchStatus(bool Ended, int Done, int Total, string Error);
+
 /// <summary>Talks to the chosen AI provider over plain HTTPS: Anthropic (Messages API), OpenAI and DeepSeek (chat completions), Google (Gemini generateContent)
 /// Ollama on this PC (/api/chat), and custom servers that speak the OpenAI or the Anthropic API (openai_compat, anthropic_compat). No SDK: one small request per feature, and the app has no extra dependency.</summary>
 public sealed class AiClient
@@ -65,7 +74,7 @@ public sealed class AiClient
     {
         var (status, bytes) = await net.SendAsync(HttpMethod.Post, address, headers, Json(body), timeout, ct).ConfigureAwait(false);
         string text = Encoding.UTF8.GetString(bytes);
-        if (status >= 400) throw new InvalidOperationException($"{provider.Label}: HTTP {status}{ErrorText(text)}");
+        if (status >= 400) throw new AiHttpException(status, $"{provider.Label}: HTTP {status}{ErrorText(text)}");
         return JsonNode.Parse(text) ?? throw new InvalidOperationException($"{provider.Label} sent an empty answer.");
     }
 
@@ -88,6 +97,14 @@ public sealed class AiClient
     /// <summary>One question with a picture (<paramref name="mediaType"/> like image/jpeg), one answer (text). Only for providers that <see cref="ReadsImages"/>.</summary>
     public async Task<string> AskAsync(string system, string user, byte[]? image, string mediaType, int maxTokens = 4000, CancellationToken ct = default)
     {
+        var (path, body, h) = Request(system, user, image, mediaType, maxTokens);
+        var r = await PostAsync(url + path, body, h, ct, timeout: provider.Key == "ollama" ? 300 : 120).ConfigureAwait(false);
+        return ReadText(r);
+    }
+
+    /// <summary>The request one question becomes: the path after the address, the body and the headers.</summary>
+    (string Path, JsonObject Body, List<KeyValuePair<string, string>> Headers) Request(string system, string user, byte[]? image, string mediaType, int maxTokens)
+    {
         if (model.Length == 0) throw new InvalidOperationException($"Choose a model for {provider.Label} in Settings → AI (press “List models”).");
         if (image != null && !ReadsImages(provider.Key)) throw new InvalidOperationException($"{provider.Label} cannot read pictures.");
         string b64 = image == null ? "" : Convert.ToBase64String(image);
@@ -98,8 +115,7 @@ public sealed class AiClient
             case "anthropic_compat":
             {
                 bool own = provider.Key == "anthropic";   // output_config, fallbacks and the beta header are for Anthropic's own API only
-                if (own || key.Length > 0) h.Add(new("x-api-key", key));
-                h.Add(new("anthropic-version", "2026-10-21"));
+                h.AddRange(AnthropicHeaders());
                 var body = new JsonObject
                 {
                     ["model"] = model, ["max_tokens"] = maxTokens, ["system"] = system,
@@ -117,16 +133,13 @@ public sealed class AiClient
                     h.Add(new("anthropic-beta", "server-side-fallback-2026-07-01"));
                     body["fallbacks"] = "default";
                 }
-                var r = await PostAsync(url + "/v1/messages", body, h, ct).ConfigureAwait(false);
-                if ((string?)r["stop_reason"] == "refusal") throw new InvalidOperationException("Claude declined this request.");
-                var text = string.Concat((r["content"] as JsonArray ?? new()).Where(b => (string?)b?["type"] == "text").Select(b => (string?)b!["text"]));
-                return text;
+                return ("/v1/messages", body, h);
             }
             case "openai":
             case "deepseek":
             case "openai_compat":
             {
-                if (provider.Key != "openai_compat" || key.Length > 0) h.Add(new("Authorization", "Bearer " + key));
+                h.AddRange(Bearer());
                 var body = new JsonObject
                 {
                     ["model"] = model,
@@ -138,8 +151,7 @@ public sealed class AiClient
                             new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = $"data:{mediaType};base64,{b64}" } }),
                     }),
                 };
-                var r = await PostAsync(url + "/chat/completions", body, h, ct).ConfigureAwait(false);
-                return (string?)r["choices"]?[0]?["message"]?["content"] ?? "";
+                return ("/chat/completions", body, h);
             }
             case "google":
             {
@@ -151,10 +163,7 @@ public sealed class AiClient
                         ? new JsonArray(new JsonObject { ["text"] = user })
                         : new JsonArray(new JsonObject { ["inline_data"] = new JsonObject { ["mime_type"] = mediaType, ["data"] = b64 } }, new JsonObject { ["text"] = user }) }),
                 };
-                string m = model.StartsWith("models/", StringComparison.Ordinal) ? model[7..] : model;
-                var r = await PostAsync($"{url}/models/{Uri.EscapeDataString(m)}:generateContent", body, h, ct).ConfigureAwait(false);
-                var parts = r["candidates"]?[0]?["content"]?["parts"] as JsonArray ?? new();
-                return string.Concat(parts.Select(p => (string?)p?["text"]));
+                return ($"/models/{Uri.EscapeDataString(GoogleModel)}:generateContent", body, h);
             }
             default:   // ollama
             {
@@ -164,10 +173,232 @@ public sealed class AiClient
                     ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = user }),
                 };
                 if (image != null) body["messages"]![1]!["images"] = new JsonArray(b64);
-                var r = await PostAsync(url + "/api/chat", body, h, ct, timeout: 300).ConfigureAwait(false);
-                return (string?)r["message"]?["content"] ?? "";
+                return ("/api/chat", body, h);
             }
         }
+    }
+
+    List<KeyValuePair<string, string>> AnthropicHeaders()
+    {
+        var h = new List<KeyValuePair<string, string>>();
+        if (provider.Key == "anthropic" || key.Length > 0) h.Add(new("x-api-key", key));
+        h.Add(new("anthropic-version", "2026-10-21"));
+        return h;
+    }
+
+    List<KeyValuePair<string, string>> Bearer() =>
+        provider.Key != "openai_compat" || key.Length > 0 ? new() { new("Authorization", "Bearer " + key) } : new();
+
+    string GoogleModel => model.StartsWith("models/", StringComparison.Ordinal) ? model[7..] : model;
+
+    /// <summary>The text of one answer, in the shape the provider sends.</summary>
+    string ReadText(JsonNode r)
+    {
+        switch (provider.Key)
+        {
+            case "anthropic":
+            case "anthropic_compat":
+                if ((string?)r["stop_reason"] == "refusal") throw new InvalidOperationException("Claude declined this request.");
+                return string.Concat((r["content"] as JsonArray ?? new()).Where(b => (string?)b?["type"] == "text").Select(b => (string?)b!["text"]));
+            case "openai":
+            case "deepseek":
+            case "openai_compat":
+                return (string?)r["choices"]?[0]?["message"]?["content"] ?? "";
+            case "google":
+                return string.Concat((r["candidates"]?[0]?["content"]?["parts"] as JsonArray ?? new()).Select(p => (string?)p?["text"]));
+            default:
+                return (string?)r["message"]?["content"] ?? "";
+        }
+    }
+
+    // ---------- batch API: many questions sent at once, answered within 24 hours (usually much sooner) at half the price ----------
+
+    /// <summary>True for providers with a batch API (Anthropic, OpenAI, Google), as in the Python app.</summary>
+    public static bool HasBatch(string? key) => key is "anthropic" or "openai" or "google";
+
+    public bool CanBatch => HasBatch(provider.Key);
+    public string ProviderKey => provider.Key;
+    public string ProviderLabel => provider.Label;
+
+    async Task<byte[]> GetAsync(string address, List<KeyValuePair<string, string>> headers, CancellationToken ct, double timeout = 60)
+    {
+        var (status, bytes) = await net.SendAsync(HttpMethod.Get, address, headers, null, timeout, ct).ConfigureAwait(false);
+        if (status >= 400) throw new AiHttpException(status, $"{provider.Label}: HTTP {status}{ErrorText(Encoding.UTF8.GetString(bytes))}");
+        return bytes;
+    }
+
+    async Task<JsonNode> GetJsonAsync(string address, List<KeyValuePair<string, string>> headers, CancellationToken ct) =>
+        JsonNode.Parse(Encoding.UTF8.GetString(await GetAsync(address, headers, ct).ConfigureAwait(false))) ?? new JsonObject();
+
+    static IEnumerable<JsonNode> Lines(byte[] data) =>
+        Encoding.UTF8.GetString(data).Split('\n').Where(l => l.Trim().Length > 0).Select(l => JsonNode.Parse(l)).Where(n => n != null).Select(n => n!);
+
+    string GoogleBatch(string id) => $"{url}/{(id.StartsWith("batches/", StringComparison.Ordinal) ? id : "batches/" + id)}";
+
+    /// <summary>Sends the questions as one batch: (request id, system, user, max tokens). Returns the batch's id at the provider.</summary>
+    public async Task<string> BatchSubmitAsync(IReadOnlyList<(string Id, string System, string User, int MaxTokens)> reqs, CancellationToken ct = default)
+    {
+        switch (provider.Key)
+        {
+            case "anthropic":
+            {
+                var items = new JsonArray();
+                foreach (var q in reqs)
+                {
+                    var body = Request(q.System, q.User, null, "", q.MaxTokens).Body;
+                    body.Remove("fallbacks");   // the refusal fallback is not available in a batch
+                    items.Add(new JsonObject { ["custom_id"] = q.Id, ["params"] = body });
+                }
+                var h = AnthropicHeaders();
+                h.Add(new("Accept", "application/json"));
+                var r = await PostAsync(url + "/v1/messages/batches", new JsonObject { ["requests"] = items }, h, ct).ConfigureAwait(false);
+                return (string?)r["id"] ?? "";
+            }
+            case "openai":
+            {
+                var lines = new StringBuilder();
+                foreach (var q in reqs)
+                    lines.Append(new JsonObject { ["custom_id"] = q.Id, ["method"] = "POST", ["url"] = "/v1/chat/completions",
+                        ["body"] = Request(q.System, q.User, null, "", q.MaxTokens).Body }.ToJsonString()).Append('\n');
+                using var form = new MultipartFormDataContent();
+                form.Add(new StringContent("batch"), "purpose");
+                var file = new ByteArrayContent(Encoding.UTF8.GetBytes(lines.ToString()));
+                file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/jsonl");
+                form.Add(file, "file", "movieshelf.jsonl");
+                var (status, bytes) = await net.SendAsync(HttpMethod.Post, url + "/files", Bearer(), form, 300, ct).ConfigureAwait(false);
+                string text = Encoding.UTF8.GetString(bytes);
+                if (status >= 400) throw new AiHttpException(status, $"{provider.Label}: HTTP {status}{ErrorText(text)}");
+                string fid = (string?)JsonNode.Parse(text)?["id"] ?? throw new InvalidOperationException($"{provider.Label} did not take the batch file.");
+                var r = await PostAsync(url + "/batches", new JsonObject { ["input_file_id"] = fid, ["endpoint"] = "/v1/chat/completions", ["completion_window"] = "24h" },
+                    Bearer(), ct).ConfigureAwait(false);
+                return (string?)r["id"] ?? "";
+            }
+            case "google":
+            {
+                var items = new JsonArray();
+                foreach (var q in reqs)
+                    items.Add(new JsonObject { ["request"] = Request(q.System, q.User, null, "", q.MaxTokens).Body, ["metadata"] = new JsonObject { ["key"] = q.Id } });
+                var body = new JsonObject { ["batch"] = new JsonObject { ["display_name"] = "MovieShelf translation",
+                    ["input_config"] = new JsonObject { ["requests"] = new JsonObject { ["requests"] = items } } } };
+                var r = await PostAsync($"{url}/models/{Uri.EscapeDataString(GoogleModel)}:batchGenerateContent", body,
+                    new() { new("x-goog-api-key", key) }, ct).ConfigureAwait(false);
+                return (string?)r["name"] ?? (string?)r["metadata"]?["name"] ?? "";
+            }
+            default: throw new InvalidOperationException($"{provider.Label} has no batch API.");
+        }
+    }
+
+    /// <summary>How a batch is doing. Ended also covers a cancelled, expired or failed batch: its answers are read all the same.</summary>
+    public async Task<AiBatchStatus> BatchStatusAsync(string id, CancellationToken ct = default)
+    {
+        static int I(JsonNode? n) => n is JsonValue v && (v.TryGetValue<int>(out var i) || (v.TryGetValue<string>(out var s) && int.TryParse(s, out i))) ? i : 0;
+        switch (provider.Key)
+        {
+            case "anthropic":
+            {
+                var r = await GetJsonAsync($"{url}/v1/messages/batches/{id}", AnthropicHeaders(), ct).ConfigureAwait(false);
+                var c = r["request_counts"];
+                int done = I(c?["succeeded"]) + I(c?["errored"]) + I(c?["canceled"]) + I(c?["expired"]);
+                return new AiBatchStatus((string?)r["processing_status"] == "ended", done, done + I(c?["processing"]), "");
+            }
+            case "openai":
+            {
+                var r = await GetJsonAsync($"{url}/batches/{id}", Bearer(), ct).ConfigureAwait(false);
+                var c = r["request_counts"];
+                string st = (string?)r["status"] ?? "";
+                string err = st == "failed" ? string.Join("; ", (r["errors"]?["data"] as JsonArray ?? new()).Select(e => (string?)e?["message"])) : "";
+                return new AiBatchStatus(st is "completed" or "failed" or "expired" or "cancelled", I(c?["completed"]) + I(c?["failed"]), I(c?["total"]),
+                    st == "failed" && err.Length == 0 ? "the batch failed" : err);
+            }
+            default:
+            {
+                var r = await GetJsonAsync(GoogleBatch(id), new() { new("x-goog-api-key", key) }, ct).ConfigureAwait(false);
+                string state = (string?)r["metadata"]?["state"] ?? (string?)r["state"] ?? "";
+                var stats = r["metadata"]?["batchStats"] ?? r["metadata"]?["batch_stats"];
+                int total = I(stats?["requestCount"]);
+                bool ended = (r["done"] is JsonValue d && d.TryGetValue<bool>(out var dn) && dn)
+                             || new[] { "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED" }.Any(x => state.EndsWith(x, StringComparison.Ordinal));
+                return new AiBatchStatus(ended, total > 0 ? total - I(stats?["pendingRequestCount"]) : 0, total, "");
+            }
+        }
+    }
+
+    /// <summary>The answers of a finished batch: request id → text, for the requests that were answered (<paramref name="ids"/>: in the order sent).</summary>
+    public async Task<Dictionary<string, string>> BatchResultsAsync(string id, IReadOnlyList<string> ids, CancellationToken ct = default)
+    {
+        var out_ = new Dictionary<string, string>();
+        switch (provider.Key)
+        {
+            case "anthropic":
+                foreach (var o in Lines(await GetAsync($"{url}/v1/messages/batches/{id}/results", AnthropicHeaders(), ct, 300).ConfigureAwait(false)))
+                {
+                    var res = o["result"];
+                    if ((string?)res?["type"] != "succeeded" || (string?)res?["message"]?["stop_reason"] == "refusal") continue;
+                    if ((string?)o["custom_id"] is string cid) out_[cid] = ReadText(res!["message"]!);
+                }
+                return out_;
+            case "openai":
+            {
+                var b = await GetJsonAsync($"{url}/batches/{id}", Bearer(), ct).ConfigureAwait(false);
+                if ((string?)b["output_file_id"] is not string fid || fid.Length == 0) return out_;
+                foreach (var o in Lines(await GetAsync($"{url}/files/{fid}/content", Bearer(), ct, 300).ConfigureAwait(false)))
+                    if (o["response"]?["status_code"] is JsonValue sc && sc.TryGetValue<int>(out int code) && code == 200 && (string?)o["custom_id"] is string cid)
+                        out_[cid] = ReadText(o["response"]!["body"] ?? new JsonObject());
+                return out_;
+            }
+            default:
+            {
+                var list = Inlined(await GetJsonAsync(GoogleBatch(id), new() { new("x-goog-api-key", key) }, ct).ConfigureAwait(false)) ?? new JsonArray();
+                for (int i = 0; i < list.Count; i++)   // answers come in the order the requests were sent; a key is used when there is one
+                {
+                    string? cid = (string?)list[i]?["metadata"]?["key"] ?? (i < ids.Count ? ids[i] : null);
+                    if (cid != null && list[i]?["response"] is JsonNode resp) out_[cid] = ReadText(resp);
+                }
+                return out_;
+            }
+        }
+    }
+
+    /// <summary>Gemini: the list of answers of a finished batch, wherever the response puts it (response.inlinedResponses.inlinedResponses, …).</summary>
+    static JsonArray? Inlined(JsonNode? n)
+    {
+        if (n is not JsonObject o) return null;
+        foreach (var k in new[] { "inlinedResponses", "inlined_responses" })
+        {
+            if (o[k] is JsonArray a) return a;
+            if (o[k] is JsonObject inner && Inlined(inner) is JsonArray got) return got;
+        }
+        foreach (var (_, v) in o)
+            if (v is JsonObject child && Inlined(child) is JsonArray got) return got;
+        return null;
+    }
+
+    /// <summary>Asks the provider to stop a batch; what it answered already can still be read.</summary>
+    public async Task BatchCancelAsync(string id, CancellationToken ct = default)
+    {
+        switch (provider.Key)
+        {
+            case "anthropic": await PostAsync($"{url}/v1/messages/batches/{id}/cancel", new JsonObject(), AnthropicHeaders(), ct).ConfigureAwait(false); break;
+            case "openai": await PostAsync($"{url}/batches/{id}/cancel", new JsonObject(), Bearer(), ct).ConfigureAwait(false); break;
+            default: await PostAsync(GoogleBatch(id) + ":cancel", new JsonObject(), new() { new("x-goog-api-key", key) }, ct).ConfigureAwait(false); break;
+        }
+    }
+
+    /// <summary>The requests split into batches small enough for every provider (Gemini takes about 20 MB inline, OpenAI 50,000 requests).</summary>
+    public static List<List<T>> BatchGroups<T>(IReadOnlyList<T> reqs, Func<T, int> size, int most = 5000, int limit = 15_000_000)
+    {
+        var groups = new List<List<T>>();
+        var cur = new List<T>();
+        int n = 0;
+        foreach (var r in reqs)
+        {
+            int b = size(r) + 200;
+            if (cur.Count > 0 && (cur.Count >= most || n + b > limit)) { groups.Add(cur); cur = new(); n = 0; }
+            cur.Add(r);
+            n += b;
+        }
+        if (cur.Count > 0) groups.Add(cur);
+        return groups;
     }
 
     /// <summary>The models this key can use, as the provider lists them.</summary>

@@ -71,6 +71,7 @@ public partial class App : Application
                 return;
             }
             Loc.IsFa = Lib.LoadSettings().Language == "fa";
+            Lib.AiWatch();   // translations sent in a batch before the last close are collected when they are ready
             Main = new MainWindow();
             Main.Activate();
         }
