@@ -77,7 +77,7 @@ public sealed partial class MainWindow
         FaEditor.Visibility = Visibility.Collapsed;
         PosterBox.Visibility = Visibility.Collapsed;
 
-        // Settings → AI → Show titles in: the stored title in that language heads the pane, and the title it replaces shows below it
+        // Settings → Appearance → Movie titles in: the title in that language heads the pane, and the title it replaces shows below it
         string shown = m.TitleIn(MovieItem.TitleLang), prim = shown != m.Display ? m.Display : m.Title;
         DetailTitle.Text = shown;
         if (shown != m.Display) DetailTitle.FlowDirection = WinKit.DirOf(shown);

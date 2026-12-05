@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### 🗃️ Separate lists (both apps)
+- Keep several libraries, for example your home collection, the children's films or a friend's disk. Each list has its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups; only the IMDb data and posters are shared, so nothing big is downloaded twice
+- The list name sits at the left of the title bar: click it to switch, or press **Alt+1** to **Alt+9**. The Python app switches in place; the Windows app restarts on the other list. A running job is stopped first, after asking
+- **New list…** opens the new list with the first-run steps. **Rename or remove lists…** renames a list or removes it; a removed list's folder is moved aside to `lists\removed`, never deleted
+
+### 👋 First-run steps (both apps)
+- The first start (and every new list) walks through six steps, with nothing else of the app showing meanwhile: **Name**, **Movies** (a movie folder, a list file or both), **IMDb data** (download now, or **Later** and press Update when ready), **Keys** (optional TMDB and OMDb), **Internet** (checks that the IMDb data can be reached and the keys work) and **Start** (a summary)
+- **Load a backup instead** is still on the first step
+- With the IMDb data put off, the empty library says so and has an **Update** button
+
+### 📦 Copy movie files (both apps)
+- Filter the library (year, director, actor, writer, rating, quality, anything) or select movies, then copy their files to another folder or drive: the copy button in the command bar, **Copy files…** in the selection bar, or **Copy its files to…** in the movie menu
+- A movie with a folder of its own is copied as the whole folder, with subtitles and extras; otherwise the file and the same-named files beside it. The dialog shows how many files and how much space first
+- The originals are never changed, files already in the destination are skipped (never overwritten), a half-copied file is removed, and the progress shows on the strip with **Stop**
+
+### 🖱️ Movie menu (both apps)
+- Right-click a poster or a table row (or press the Menu key or Shift+F10): Open, favorites, watched, My rating, Show in folder, Fix match / Find on IMDb, Open on IMDb, Copy the title, Copy the IMDb link, Copy its files to… and Select. In selection mode it acts on all the selected movies
+
+### 🔤 Movie titles in (both apps)
+- **Settings → Appearance → Movie titles in** chooses the language of the titles on the posters, in the table and on the movie page: English (the usual title), the original language, Persian, or any language you have AI title translations in. It moved here from Settings → AI and is saved with the list, so both apps agree
+
+### 🐞 Report a crash on GitHub (both apps)
+- An unexpected error is kept, and MovieShelf offers to report it (at once, or at the next start). **Report on GitHub** opens a new issue with the version, the system and the error filled in; your user name is removed from the paths and nothing is sent until you press Submit. **Details** shows the text, **Not now** hides it
+
+### 🔧 Fixes
+- The update check at the first start no longer saved the settings early, which made the first-run **Start** fail with "already set up"
+
 ### 💸 Half-price batch translation (both apps)
 - **Settings → AI → Translate many movies** has **Half price: send them as one batch** (on by default). With Anthropic, OpenAI or Google, all the movies go through the provider's batch API: half the usual price, answered within 24 hours (usually much sooner).
 - The answers are saved by themselves when they arrive: the app checks every two minutes, also after it was closed and opened again. The waiting batches are listed with how many requests are answered, a **Cancel** button (what was answered is still saved) and **Check now**.

@@ -46,12 +46,16 @@
 </table>
 <p><code>Setup.bat --no-run</code> installs without starting MovieShelf. If a step fails, Setup prints a hint under it. Fix the cause and run Setup.bat again: it continues where it stopped.</p>
 <h3>The first start</h3>
-<p>The first time MovieShelf opens, it asks how you want to start:</p>
-<ul>
-<li><b>Load a backup</b>: choose a full backup (.zip) made on this or another PC. The library, settings, API keys, list files and posters come back. Anything the backup does not hold (such as the IMDb data) is downloaded afterwards.</li>
-<li><b>Start with the defaults</b>: fill in the <b>Movie folder</b> (MovieShelf goes through it by itself and lists every movie it finds) and, if you have one, the <b>Movie list (optional)</b> (a .txt or .csv file with movie names, or a folder of them). One of the two is enough. Then press <b>Start</b>.</li>
-</ul>
-<p>After that, a short intro shows you around the app (see <b>The first-run intro</b>).</p>
+<p>The first time MovieShelf opens (and each time you make a new list), a few steps set up the library. Nothing else of the app shows until they are done. The dots at the top show where you are, and <b>Back</b> returns to an earlier step.</p>
+<ol>
+<li><b>Name</b>: give the list a name, for example <i>Home</i>. You can keep several lists later (see <b>Separate lists</b>). If you have a full backup (.zip) from this or another PC, press <b>Load a backup instead</b>: the library, settings, API keys, list files and posters come back, and anything the backup does not hold (such as the IMDb data) is downloaded afterwards.</li>
+<li><b>Movies</b>: fill in the <b>Movie folder</b> (MovieShelf goes through it by itself and lists every movie it finds), the <b>Movie list</b> (a .txt or .csv file with movie names, or a folder of them), or both. One is enough.</li>
+<li><b>IMDb data</b>: MovieShelf finds your movies in IMDb’s free data (about 2 GB, 10 to 20 minutes to download and prepare, once). Choose <b>Download it now</b> (recommended) or <b>Later</b>. With Later, nothing is downloaded and the library stays empty until you press <b>Update</b>. When another list already downloaded the data, this step only says so: lists share it.</li>
+<li><b>Keys</b> (optional): a TMDB key and an OMDb key add posters in better quality, plots, cast photos and critic scores. Leave them empty if you like; they can be added later in Settings → Online data.</li>
+<li><b>Internet</b>: MovieShelf checks that it can reach the IMDb data and that the keys work. A key that does not work is not saved. Without a connection you can still go on with Later, or press <b>Check again</b>.</li>
+<li><b>Start</b>: a summary of your choices. <b>Start</b> saves them and, unless you chose Later, builds the library.</li>
+</ol>
+<p>If you made a new list by mistake, the first step also offers to open a list you already have. After that, a short intro shows you around the app (see <b>The first-run intro</b>).</p>
 <h3>The first update</h3>
 <p>After <b>Start</b>, MovieShelf builds your library. Plan for about 10 to 20 minutes. A progress strip under the title bar shows how far it is.</p>
 <ol>
@@ -333,6 +337,33 @@
 </ol>
 <h3>Statistics</h3>
 <p>Totals (movies, files, average rating, total length, watched, need review) and charts by decade, genre, director, actor, quality, IMDb rating and country. Click a bar to filter the library by it; click a director or actor to open their profile.</p>
+<h3>The movie menu</h3>
+<p>Right-click a poster or a table row (or press the <kbd>Menu</kbd> key, or <kbd>Shift</kbd>+<kbd>F10</kbd>, on the focused one) for a menu of what you can do with that movie: <b>Open</b>, <b>Add to favorites</b>, <b>Mark as watched</b>, <b>My rating</b>, <b>Show in folder</b>, <b>Wrong movie? Fix match</b> (or <b>Find on IMDb</b>), <b>Open on IMDb</b>, <b>Copy the title</b>, <b>Copy the IMDb link</b>, <b>Copy its files to…</b> and <b>Select this movie</b>. In selection mode, right-clicking a selected movie acts on all the selected movies at once.</p>
+<h3>Copy movie files</h3>
+<p>Copies the files of some of your movies to another folder or drive, for example to take a set of films to a friend or onto a USB drive.</p>
+<ol>
+<li>Choose the movies: filter the library by year, director, actor, writer, rating, quality or anything else, or select movies.</li>
+<li>Press the copy button in the command bar (two pages), <b>Copy files…</b> in the selection bar, or <b>Copy its files to…</b> in the movie menu.</li>
+<li>Under <b>Which movies</b>, choose the movies shown or the selected movies. The dialog shows how many files and how much space they take.</li>
+<li>Type or choose the folder in <b>Copy to this folder</b> and press <b>Copy</b>.</li>
+</ol>
+<p>A movie that has a folder of its own is copied as the whole folder, with its subtitles and extras. A movie whose file sits among others is copied with the files beside it that share its name (subtitles, for example). The originals are never changed or moved. A file or folder that is already in the destination is skipped, never overwritten. The progress shows on the strip under the title bar, and <b>Stop</b> stops it; a half-copied file is removed.</p>
+</section>
+
+<section id="lists">
+<h2>Separate lists</h2>
+<p>A list is a library of its own: for example your home collection, the children’s films, or a friend’s disk you keep track of. Each list has its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups. Only the IMDb data and the posters are shared, so nothing big is downloaded twice.</p>
+<h3>Switch lists</h3>
+<ol>
+<li>Click the list name at the left of the title bar.</li>
+<li>Choose a list. <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>Alt</kbd>+<kbd>9</kbd> open the first nine lists directly.</li>
+</ol>
+<p>Switching closes the open list and opens the other one in place; the page reloads in a moment. If an update or another job is running in the open list, MovieShelf asks first: <b>Stop it and switch</b> stops it (what it already finished is kept).</p>
+<h3>Make, rename or remove a list</h3>
+<ul>
+<li><b>New list…</b>: type a name and press <b>Create and open</b>. The new list opens with the first-run steps (see <b>Setup and first start</b>).</li>
+<li><b>Rename or remove lists…</b>: <b>Rename</b> changes a name. <b>Remove</b> takes a list out of MovieShelf; the list that is open cannot be removed. A removed list is not deleted: its folder is moved to <code>lists\removed</code> in the MovieShelf data folder.</li>
+</ul>
 </section>
 
 <section id="check">
@@ -525,11 +556,11 @@
 </ol>
 <p>It runs in the background, like an update, with its progress on the strip under the title bar. You can close Settings. <b>Stop</b> on the strip stops it. Movies already translated are skipped, so when you start it again it continues where it stopped.</p>
 <p><b>Half price with a batch.</b> With Anthropic, OpenAI or Google, tick <b>Half price: send them as one batch</b> (it is on at first). All the movies go to the provider in one batch, which it answers within 24 hours, usually much sooner, for half its usual price. MovieShelf checks every two minutes and saves the answers when they arrive, even if you closed it in between and opened it again later. While a batch waits, Settings → AI lists it under the button with how many requests are answered, a <b>Cancel</b> button (what was already answered is still saved) and <b>Check now</b>. Movies waiting in a batch are not sent again. Keep the same provider chosen until the batch is back: only the provider it was sent to can answer it. With DeepSeek, Ollama or a custom provider, or a model that cannot take a batch, the movies are translated one request at a time, as before.</p>
-<h3>Saved translations and Show titles in</h3>
+<h3>Saved translations and the title language</h3>
 <ul>
 <li>Each movie shows <b>Saved translations</b>: one button per language. Press one to read the title, tagline and plot in it.</li>
 <li>Search finds a movie by its translated title, so you can type the title in your own language.</li>
-<li><b>Show titles in</b> (Settings → AI) puts the translated titles on the posters, in the table and in the movie details. A movie without a translated title keeps its usual title. Choose <b>Original titles</b> to go back.</li>
+<li><b>Movie titles in</b> (Settings → Appearance) chooses the language of the titles on the posters, in the table and on the movie page: English (the usual title), the original language, Persian, or any language you have AI translations of titles in. A movie without a title in that language keeps its usual title.</li>
 </ul>
 <div class="note"><b>Privacy:</b> only what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you choose. Your library list, files and notes are not sent. Your key is kept in your own settings file.</div>
 </section>
@@ -550,6 +581,7 @@
 <li><b>Theme</b>: Light, Dark or System.</li>
 <li><b>Poster size</b>: Small, Medium or Large.</li>
 <li><b>Language</b>: English or فارسی, for the menus and this help. Movie data stays as it is.</li>
+<li><b>Movie titles in</b>: the language of the movie titles in the grid, the table and the movie page (English, original, Persian, or a language of your AI translations). It is saved with the list, so both apps show the same titles.</li>
 <li><b>Default layout</b>: Posters or Table.</li>
 </ul>
 <h3>Online data</h3>
@@ -559,7 +591,7 @@
 <li><b>OMDb API key</b>: fills the Rotten Tomatoes and Metacritic scores that Wikidata does not have. Get one at omdbapi.com (free: 1,000 titles a day; the rest continue on the next update).</li>
 </ul>
 <h3>AI</h3>
-<p>Provider, API key, model, server address and translation language, plus <b>Translate many movies</b> and <b>Show titles in</b>. See <b>AI features</b>.</p>
+<p>Provider, API key, model, server address and translation language, plus <b>Translate many movies</b>. See <b>AI features</b>. The language the titles are shown in is under Appearance.</p>
 <h3>Maintenance</h3>
 <ul>
 <li><b>Update</b>: <b>Scan list &amp; update</b> adds new lines from your lists and movie folders, matches them and fetches details and posters (it also runs at every start). <b>Update IMDb ratings</b> downloads only the ratings file (about 8 MB). <b>Update RT &amp; Metacritic</b> fetches critic scores. <b>Retry missing posters</b> tries again for movies with no poster.</li>
@@ -608,6 +640,8 @@
 <tr><td><kbd>Shift</kbd>+click</td><td>In selection mode, select a range.</td></tr>
 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Switch tabs in Settings.</td></tr>
 <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move through the search tips and recent searches.</td></tr>
+<tr><td><kbd>Alt</kbd>+<kbd>1</kbd> … <kbd>Alt</kbd>+<kbd>9</kbd></td><td>Open the first nine lists (see <b>Separate lists</b>).</td></tr>
+<tr><td>Right-click, <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd></td><td>On a poster or row: open the movie menu.</td></tr>
 </table>
 </section>
 
@@ -615,7 +649,7 @@
 <h2>Troubleshooting and questions</h2>
 <dl>
 <dt>The window stays empty after the first start.</dt>
-<dd>Either the start question is still waiting (choose <b>Load a backup</b> or <b>Start with the defaults</b>), or the first update is running. Watch the strip under the title bar; it takes about 10 to 20 minutes. Settings → Activity log has the details.</dd>
+<dd>Either the first-run steps are still waiting, or the first update is running (watch the strip under the title bar; it takes about 10 to 20 minutes), or you chose <b>Later</b> for the IMDb data: press <b>Update</b> when you are ready. Settings → Activity log has the details.</dd>
 <dt>Where did the old top bar go?</dt>
 <dd>Its buttons moved to the navigation rail (Problems, Wishlist, Collections, Statistics, Check list, Settings, Help) and to the library command bar (Filters, Add movie, Load list, Select, Export, Watch next).</dd>
 <dt>How do I get back to my movies?</dt>
@@ -644,6 +678,8 @@
 <dd>Use the Excel (.xlsx) format, or open the CSV with “From text/CSV” and choose UTF-8.</dd>
 <dt>I lost my favorites after a problem.</dt>
 <dd>Choose <b>Backups</b> in the rail, then <b>Restore an automatic backup</b> and pick a recent date.</dd>
+<dt>“MovieShelf ran into an error”.</dt>
+<dd>Something went wrong that MovieShelf did not expect. The error is kept, and the next time the app opens (or right away, if it is still running) it offers to report it. <b>Report on GitHub</b> opens a new issue on the MovieShelf GitHub page with the details filled in: the version, Windows, and what failed. Add a sentence about what you were doing and press <b>Submit</b> (a free GitHub account is needed). Your user name is removed from the paths, and nothing is sent until you submit. <b>Details</b> shows the text first; <b>Not now</b> hides the notice for this error.</dd>
 <dt>Is anything sent to the internet?</dt>
 <dd>Only downloads: the IMDb data and posters, ratings, critic scores from Wikidata, the update check on GitHub, and (if you add keys) TMDB and OMDb lookups. If you connect an AI provider, what you send to it is described under AI features. Your list and personal data stay on your PC.</dd>
 </dl>
@@ -660,6 +696,7 @@
 <tr><td><code>data\backups\</code></td><td>Daily copies of your personal data (the last 14) and safety copies made before a restore.</td></tr>
 <tr><td><code>data\imdb\</code>, <code>data\imdb_index.db</code></td><td>The IMDb data (about 1.9 GB) and the offline title index (about 1 GB).</td></tr>
 <tr><td><code>data\posters\</code>, <code>data\people\</code></td><td>Downloaded posters and photos of people.</td></tr>
+<tr><td><code>lists.json</code>, <code>lists\</code></td><td>Your separate lists: their names, and the data of every list but the first (each in a folder of its own, laid out like <code>data\</code>). The IMDb data and posters in <code>data\</code> are shared by all lists.</td></tr>
 <tr><td><code>data\settings.json</code></td><td>Your settings, including the optional API keys.</td></tr>
 <tr><td><code>data\setup.log</code>, <code>data\movieshelf.log</code></td><td>Logs of Setup and of the app.</td></tr>
 <tr><td><code>venv\</code></td><td>The private Python environment Setup creates.</td></tr>

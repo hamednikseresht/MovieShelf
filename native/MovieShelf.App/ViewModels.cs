@@ -22,7 +22,7 @@ public sealed class MovieItem : INotifyPropertyChanged
     /// <summary>Movies whose poster file changed while the app runs. The image cache knows files by name, so these skip it.</summary>
     public static readonly HashSet<string> NewPosters = new();
 
-    /// <summary>Settings → AI → Show titles in: the language of the stored AI titles cards and rows show ("" = the original titles). Read with the library.</summary>
+    /// <summary>Settings → Appearance → Movie titles in: "" the usual title, "Original", "Persian" or a language with AI titles (see Movie.TitleIn). Read with the library.</summary>
     public static string TitleLang = "";
 
     public MovieItem(Movie m) => M = m;

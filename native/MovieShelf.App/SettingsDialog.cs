@@ -525,8 +525,40 @@ internal sealed class SettingsWindow : ShellPage
             if (size.SelectedItem is ComboBoxItem { Tag: string k }) main.SetPosterSize(k);
         };
         Add(p, Heading("Appearance"), Note(Loc.T("Saved on this computer.")), theme, Note(Loc.T("Light, dark, or follow Windows.")),
-            lang, Note(Loc.T("Menus and Help can be shown in English or Persian (فارسی).")), size);
+            lang, Note(Loc.T("Menus and Help can be shown in English or Persian (فارسی).")), size,
+            TitleLangBox(), Note(Loc.T("The language of the titles in the grid, the table and the movie page. A movie without a title in that language shows its usual title. AI translations of titles add more languages (Settings → AI).")));
         return p;
+    }
+
+    /// <summary>Movie titles in: the usual (English) title, the original-language title, Persian, and every language with AI-translated titles;
+    /// read again when opened, as a batch translation may have added one.</summary>
+    ComboBox TitleLangBox()
+    {
+        var show = new ComboBox { Header = Loc.T("Movie titles in"), MinWidth = 260 };
+        bool filling = false;
+        async Task Fill()
+        {
+            List<AiLangCount> langs;
+            try { langs = await Task.Run(lib.AiLangs); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { langs = new(); }
+            var opts = new List<(string Tag, string Label)> { ("", Loc.T("English (the usual title)")), ("Original", Loc.T("Original language")), ("Persian", "فارسی (Persian)") };
+            opts.AddRange(langs.Where(l => l.Titles > 0 && l.Lang != "Persian").Select(l => (l.Lang, Loc.T(l.Lang))));
+            if (!opts.Any(o => o.Tag == s!.TitleLang)) opts.Add((s!.TitleLang, s.TitleLang));
+            filling = true;
+            show.Items.Clear();
+            foreach (var (tag, label) in opts) show.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+            show.SelectedIndex = Math.Max(0, opts.FindIndex(o => o.Tag == s!.TitleLang));
+            filling = false;
+        }
+        _ = Fill();
+        show.DropDownOpened += async (_, _) => { if (!filling) await Fill(); };
+        show.SelectionChanged += async (_, _) =>
+        {
+            if (filling || show.SelectedItem is not ComboBoxItem { Tag: string v } || v == s!.TitleLang) return;
+            await Change(x => x.TitleLang = v);
+            await main.LoadAsync();
+        };
+        return show;
     }
 
     // ---------- online data ----------
@@ -660,32 +692,6 @@ internal sealed class SettingsWindow : ShellPage
     /// <summary>Settings → AI: which stored titles the library shows, and translating many movies at once (a job).</summary>
     void Translations(StackPanel p)
     {
-        // Show titles in: Original + every language with stored titles; read again when opened, as a batch may have added one
-        var show = new ComboBox { Header = Loc.T("Show titles in"), MinWidth = 260 };
-        bool fillingShow = false;
-        async Task FillShow()
-        {
-            List<AiLangCount> langs;
-            try { langs = await Task.Run(lib.AiLangs); }
-            catch (Microsoft.Data.Sqlite.SqliteException) { langs = new(); }
-            var names = langs.Where(l => l.Titles > 0).Select(l => l.Lang).ToList();
-            if (s!.TitleLang.Length > 0 && !names.Contains(s.TitleLang)) names.Add(s.TitleLang);
-            fillingShow = true;
-            show.Items.Clear();
-            show.Items.Add(new ComboBoxItem { Content = Loc.T("Original"), Tag = "" });
-            foreach (var n in names) show.Items.Add(new ComboBoxItem { Content = Loc.T(n), Tag = n });
-            show.SelectedIndex = Math.Max(0, names.IndexOf(s.TitleLang) + 1);
-            fillingShow = false;
-        }
-        _ = FillShow();
-        show.DropDownOpened += async (_, _) => { if (!fillingShow) await FillShow(); };
-        show.SelectionChanged += async (_, _) =>
-        {
-            if (fillingShow || show.SelectedItem is not ComboBoxItem { Tag: string v } || v == s!.TitleLang) return;
-            await Change(x => x.TitleLang = v);
-            await main.LoadAsync();
-        };
-
         var lang = new TextBox { Header = Loc.T("Language"), Text = s!.AiLang, PlaceholderText = "Persian", MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
         var titles = new CheckBox { Content = Loc.T("Titles"), IsChecked = true };
         var plots = new CheckBox { Content = Loc.T("Summaries (plot and tagline)") };
@@ -789,7 +795,7 @@ internal sealed class SettingsWindow : ShellPage
         }, accent: true);
         Add(p, Heading("Translations"),
             Note(Loc.T("Titles and summaries translated by the AI are kept in the library. A movie's page shows them under Saved translations, and the search finds a movie by its translated title.")),
-            show,
+            Note(Loc.T("Translated titles can be shown instead of the usual ones: Settings → Appearance → Movie titles in.")),
             Heading("Translate many movies"),
             Note(Loc.T("Translates the titles and summaries of many movies at once, 40 titles or 8 summaries per request, and keeps them. Only movies not yet translated into this language are sent: the ones already translated are skipped, so a stopped run continues where it ended. They are sent to your AI provider, which may charge for use.")),
             lang, Row(titles, plots), all, Row(years, y1, new TextBlock { Text = "–", VerticalAlignment = VerticalAlignment.Center }, y2), shown, again, cheap,

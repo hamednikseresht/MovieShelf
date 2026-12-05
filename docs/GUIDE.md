@@ -55,10 +55,16 @@ Every step is logged to `%LOCALAPPDATA%\MovieShelf\data\setup.log`. Setup is saf
 
 ### 🎬 The first start
 
-The first time MovieShelf opens it asks how to begin:
+The first time MovieShelf opens (and each time you make a new list), a few steps set up the library. Nothing else of the app shows until they are done; **Back** returns to an earlier step.
 
-- **Load a backup**: pick a full backup (.zip) made on this or another PC. Library, settings, API keys, list files and posters come back; anything the backup does not hold (such as the IMDb data) is downloaded afterwards.
-- **Start with the defaults**: fill in the **Movie folder** (MovieShelf goes through it and lists every movie it finds) and/or the **Movie list (optional)** (a `.txt` or `.csv` with movie names, or a folder of them). One of the two is enough. Press **Start**.
+1. **Name**: name the list (for example *Home*). Have a full backup (.zip)? **Load a backup instead** brings back the library, settings, API keys, list files and posters; anything the backup does not hold (such as the IMDb data) is downloaded afterwards.
+2. **Movies**: the **Movie folder** (MovieShelf goes through it and lists every movie it finds), the **Movie list** (a `.txt` or `.csv` with movie names, or a folder of them), or both. One is enough.
+3. **IMDb data**: **Download it now** (recommended; about 2 GB, 10 to 20 minutes, once) or **Later** (nothing is downloaded and the library stays empty until you press **Update**). Lists share the data, so a second list skips this.
+4. **Keys** (optional): TMDB and OMDb keys; they can also be added later in Settings → Online data.
+5. **Internet**: checks that the IMDb data can be reached and that the keys work (a key that fails is not saved).
+6. **Start**: a summary; **Start** saves it and, unless you chose Later, builds the library.
+
+Python app: a new list's first step also offers to open a list you already have. Windows app: closing the dialog leaves the list empty, and the list button in the title bar opens another one.
 
 ### ⏳ The first update
 
@@ -217,6 +223,16 @@ Click a poster or row. You see the poster, titles (English, original, IMDb, Pers
 - 🔖 **Wishlist**: type *Title (Year)* and **Add**, or add from the list check, Problems → Quality, a selection, a person's profile or Collections. **Mark found**, tabs *Wanted / Found / All*, **Copy wanted**, **Save as text** / **Save as CSV**.
 - 📚 **Collections**: franchises in your library; with a TMDB key, **Check for missing movies** (Windows: **Fetch collection details**) lists the parts you do not have. Tabs *Missing movies / Complete / All*; **Add … missing to wishlist**, **Show in library**.
 - 📊 **Statistics**: totals and charts by decade, genre, director, actor, quality, rating and country. Click a bar to filter; click a person to open their profile.
+- 🖱️ **Movie menu**: right-click a poster or row (or press the `Menu` key or `Shift`+`F10`): **Open**, **Add to favorites**, **Mark as watched**, **My rating**, **Show in folder**, **Wrong movie? Fix match** / **Find on IMDb**, **Open on IMDb**, **Copy the title**, **Copy the IMDb link**, **Copy its files to…**, **Select this movie**. On a selected movie in selection mode it acts on the whole selection.
+- 📦 **Copy movie files**: filter (year, director, actor, writer, rating, quality…) or select movies, then the copy button in the command bar (Windows: **Copy files**), **Copy files…** in the selection bar, or **Copy its files to…** in the movie menu. Choose the movies shown or the selected ones and a destination folder. A movie with its own folder is copied as the whole folder; otherwise the file and the same-named files beside it (subtitles). The originals are never changed, anything already in the destination is skipped (never overwritten), progress shows on the strip and **Stop** stops it (a half-copied file is removed).
+
+## 🗃️ Separate lists
+
+A list is a library of its own (home collection, children's films, a friend's disk): its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups. Only the IMDb data and the posters are shared, so nothing big is downloaded twice.
+
+- **Switch**: click the list name at the left of the title bar and choose a list, or press `Alt`+`1` … `Alt`+`9`. The Python app switches in place (the page reloads); the Windows app restarts on the other list. If a job is running, **Stop it and switch** stops it first (finished work is kept).
+- **New list…**: name it and press **Create and open**; it opens with the first-run steps.
+- **Rename or remove lists…**: **Rename**, or **Remove** (not the open list). A removed list is not deleted: its folder moves to `lists\removed`.
 
 ## ✅ Check a list or folder
 
@@ -308,7 +324,7 @@ The paid providers charge for what you use.
 - 🖼️ **Search by picture** (Windows: *Search by image…*) in the AI box: a poster, scene, DVD cover or photo of a list (JPG, PNG, WebP, GIF or BMP, up to 8 MB). Without AI, Windows' own OCR reads the text (offline) and finds the films of your library named there. With a vision model (Claude, OpenAI, Gemini, or an Ollama vision model such as `llava`) the film is also recognised from the picture itself. DeepSeek cannot read pictures; with it only the OCR text is used. On macOS and Linux the Python app has no OCR, so picture search needs a vision model.
 - 🌍 **Translate** (under a movie's plot): the plot and tagline in your language; kept, so it opens instantly next time.
 - 📚 **Translate many movies** (Settings → AI): tick **Titles** and/or **Summaries (plot and tagline)**; choose all movies, a range of years, or the movies shown now (after a search or filters); type the language; optionally translate again what is already translated; start it. It runs in the background like an update, **Stop** ends it, and the next run continues where it stopped (translated movies are skipped). With Anthropic, OpenAI or Google, **Half price: send them as one batch** (on by default) sends everything through the provider's batch API: half the price, answers within 24 hours (usually much sooner), saved automatically when they arrive, even after a restart; the waiting batches are listed with **Cancel** and **Check now**. Other providers, or a model that cannot take a batch, translate one request at a time.
-- **Saved translations**: each movie has one button per language. Search finds movies by their translated titles, and **Show titles in** puts the translated titles everywhere (a movie without one keeps its usual title).
+- **Saved translations**: each movie has one button per language. Search finds movies by their translated titles, and **Settings → Appearance → Movie titles in** shows the titles in English, the original language, Persian or a language of your AI translations (a movie without one keeps its usual title).
 
 🔒 **Privacy:** only what you type into AI search, a picture you search with, and the titles and plots you translate are sent to the provider you chose. Your library list, files and notes are never sent. Keys stay in your own `settings.json`.
 
@@ -317,9 +333,9 @@ The paid providers charge for what you use.
 | Tab | What is there |
 |---|---|
 | **General** | Library numbers; **Movie folders** (+ *Add a folder…*); Windows: **Load list…** and the **List folder**, and the ffprobe option; **Automatic updates** for your data (*Download posters from IMDb*, *Search IMDb online for titles not found offline*, *Keep IMDb ratings fresh (weekly) and critic scores (monthly)*); **Updates** for the app; **Introduction** (*Show the intro again*) |
-| **Appearance** | Theme (light, dark, system), poster size, language; Python: default layout |
+| **Appearance** | Theme (light, dark, system), poster size, language; **Movie titles in** (English, original, Persian or an AI translation language); Python: default layout |
 | **Online data** | **TMDB API key** and **OMDb API key**, each with **Test & save** ([how to get them](#-getting-the-optional-keys)) |
-| **AI** | Provider, key, model, server address, translation language; **Translate many movies**; **Show titles in** |
+| **AI** | Provider, key, model, server address, translation language; **Translate many movies** |
 | **Maintenance** | **Scan list & update**, **Update IMDb ratings** (about 8 MB), **Update RT & Metacritic**, **Retry missing posters**; Export; **People** (*Whom to scan*, *Scan people now*, *Scan people automatically after each update*); Python: ffprobe (*File details*); Rename plan; full and quick backup; **Rebuild** (*Re-match everything* keeps your own matches; *Re-download IMDb data*, about 1.9 GB) |
 | **Activity log** | What the last updates did, and any errors |
 
@@ -354,12 +370,15 @@ When a new version is found, a notice under the title bar offers **Update now** 
 | `Tab` / `Shift`+`Tab` | Move between controls (focus stays inside a dialog) |
 | `←` `→` | Switch Settings tabs (Python app) |
 | `↑` `↓` | Move through the search tips and recent searches (Python app) |
+| `Alt`+`1` … `Alt`+`9` | Open the first nine lists |
+| Right-click, `Menu`, `Shift`+`F10` | The movie menu on a poster or row |
 
 ## 🛠️ Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| The window stays empty after the first start | Answer the start question, or wait for the first update (watch the strip; 10 to 20 minutes). Details in Settings → Activity log |
+| The window stays empty after the first start | Finish the first-run steps, or wait for the first update (watch the strip; 10 to 20 minutes), or, if you chose **Later** for the IMDb data, press **Update**. Details in Settings → Activity log |
+| "MovieShelf ran into an error" | An unexpected error was kept. **Report on GitHub** opens a new issue with the version, Windows and the error filled in (your user name is removed from paths); add a sentence and press Submit (free GitHub account). Nothing is sent until you submit. **Not now** hides it |
 | Where did the old top bar go? | Into the navigation rail (Problems, Wishlist, Collections, Statistics, Check list, Help, Settings) and the library command bar (Filters, Add movie, Load list, Select, Export, Watch next) |
 | A movie has the wrong poster or details | **Wrong movie? Fix match** or **Revise IMDb match**; also see Problems → Other → Serious mismatch |
 | Many titles "Need review" | Confirm them in Problems → Matching |
@@ -405,6 +424,8 @@ Everything either app makes goes to **`%LOCALAPPDATA%\MovieShelf`** (or the prog
 | `data\imdb\*.tsv.gz`, `data\imdb_index.db` | IMDb datasets (about 1.9 GB) and the offline title index (about 1 GB) |
 | `data\posters\`, `data\people\` | Posters and person photos |
 | `data\settings.json` | Settings, including the optional API keys |
+| `lists.json`, `lists\<id>\` | The separate lists: their names, and the data of every list but the first (laid out like `data\`). The IMDb data and posters in `data\` are shared |
+| `data\crash.json` | An unexpected error waiting to be reported (removed once reported or dismissed) |
 | `data\native.log`, `data\movieshelf.log`, `data\setup.log` | Logs |
 | `venv\` | The Python app's private environment |
 

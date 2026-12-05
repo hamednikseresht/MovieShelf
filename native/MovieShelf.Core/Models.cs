@@ -46,7 +46,7 @@ public sealed class Movie
     public string? Res;                  // best resolution
     public string Conf = "none";
     public bool HasPoster, Fav, Watched;
-    public Dictionary<string, string> TrTitles = new();   // AI titles stored per language (ai_text), shown with Settings → AI → Show titles in
+    public Dictionary<string, string> TrTitles = new();   // AI titles stored per language (ai_text), shown with Settings → Appearance → Movie titles in
 
     // search helpers, filled by Prepare()
     public string Hay = "", TKey = "", FDir = "", FWri = "", FCast = "", FTitle = "", FFile = "";
@@ -55,8 +55,16 @@ public sealed class Movie
     public bool IsSeries => Type is "tvSeries" or "tvMiniSeries";
     public string Display => En ?? Title;
 
-    /// <summary>The title to show: the stored title in <paramref name="lang"/> when there is one, else <see cref="Display"/>.</summary>
-    public string TitleIn(string? lang) => !string.IsNullOrEmpty(lang) && TrTitles.TryGetValue(lang, out var t) ? t : Display;
+    /// <summary>The title to show in <paramref name="lang"/> (Settings → Appearance → Movie titles in): "" the usual title, "Original" the title in the film's
+    /// own language, "Persian" the Persian title (yours or the reviewed one first, then an AI translation), any other language its AI translation.
+    /// A movie without one keeps <see cref="Display"/>. The same rule as shownTitle() in the Python app.</summary>
+    public string TitleIn(string? lang)
+    {
+        if (string.IsNullOrEmpty(lang)) return Display;
+        if (lang == "Original") return string.IsNullOrEmpty(Orig) ? Display : Orig;
+        if (lang == "Persian" && !string.IsNullOrEmpty(FaTitle)) return FaTitle;
+        return TrTitles.TryGetValue(lang, out var t) ? t : Display;
+    }
     public string PosterKey => K;
     public string YearSpan => Year == null ? "" : IsSeries && EndYear != null && EndYear != Year ? $"{Year}–{EndYear}" : Year.ToString()!;
     public bool NeedsReview => Matcher.Unsure.Contains(Conf);

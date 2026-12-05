@@ -27,6 +27,12 @@
     <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
   </button>
   <div class="brand"><span class="logo" aria-hidden="true"><img src="/static/logo.svg" alt="" width="28" height="28"></span><span class="brand-name">MovieShelf</span></div>
+  <div class="menu-wrap list-wrap" id="listWrap">
+    <button type="button" class="btn plain listbtn" id="listBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="listMenu" aria-label="Switch list" data-i18n-attr="aria-label">
+      <span id="listName" class="list-name" dir="auto"></span><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="pop menu list-menu hidden" id="listMenu" role="menu" aria-label="Lists" data-i18n-attr="aria-label"></div>
+  </div>
 
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" class="i ico" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -224,6 +230,9 @@
           <button type="button" class="btn outline" id="exportBtn" title="Export the movies shown to Excel or CSV" data-i18n-attr="title" data-i18n>
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export
           </button>
+          <button type="button" class="btn outline icon" id="copyBtn" aria-label="Copy the files of the movies shown to another folder or drive" title="Copy the files of the movies shown to another folder or drive" data-i18n-attr="title aria-label">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
           <button class="btn outline icon" id="random" aria-label="Watch next: picks from the results" title="Watch next: picks from the results" data-i18n-attr="title aria-label">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4"/></svg>
           </button>
@@ -252,6 +261,7 @@
   <div class="sel bulk-sel"><select id="bulk-rate" aria-label="Rate the selected movies"><option value="" data-i18n>Rate…</option><option value="10">10/10</option><option value="9">9/10</option><option value="8">8/10</option><option value="7">7/10</option><option value="6">6/10</option><option value="5">5/10</option><option value="4">4/10</option><option value="3">3/10</option><option value="2">2/10</option><option value="1">1/10</option></select></div>
   <button type="button" class="btn outline small" data-bulk="wish" data-i18n>Wishlist</button>
   <button type="button" class="btn outline small" data-bulk="export" data-i18n>Export</button>
+  <button type="button" class="btn outline small" data-bulk="copy" data-i18n>Copy files…</button>
   <button type="button" class="btn outline small" data-bulk="remove" data-i18n>Remove from list</button>
   <button type="button" class="link" data-bulk="all" data-i18n>Select all results</button>
   <button type="button" class="link" data-bulk="none" data-i18n>Clear</button>

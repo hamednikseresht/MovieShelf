@@ -189,6 +189,35 @@ public sealed partial class MainWindow
         if (failed != null) ShowUpdateMessage(failed, severity);
     }
 
+    /// <summary>MovieShelf crashed last time (or a job failed unexpectedly): offer to report it as a GitHub issue that opens filled in, in the browser.
+    /// The user reads it and presses Submit with their own GitHub account; nothing is sent by the app. Either answer forgets the crash.</summary>
+    internal async Task OfferCrashReport()
+    {
+        if (debugRun) return;
+        var c = await Task.Run(() => CrashReport.Pending(lib.SharedDir));
+        if (c == null) return;
+        var dlg = WinKit.Dialog(Content.XamlRoot, "MovieShelf ran into an error");
+        var details = new TextBox { Text = c.Error, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, MaxHeight = 220,
+                                    FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"), FontSize = 12, FlowDirection = FlowDirection.LeftToRight };
+        ScrollViewer.SetVerticalScrollBarVisibility(details, ScrollBarVisibility.Auto);
+        dlg.Content = new StackPanel
+        {
+            Spacing = 10, MaxWidth = 520,
+            Children =
+            {
+                new TextBlock { TextWrapping = TextWrapping.Wrap, Text = string.Format(Loc.T("On {0} something went wrong that MovieShelf did not expect. Reporting it helps fix it: GitHub opens with the details filled in, you add a sentence about what you were doing and press Submit (a free GitHub account is needed). Your name is removed from the paths; nothing is sent until you submit."), c.Time) },
+                new Expander { Header = Loc.T("Details"), Content = details, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch },
+            },
+        };
+        dlg.PrimaryButtonText = Loc.T("Report on GitHub");
+        dlg.CloseButtonText = Loc.T("Not now");
+        ContentDialogResult r;
+        try { r = await dlg.ShowAsync(); }
+        catch (System.Runtime.InteropServices.COMException) { return; }   // another dialog is open: ask next time
+        if (r == ContentDialogResult.Primary) WinKit.OpenUrl(CrashReport.IssueUrl(c));
+        await Task.Run(() => CrashReport.Dismiss(lib.SharedDir));
+    }
+
     /// <summary>The intro, once: not on the very first start (the welcome dialog comes first), and only when no other dialog is open.</summary>
     async Task ShowIntroIfDue()
     {

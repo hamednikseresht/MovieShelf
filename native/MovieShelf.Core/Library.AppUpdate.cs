@@ -52,7 +52,8 @@ public sealed partial class Library
     public async Task<UpdateInfo> UpdateInfoAsync(bool check = false, bool force = false, CancellationToken ct = default)
     {
         var s = LoadSettings();
-        if (force || (check && s.UpdateCheck && UpdateClock() - s.UpdateLast > 20 * 3600))
+        // not before the first-run steps end: writing settings.json would end the first run behind the user's back
+        if ((force || (check && s.UpdateCheck && UpdateClock() - s.UpdateLast > 20 * 3600)) && !FirstRun)
         {
             try
             {

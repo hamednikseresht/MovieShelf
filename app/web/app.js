@@ -31,6 +31,8 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
 };
@@ -105,7 +107,7 @@ async function load(keepScroll) {
     m.idx = i;
     const people = [...(m.dir || []), ...(m.wri || []), ...(m.cast || [])].map(p => p[1]).join(' ');
     const chars = (m.cast || []).map(p => p[2] || '').join(' ');
-    m.dt = (TITLE_LANG && m.trt?.[TITLE_LANG]) || m.en || m.title;  // the title shown: the stored one in Settings -> AI -> Show titles in, else the usual
+    m.dt = shownTitle(m);  // the title shown: in the language of Settings -> Appearance -> Movie titles in, else the usual one
     m.hay = fold([m.title, m.en, m.orig, m.fa_t, (m.akas || []).join(' '), ...Object.values(m.trt || {}), m.ptitle, m.palt, m.year, m.tt,
       people, chars, (m.tcast || []).map(c => c.name).join(' '), m.files.map(f => f.raw).join(' '),
       (m.genres || []).join(' '), (m.countries || []).join(' '), m.coll].join(' | '));
@@ -320,6 +322,8 @@ function render(keep = 0) {
   $('#empty').innerHTML = !ALL.length
     ? (LAST_JOB && !LAST_JOB.running && /No \.txt|no movie folder/.test(LAST_JOB.error || '')
       ? `<b>No movies yet</b>Give MovieShelf your movie folder and it finds the movies by itself, or load a list of movie names (a .txt or .csv file, one name per line).<br><button class="btn" id="emptySettings">Choose the movie folder</button> <button class="btn" id="emptyLoad">Load list</button> <button class="btn outline" data-emptyhelp>How to prepare a list</button>`
+      : IMDB_WAIT && !LAST_JOB?.running
+      ? `<b>${tr('The IMDb data is not downloaded yet')}</b>${tr('Press Update when you are ready: MovieShelf downloads the IMDb data (about 2 GB, 10 to 20 minutes, once) and then builds the library.')}<br><button class="btn" id="emptyUpdate">${tr('Update')}</button>`
       : `<b>Building your library…</b>The first run downloads IMDb data (about 1.9 GB) and matches your list. This takes around 10 minutes; progress shows at the top.`)
     : !POOL.length && KIND === 'series'
       ? `<b>No series in your library yet.</b>A series shows up here when a name in your list matches an IMDb TV series or mini-series, for example <code>Breaking.Bad.2008</code>.`
@@ -512,6 +516,7 @@ function showModal(labelId) {
   ($('[data-close]', d) || d).focus();
 }
 function closeModal() {
+  if (FIRST_RUN && $('#dlg').dataset.mode === 'welcome') return;   // the first-run steps stay until the library is set up
   if ($('#dlg').dataset.mode === 'intro') api('/api/settings', { intro_seen: true });
   $('#modal').classList.add('hidden');
   pageMode();
@@ -709,7 +714,18 @@ function batchesHtml(list) {
     <button type="button" class="btn outline" data-bid="${esc(b.id)}">${tr('Cancel')}</button></div>`).join('')
     + `<div class="btns" style="margin-top:8px"><button type="button" class="btn outline" id="b-check">${tr('Check now')}</button></div>`;
 }
-let AI_READY = false, TITLE_LANG = '';
+let AI_READY = false, TITLE_LANG = '', CRASH_SEEN = '';
+// Movie titles in (title_lang): '' the usual (English) title, 'Original' the title in the film's own language, 'Persian' the Persian title
+// (yours or the reviewed one first, then an AI translation), any other language its AI translation. A movie without one keeps its usual title.
+function shownTitle(m) {
+  const usual = m.en || m.title, L = TITLE_LANG;
+  if (!L) return usual;
+  if (L === 'Original') return m.orig || usual;
+  return (L === 'Persian' && m.fa_t) || m.trt?.[L] || usual;
+}
+const titleLangOptions = (langs, cur) => [['', tr('English (the usual title)')], ['Original', tr('Original language')], ['Persian', 'فارسی (Persian)'],
+  ...langs.filter(l => l.titles && l.lang !== 'Persian').map(l => [l.lang, l.lang]), ...(cur && !['', 'Original', 'Persian'].includes(cur) && !langs.some(l => l.lang === cur) ? [[cur, cur]] : [])]
+  .map(([v, t]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
 function aiShape(changed) {
   const p = AI_PROVIDERS.find(x => x[0] === $('#s-aip').value);
   const custom = p && AI_CUSTOM.has(p[0]);
@@ -867,6 +883,8 @@ async function openSettings(tab) {
           <div class="seg" role="group" aria-label="Poster size">${prefBtn('psize', 's', 'Small', psize)}${prefBtn('psize', 'm', 'Medium', psize)}${prefBtn('psize', 'l', 'Large', psize)}</div></div>
         <div class="prefrow"><div><b>Language / زبان</b><span>Menus and Help can be shown in English or Persian (فارسی).</span></div>
           <div class="seg" role="group" aria-label="Language">${prefBtn('lang', 'en', 'English', LANG)}${prefBtn('lang', 'fa', 'فارسی', LANG)}</div></div>
+        <div class="prefrow"><div><b>Movie titles in</b><span>The language of the titles in the grid, the table and the movie page. A movie without a title in that language shows its usual title. AI translations of titles add more languages (Settings → AI).</span></div>
+          <select id="s-tl" aria-label="Movie titles in">${titleLangOptions(langs, s.title_lang || '')}</select></div>
         <div class="prefrow"><div><b>Default layout</b><span>Posters or a table.</span></div>
           <div class="seg" role="group" aria-label="Default layout">${prefBtn('view', 'grid', 'Posters', viewMode)}${prefBtn('view', 'list', 'Table', viewMode)}</div></div>
       </section>`)}
@@ -913,9 +931,7 @@ async function openSettings(tab) {
         <div class="btns"><button type="button" class="btn" id="b-go">Start translating</button></div>
         <div id="b-wait">${batchesHtml(waiting)}</div>
         <div class="hint" id="b-msg" role="status">${langs.length ? tr('Kept so far:') + ' ' + langs.map(l => `${esc(l.lang)}: ${l.titles.toLocaleString()} ${tr('titles')}, ${l.plots.toLocaleString()} ${tr('summaries')}`).join(' · ') : ''}</div>
-        <div class="setrow" style="margin-top:16px"><label for="s-tl">Show titles in</label>
-          <select id="s-tl"><option value="">${tr('Original titles')}</option>${langs.filter(l => l.titles).map(l => `<option value="${esc(l.lang)}" ${s.title_lang === l.lang ? 'selected' : ''}>${esc(l.lang)}</option>`).join('')}</select>
-          <div class="hint">A movie without a translated title keeps its usual title.</div></div>
+        <div class="hint" style="margin-top:12px">Translated titles can be shown instead of the usual ones: Settings → Appearance → Movie titles in.</div>
       </section>`)}
     ${pane('maintenance', `
       <section class="setsec"><h3>Update</h3>
@@ -1510,19 +1526,22 @@ async function copyText(text) {
 }
 
 // ---------------- job polling ----------------
-let LAST_JOB = null, lastLoad = 0, pollTimer, wasRunning = null, dismissedErr = localStorage.getItem('dismissedErr');
+let IMDB_WAIT = false, LAST_JOB = null, lastLoad = 0, pollTimer, wasRunning = null, dismissedErr = localStorage.getItem('dismissedErr');
 async function poll() {
   clearTimeout(pollTimer);  // poll() may be called early after an action: keep a single loop
   try {
     const st = await api('/api/status');
     const j = st.job;
     LAST_JOB = j;
+    const wait = !!st.settings?.imdb_later;   // the first-run steps put the IMDb download off: the empty screen offers Update
+    if (wait !== IMDB_WAIT) { IMDB_WAIT = wait; if (!ALL.length) render(0); }
+    if (j.error && j.error !== CRASH_SEEN) { CRASH_SEEN = j.error; checkCrash(); }   // a job failed unexpectedly: offer to report it
     AI_READY = !!st.ai_ready;
     showUpdate(st.update);
     if (!st.first_run && st.settings && !st.settings.intro_seen && !INTRO_SHOWN && $('#modal').classList.contains('hidden')) openIntro(0);
     if ((st.settings?.title_lang || '') !== TITLE_LANG) {  // Show titles in changed (here or in the other app)
       TITLE_LANG = st.settings?.title_lang || '';
-      ALL.forEach(m => { m.dt = (TITLE_LANG && m.trt?.[TITLE_LANG]) || m.en || m.title; });
+      ALL.forEach(m => { m.dt = shownTitle(m); });
       if (ALL.length) apply(1);
     }
     if (!ALL.length && !j.running && j.error) render(0);  // the empty screen explains what to do
@@ -1533,7 +1552,7 @@ async function poll() {
       el.classList.toggle('err', !!showErr);
       $('.bar', el).classList.toggle('hidden', !!showErr);
       $('.bar i', el).style.width = j.total ? `${Math.min(100, j.done / j.total * 100)}%` : '5%';
-      $('.msg', el).textContent = showErr ? `The last update stopped: ${j.error}` : j.stopping ? 'Stopping…' : `${j.stage}${j.total ? ` — ${j.done.toLocaleString()} / ${j.total.toLocaleString()}` : ''}`;
+      $('.msg', el).textContent = showErr ? `The last update stopped: ${j.error}` : j.stopping ? 'Stopping…' : `${j.stage}${j.total ? ` — ${j.stage === 'Copying files' ? `${fmtSize(j.done) || '0 MB'} / ${fmtSize(j.total)}` : `${j.done.toLocaleString()} / ${j.total.toLocaleString()}`}` : ''}`;
       $('#jobStop').classList.toggle('hidden', !!showErr || !j.stoppable || j.stopping);
       $('#jobX').classList.toggle('hidden', !showErr);
       $('#jobLog').classList.toggle('hidden', !showErr);
@@ -1619,6 +1638,7 @@ $('#empty').addEventListener('click', e => {
   if (e.target.id === 'emptyReset') resetFilters();
   if (e.target.id === 'emptySettings') openSettings('general');
   if (e.target.id === 'emptyLoad') openLoad();
+  if (e.target.id === 'emptyUpdate') api('/api/update', {}).then(() => { IMDB_WAIT = false; render(0); poll(); });
   if (e.target.closest('[data-emptyhelp]')) openHelp('welcome');
 });
 $('#active').addEventListener('click', e => {
@@ -2332,6 +2352,80 @@ document.addEventListener('click', async e => {
     await stash(a.dataset.csv, await res.text());
   } catch (err) { toast(`Could not export: ${err.message || err}`, 'err'); }
 });
+// ---------------- right-click menu on a movie (also the Menu key or Shift+F10 on a focused card or row) ----------------
+// In select mode, on one of several selected movies, the choices act on all the selected ones.
+let CTX_BACK = null;
+function closeCtx() { const c = $('#ctx'); if (c) { c.parentNode.removeChild(c); CTX_BACK?.focus?.(); CTX_BACK = null; } }
+function openCtx(el, x, y) {
+  closeCtx();
+  const m = ALL[+el.dataset.i]; if (!m) return;
+  const many = SELMODE && SEL.has(m.k) && SEL.size > 1;
+  const ms = many ? ALL.filter(o => SEL.has(o.k)) : [m];
+  const allFav = ms.every(o => o.fav), allSeen = ms.every(o => o.watched);
+  const path = !many && (m.files || []).flatMap(f => f.paths || [])[0];
+  const item = (act, label, icon = '') => `<button type="button" role="menuitem" data-ctx="${act}">${icon ? I(icon, 'sm') : '<span class="ctx-i"></span>'}<span>${tr(label)}</span></button>`;
+  const sep = '<div class="ctx-sep" role="separator"></div>';
+  const c = document.createElement('div');
+  c.id = 'ctx'; c.className = 'pop ctx'; c.setAttribute('role', 'menu');
+  c.setAttribute('aria-label', many ? `${ms.length} ${tr('selected')}` : (m.dt || m.title));
+  c.innerHTML = (many ? `<div class="ctx-head">${ms.length.toLocaleString()} ${tr('selected')}</div>` : item('open', 'Open'))
+    + item('fav', allFav ? 'Remove from favorites' : 'Add to favorites', 'heart')
+    + item('watched', allSeen ? 'Mark as not watched' : 'Mark as watched', 'check')
+    + `<div class="ctx-rate" role="group" aria-label="${esc(tr('My rating'))}"><span>${tr('My rating')}</span>${[...Array(10)].map((_, i) => `<button type="button" role="menuitem" data-ctx="rate" data-v="${i + 1}" aria-label="${i + 1}/10"${!many && m.myrating === i + 1 ? ' class="on"' : ''}>${i + 1}</button>`).join('')}<button type="button" role="menuitem" data-ctx="rate" data-v="0" aria-label="${esc(tr('Clear rating'))}">×</button></div>`
+    + sep
+    + (path ? item('reveal', 'Show in folder') : '')
+    + (!many && m.files?.length ? item('fix', m.tt ? 'Wrong movie? Fix match' : 'Find on IMDb') : '')
+    + (!many && m.tt ? item('imdb', 'Open on IMDb', 'ext') : '')
+    + item('copy', many ? 'Copy the titles' : 'Copy the title')
+    + (!many && m.tt ? item('copylink', 'Copy the IMDb link') : '')
+    + (ms.some(o => (o.files || []).some(f => (f.paths || []).length)) ? sep + item('copyfiles', many ? 'Copy their files to…' : 'Copy its files to…', 'download') : '')
+    + (!many ? sep + item('select', SELMODE ? (SEL.has(m.k) ? 'Unselect' : 'Select') : 'Select this movie') : '');
+  document.body.append(c);
+  const r = c.getBoundingClientRect();
+  c.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px';
+  c.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  CTX_BACK = el;
+  c.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ctx]'); if (!b) return;
+    const act = b.dataset.ctx;
+    closeCtx();
+    if (act === 'open') return openMovie(m);
+    if (act === 'fav' || act === 'watched' || act === 'rate') {
+      const data = act === 'rate' ? { myrating: +b.dataset.v || null } : { [act]: (act === 'fav' ? allFav : allSeen) ? 0 : 1 };
+      if (many) return bulkSet(data, tr(act === 'rate' ? 'Rated' : act === 'fav' ? (allFav ? 'Removed from favorites' : 'Added to favorites') : (allSeen ? 'Marked as not watched' : 'Marked as watched')));
+      await setUser(m, data); buildFacets(); return apply(Math.max(rendered, 150));
+    }
+    if (act === 'reveal') return reveal(path);
+    if (act === 'fix') { openMovie(m); return setTimeout(() => $(`[data-fix="${m.files[0].id}"]`)?.click(), 50); }
+    if (act === 'imdb') return window.open(ttUrl(m.tt), '_blank', 'noopener');
+    if (act === 'copy') return toast(await copyText(ms.map(o => (o.dt || o.title) + (o.year ? ` (${o.year})` : '')).join('\n')) ? tr('Copied') : tr('Could not copy'));
+    if (act === 'copylink') return toast(await copyText(ttUrl(m.tt)) ? tr('Copied') : tr('Could not copy'));
+    if (act === 'copyfiles') return openCopy(ms.map(o => o.k));
+    if (act === 'select') { if (!SELMODE) setSelMode(true); SEL.has(m.k) ? SEL.delete(m.k) : SEL.add(m.k); return paintSel(); }
+  });
+  c.addEventListener('keydown', e => {
+    const items = $$('[data-ctx]', c), i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeCtx(); }
+  });
+  $('[data-ctx]', c).focus();
+}
+document.addEventListener('contextmenu', e => {
+  const el = e.target.closest('.card[data-i], tr[data-i]');
+  if (!el || e.target.closest('.modal')) return;
+  e.preventDefault();
+  openCtx(el, e.clientX, e.clientY);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && e.target.matches?.('.card[data-i], tr[data-i]')) {
+    e.preventDefault();
+    const r = e.target.getBoundingClientRect();
+    openCtx(e.target, r.left + 24, r.top + 24);
+  }
+});
+document.addEventListener('mousedown', e => { if (!e.target.closest('#ctx')) closeCtx(); });
+window.addEventListener('blur', () => closeCtx());
+document.addEventListener('scroll', () => closeCtx(), true);
 async function reveal(path) {
   const r = await api('/api/reveal', { path });
   if (r.error) toast(r.error, 'err');
@@ -2529,6 +2623,7 @@ $('#bulk').addEventListener('click', async e => {
   if (a === 'unseen') return bulkSet({ watched: 0 }, 'Marked not watched');
   if (a === 'wish') return wishAdd(ALL.filter(m => SEL.has(m.k)).map(m => ({ title: m.en || m.title, year: m.year, tconst: m.tt ? +m.tt.slice(2) : null, source: 'Selection' })));
   if (a === 'export') return openExport();
+  if (a === 'copy') return openCopy([...SEL]);
   if (a === 'remove') {
     const ok = await removeFromList(ALL.filter(m => SEL.has(m.k)).flatMap(m => m.files.map(f => f.id)));
     if (ok) { SEL.clear(); paintSel(); }
@@ -2756,36 +2851,113 @@ $('#modal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target
 // ---------------- first run ----------------
 // Setup only installs the program. The first start asks how to begin: load a backup, or start fresh (downloads IMDb data
 // and builds the library from the list).
-function openWelcome() {
+// ---------------- first-run steps: a fresh install (or a new list) shows nothing else until the library is set up ----------------
+// 1 name the list, 2 its movie folder or list file, 3 the IMDb data, 4 optional keys, 5 an internet check, 6 start.
+let FIRST_RUN = false;
+const WZ = { step: 0, name: '', media: '', list: '', download: true, tmdb: '', omdb: '', imdb: false, net: null, others: [] };
+const WZ_STEPS = ['Name', 'Movies', 'IMDb data', 'Keys', 'Internet', 'Start'];
+async function openWelcome() {
+  FIRST_RUN = true;
+  document.body.classList.add('firstrun');
+  try {
+    const info = await api('/api/firstrun/info');
+    WZ.imdb = !!info.imdb;
+    WZ.others = info.others || [];   // a new list: the lists already set up can still be opened instead
+    WZ.name = WZ.name || (info.name && info.name !== 'My movies' ? info.name : tr('My movies'));
+  } catch { }
+  wzShow();
+}
+function wzShow() {
   const d = $('#dlg');
   d.dataset.mode = 'welcome';
-  d.innerHTML = `<div class="pad" id="wl">
-    <h2 id="dlg-title">Welcome to MovieShelf</h2>
-    <p class="pr-help">How do you want to start?</p>
-    <div class="wl-grid">
-      <button type="button" class="wl-opt" id="wl-backup"><b>Load a backup</b><span>Bring back a full backup made on this or another PC: library, settings, API keys, list files and posters.</span></button>
-      <button type="button" class="wl-opt" id="wl-fresh" aria-pressed="false"><b>Start with the defaults</b><span>Read your movie folder or list, download the IMDb data (about 2 GB, 10 to 20 minutes) and build a new library.</span></button>
-    </div>
-    <div id="wl-box" hidden>
-      <div class="setrow"><label for="wl-media">Movie folder<small>The app goes through it by itself and lists every movie it finds. More folders can be added later in Settings.</small></label>
-        <div class="line"><input type="text" id="wl-media" dir="ltr" placeholder="D:\Movies"><button type="button" class="btn outline" id="wl-browse-media">Browse…</button></div></div>
-      <div class="setrow"><label for="wl-list">Movie list (optional)<small>A .txt or .csv file with movie names, or a folder of them. More can be loaded later with the Load list button.</small></label>
-        <div class="line"><input type="text" id="wl-list" dir="ltr" placeholder="D:\Lists\movies.txt"><button type="button" class="btn outline" id="wl-browse-list">Choose a file…</button></div></div>
-      <div id="wl-err"></div>
-      <div class="bar-actions"><span class="grow"></span><button type="button" class="btn" id="wl-go">Start</button></div>
-    </div>
-  </div>`;
+  d.classList.remove('wide');
+  const s = WZ.step;
+  const dots = `<ol class="wz-dots" aria-label="${esc(tr('Steps'))}">${WZ_STEPS.map((t, i) => `<li class="${i < s ? 'done' : i === s ? 'on' : ''}"${i === s ? ' aria-current="step"' : ''}><span>${i + 1}</span>${tr(t)}</li>`).join('')}</ol>`;
+  const body = [
+    () => `<h2 id="dlg-title">${tr('Welcome to MovieShelf')}</h2>
+      <p class="pr-help">${tr('A few steps set up your library. First, give this list a name: you can keep several lists later (a home collection, a children’s one, a friend’s disk), each with its own movies and settings.')}</p>
+      <label class="lbl" for="wz-name">${tr('List name')}</label>
+      <input type="text" id="wz-name" maxlength="60" dir="auto" value="${esc(WZ.name)}" autocomplete="off">
+      <p class="hint" style="margin-top:14px">${tr('Have a full backup from this or another PC?')} <button type="button" class="link" id="wl-backup">${tr('Load a backup instead')}</button></p>
+      ${WZ.others.length ? `<p class="hint">${tr('Or open a list you already have:')} ${WZ.others.map(x => `<button type="button" class="link" data-wzlist="${esc(x.id)}" dir="auto">${esc(x.name)}</button>`).join(', ')}</p>` : ''}`,
+    () => `<h2 id="dlg-title">${tr('Where are your movies?')}</h2>
+      <p class="pr-help">${tr('Give a movie folder, a list of movie names, or both. One is enough.')}</p>
+      <div class="setrow"><label for="wl-media">${tr('Movie folder')}<small>${tr('The app goes through it by itself and lists every movie it finds. More folders can be added later in Settings.')}</small></label>
+        <div class="line"><input type="text" id="wl-media" dir="ltr" placeholder="D:\\Movies" value="${esc(WZ.media)}"><button type="button" class="btn outline" id="wl-browse-media">${tr('Browse…')}</button></div></div>
+      <div class="setrow"><label for="wl-list">${tr('Movie list')}<small>${tr('A .txt or .csv file with movie names, or a folder of them. More can be loaded later with the Load list button.')}</small></label>
+        <div class="line"><input type="text" id="wl-list" dir="ltr" placeholder="D:\\Lists\\movies.txt" value="${esc(WZ.list)}"><button type="button" class="btn outline" id="wl-browse-list">${tr('Choose a file…')}</button></div></div>`,
+    () => `<h2 id="dlg-title">${tr('The IMDb data')}</h2>
+      ${WZ.imdb ? `<p class="pr-help">${tr('The IMDb data is already on this PC (another list downloaded it). Lists share it, so nothing more is downloaded.')}</p>`
+        : `<p class="pr-help">${tr('MovieShelf finds your movies in IMDb’s free data: titles, years, ratings, people. It is about 2 GB and takes 10 to 20 minutes to download and prepare, once; every list shares it.')}</p>
+      <fieldset class="opts"><legend class="sr-only">${tr('The IMDb data')}</legend>
+        <label class="opt"><input type="radio" name="wz-dl" value="1"${WZ.download ? ' checked' : ''}><span><b>${tr('Download it now (recommended)')}</b><small>${tr('The library is built as soon as the download ends.')}</small></span></label>
+        <label class="opt"><input type="radio" name="wz-dl" value="0"${WZ.download ? '' : ' checked'}><span><b>${tr('Later')}</b><small>${tr('Nothing is downloaded now. Press Update when you are ready; until then the library stays empty.')}</small></span></label>
+      </fieldset>`}`,
+    () => `<h2 id="dlg-title">${tr('Online extras (optional)')}</h2>
+      <p class="pr-help">${tr('Free keys add posters, plot summaries and critic scores. Skip this if you like: they can be added later in Settings.')}</p>
+      <div class="setrow"><label for="wz-tmdb">${tr('TMDB key')}<small>${tr('Posters in better quality, plot summaries, cast photos. Free at themoviedb.org.')}</small></label>
+        <input type="text" id="wz-tmdb" dir="ltr" autocomplete="off" spellcheck="false" value="${esc(WZ.tmdb)}"></div>
+      <div class="setrow"><label for="wz-omdb">${tr('OMDb key')}<small>${tr('Rotten Tomatoes and Metacritic scores. Free at omdbapi.com.')}</small></label>
+        <input type="text" id="wz-omdb" dir="ltr" autocomplete="off" spellcheck="false" value="${esc(WZ.omdb)}"></div>`,
+    () => {
+      const n = WZ.net;
+      const row = (label, ok, err) => `<li class="${ok === true ? 'good' : ok === false ? 'bad' : ''}">${I(ok === true ? 'check' : ok === false ? 'alert' : 'clock', 'sm')}<span><b>${tr(label)}</b>${ok === false && err ? ` <small dir="ltr">${esc(err)}</small>` : ''}</span></li>`;
+      return `<h2 id="dlg-title">${tr('Internet check')}</h2>
+      <p class="pr-help">${tr('MovieShelf checks that it can reach the movie data and that your keys work.')}</p>
+      ${!n ? `<p role="status" class="hint">${tr('Checking…')}</p>` : `<ul class="wz-net" role="status">
+        ${row('IMDb data', n.imdb, n.imdb_error)}
+        ${n.tmdb !== null ? row('TMDB key', n.tmdb, n.tmdb_error) : ''}
+        ${n.omdb !== null ? row('OMDb key', n.omdb, n.omdb_error) : ''}</ul>
+        ${!n.imdb ? `<p class="err-box" role="alert">${tr(WZ.download && !WZ.imdb ? 'The IMDb data cannot be reached, so the download would fail. Check the connection and try again, or go back and choose Later.' : 'No connection right now. MovieShelf works offline with what it has; online extras wait for a connection.')}</p>` : ''}
+        ${n.tmdb === false || n.omdb === false ? `<p class="hint">${tr('A key that does not work is not saved. Go back to fix it, or go on without it.')}</p>` : ''}
+        <button type="button" class="btn outline small" id="wz-recheck">${tr('Check again')}</button>`}`;
+    },
+    () => `<h2 id="dlg-title">${tr('Ready')}</h2>
+      <ul class="wz-sum">
+        <li><b>${tr('List name')}:</b> <span dir="auto">${esc(WZ.name)}</span></li>
+        ${WZ.media ? `<li><b>${tr('Movie folder')}:</b> <span dir="ltr">${esc(WZ.media)}</span></li>` : ''}
+        ${WZ.list ? `<li><b>${tr('Movie list')}:</b> <span dir="ltr">${esc(WZ.list)}</span></li>` : ''}
+        <li><b>${tr('The IMDb data')}:</b> ${tr(WZ.imdb ? 'already here' : WZ.download ? 'downloaded now' : 'later, with the Update button')}</li>
+        <li><b>${tr('Keys')}:</b> ${[WZ.tmdb && WZ.net?.tmdb !== false ? 'TMDB' : '', WZ.omdb && WZ.net?.omdb !== false ? 'OMDb' : ''].filter(Boolean).join(', ') || tr('none')}</li>
+      </ul>
+      <p class="pr-help">${tr(WZ.imdb || WZ.download ? 'Start reads your movies and builds the library. Progress shows at the top, and you can use the app meanwhile.' : 'Start saves these choices. Press Update when you want to download the IMDb data and build the library.')}</p>`,
+  ][s]();
+  const last = s === WZ_STEPS.length - 1, blocked = s === 4 && (!WZ.net || (!WZ.net.imdb && WZ.download && !WZ.imdb));
+  d.innerHTML = `<div class="pad wz" id="wl">${dots}${body}
+    <div id="wl-err"></div>
+    <div class="bar-actions">${s ? `<button type="button" class="btn outline" id="wz-back">${tr('Back')}</button>` : ''}<span class="grow"></span>
+      <button type="button" class="btn" id="${last ? 'wl-go' : 'wz-next'}"${blocked ? ' disabled' : ''}>${tr(last ? 'Start' : 'Next')}</button></div></div>`;
   showModal('dlg-title');
+  const f = $('#wl input:not([type=radio])') || $('#wl input:checked') || $('#wz-next') || $('#wl-go');
+  f?.focus();
+  if (f?.id === 'wz-name') f.select();   // the suggested name is replaced by typing
+  if (s === 4 && !WZ.net && !WZ.checking) wzCheck();
+}
+async function wzCheck() {
+  if (WZ.checking) return;
+  WZ.checking = true;   // the step is drawn again while it checks: it must not start a second check
+  WZ.net = null;
+  if (WZ.step === 4) wzShow();
+  const r = await api('/api/firstrun/check', { tmdb_key: WZ.tmdb, omdb_key: WZ.omdb }).catch(() => ({ imdb: false, imdb_error: 'MovieShelf did not answer', tmdb: null, omdb: null }));
+  WZ.checking = false;
+  WZ.net = r;
+  if (WZ.step === 4 && $('#dlg').dataset.mode === 'welcome') wzShow();
+}
+function wzErr(msg) { $('#wl-err').innerHTML = `<div class="err-box" role="alert">${esc(msg)}</div>`; }
+function wzRead() {  // keeps what was typed when going back and forth
+  const v = id => $(id) ? $(id).value.trim().replace(/^"|"$/g, '') : null;
+  if (v('#wz-name') != null) WZ.name = v('#wz-name');
+  if (v('#wl-media') != null) WZ.media = v('#wl-media');
+  if (v('#wl-list') != null) WZ.list = v('#wl-list');
+  if ($('[name=wz-dl]:checked')) WZ.download = $('[name=wz-dl]:checked').value === '1';
+  if (v('#wz-tmdb') != null) { if (v('#wz-tmdb') !== WZ.tmdb) WZ.net = null; WZ.tmdb = v('#wz-tmdb'); }
+  if (v('#wz-omdb') != null) { if (v('#wz-omdb') !== WZ.omdb) WZ.net = null; WZ.omdb = v('#wz-omdb'); }
 }
 $('#modal').addEventListener('click', async e => {
   if ($('#dlg').dataset.mode !== 'welcome') return;
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'wl-backup') return openFullLoad(true);
-  if (t.id === 'wl-fresh') {
-    t.setAttribute('aria-pressed', 'true');
-    $('#wl-box').hidden = false;
-    return $('#wl-media').focus();
-  }
+  if (t.dataset.wzlist) return switchList(t.dataset.wzlist);
   if (t.id === 'wl-browse-list') {
     const p = await pickNative('file');
     if (p) $('#wl-list').value = p; else if (p === undefined) $('#wl-list').focus();
@@ -2797,11 +2969,28 @@ $('#modal').addEventListener('click', async e => {
     if (p) $('#wl-media').value = p;
     return;
   }
+  if (t.id === 'wz-recheck') return wzCheck();
+  if (t.id === 'wz-back') { wzRead(); WZ.step--; return wzShow(); }
+  if (t.id === 'wz-next') {
+    wzRead();
+    if (WZ.step === 0 && !WZ.name) return wzErr(tr('Give the list a name.'));
+    if (WZ.step === 1 && !WZ.media && !WZ.list) return wzErr(tr('Give a movie folder, a list (.txt or .csv), or both: the library is built from them.'));
+    WZ.step++;
+    return wzShow();
+  }
   if (t.id === 'wl-go') {
-    const r = await api('/api/firstrun/fresh', { list_path: $('#wl-list').value.trim().replace(/^"|"$/g, ''), media_dir: $('#wl-media').value.trim() });
-    if (r.error) { $('#wl-err').innerHTML = `<div class="err-box" role="alert">${esc(r.error)}</div>`; return; }
-    closeModal(); poll();
-    toast('Building your library. Progress shows at the top.', 'info');
+    t.disabled = true;
+    const r = await api('/api/firstrun/fresh', { name: WZ.name, list_path: WZ.list, media_dir: WZ.media, download: WZ.download,
+      tmdb_key: WZ.net?.tmdb === false ? '' : WZ.tmdb, omdb_key: WZ.net?.omdb === false ? '' : WZ.omdb });
+    if (r.error) {   // a folder or list that cannot be read: back to that step
+      t.disabled = false;
+      if (/folder|list|\.txt|was not found/i.test(r.error)) { WZ.step = 1; wzShow(); }
+      return wzErr(r.error);
+    }
+    FIRST_RUN = false;
+    document.body.classList.remove('firstrun');
+    closeModal(); poll(); loadLists();
+    toast(tr(r.started ? 'Building your library. Progress shows at the top.' : 'Saved. Press Update when you want to download the IMDb data.'), 'info');
   }
 });
 
@@ -2960,4 +3149,206 @@ restoreFilters();
 setView(viewMode);
 $('#grid').innerHTML = '<article class="card skel" aria-hidden="true"><div class="pw"></div><div class="t"></div><div class="m"></div></article>'.repeat(18);
 load().then(poll);
-api('/api/status').then(st => { if (st.first_run) openWelcome(); });
+api('/api/status').then(st => { if (st.first_run) openWelcome(); else checkCrash(); });
+// An unexpected error (now or in an earlier session) is kept; offer to report it as a GitHub issue that opens filled in, in the browser
+// ---------------- copy movie files to another folder or drive ----------------
+// Pick the movies with the filters (year, director, actor, writer, rating, …) or select them, then copy their files.
+// A movie with its own folder is copied as the whole folder; the originals are not changed and files already there are skipped.
+let COPY_DEST = localStorage.getItem('copyDest') || '';
+function openCopy(keys) {
+  const fixed = Array.isArray(keys) && keys.length;
+  const filtered = VIEW.length !== ALL.length;
+  const scopes = fixed ? [] : [
+    ...(SEL.size ? [['sel', `${tr('The selected movies')} (${SEL.size.toLocaleString()})`]] : []),
+    ['view', `${tr(filtered ? 'The movies shown by the filters' : 'All movies')} (${VIEW.length.toLocaleString()})`],
+  ];
+  let scope = scopes[0]?.[0];
+  const chosen = () => fixed ? keys : scope === 'sel' ? [...SEL] : VIEW.map(m => m.k);
+  const d = $('#dlg');
+  d.classList.remove('wide');
+  d.dataset.mode = 'copy';
+  d.innerHTML = `${closeBtn}<div class="pad">
+    <h2 id="dlg-title">${tr('Copy movie files')}</h2>
+    <p class="pr-help">${tr('Copies the files of the movies to another folder or drive. A movie with a folder of its own is copied as the whole folder, with its subtitles. The originals are not changed, and files already in the destination are skipped.')}</p>
+    ${fixed ? `<p><b>${keys.length.toLocaleString()} ${tr(keys.length === 1 ? 'movie' : 'movies')}</b></p>`
+      : `<fieldset class="opts"><legend>${tr('Which movies')}</legend>${scopes.map(([v, l], i) => `<label class="opt"><input type="radio" name="cp-scope" value="${v}"${i ? '' : ' checked'}><span><b>${esc(l)}</b></span></label>`).join('')}
+        <small class="hint">${tr('To copy only some movies, filter by year, director, actor, writer, rating and more first, or select them.')}</small></fieldset>`}
+    <label class="lbl" for="cp-dest">${tr('Copy to this folder')}</label>
+    <input type="text" id="cp-dest" dir="ltr" placeholder="E:\\Movies" value="${esc(COPY_DEST)}" autocomplete="off">
+    <div id="cp-plan" class="pr-help" aria-live="polite"></div>
+    <div class="bar-actions"><span class="grow"></span>
+      <button type="button" class="btn outline" id="cp-no">${tr('Cancel')}</button>
+      <button type="button" class="btn" id="cp-go" disabled>${tr('Copy')}</button></div>
+  </div>`;
+  let seq = 0, timer, last = null;
+  const plan = async () => {
+    const dest = $('#cp-dest').value.trim(), my = ++seq;
+    $('#cp-go').disabled = true; last = null;
+    if (!dest) { $('#cp-plan').textContent = ''; return; }
+    if (!chosen().length) { $('#cp-plan').textContent = tr('No movies to copy.'); return; }
+    $('#cp-plan').textContent = tr('Checking…');
+    const r = await api('/api/copy/plan', { keys: chosen(), dest });
+    if (my !== seq) return;
+    if (r.error) { $('#cp-plan').textContent = tr(r.error); return; }
+    const need = r.bytes, fits = r.free == null || r.free > need;
+    $('#cp-plan').innerHTML = [
+      `${tr('To copy')}: <b>${(r.files - r.skip).toLocaleString()} ${tr('files')}, ${fmtSize(need) || '0 MB'}</b>`,
+      r.skip ? `${tr('Already there, skipped')}: ${r.skip.toLocaleString()} ${tr('files')} (${fmtSize(r.skip_bytes) || '0 MB'})` : '',
+      r.missing.length ? `${tr('No file found on this computer for')} ${r.missing.length.toLocaleString()} ${tr(r.missing.length === 1 ? 'movie' : 'movies')}: <span dir="auto">${esc(r.missing.slice(0, 5).join(', '))}${r.missing.length > 5 ? '…' : ''}</span>` : '',
+      r.free != null ? `${tr('Free space there')}: ${fmtSize(r.free)}${fits ? '' : ` <b class="bad">${tr('Not enough space')}</b>`}` : '',
+    ].filter(Boolean).join('<br>');
+    last = r;
+    $('#cp-go').disabled = !fits || r.files - r.skip === 0;
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(plan, 400); };
+  $('#cp-dest').addEventListener('input', later);
+  $$('[name=cp-scope]', d).forEach(x => x.addEventListener('change', () => { scope = x.value; plan(); }));
+  $('#cp-no').onclick = closeModal;
+  $('#cp-go').onclick = async () => {
+    if (!last) return;
+    const dest = $('#cp-dest').value.trim();
+    COPY_DEST = dest; localStorage.setItem('copyDest', dest);
+    const r = await api('/api/copy', { keys: chosen(), dest });
+    if (r.error) { $('#cp-plan').textContent = tr(r.error); return; }
+    closeModal();
+    if (r.started) { toast(tr('Copying started. Its progress shows at the top; Stop ends it, and what was copied is kept.'), 'info'); poll(); }
+    else toast(tr('Another job is running. Try again when it has finished.'), 'err');
+  };
+  showModal('dlg-title');
+  if (COPY_DEST) plan();
+}
+$('#copyBtn')?.addEventListener('click', () => openCopy());
+
+// ---------------- separate lists: libraries of their own, switched from the top bar (also Alt+1 … Alt+9) ----------------
+// Each list keeps its own movies, settings, list files, movie folders and keys; the IMDb data and posters are shared.
+let LISTS = { current: 'main', lists: [] };
+async function loadLists() {
+  try { LISTS = await api('/api/lists'); } catch { return; }
+  const cur = LISTS.lists.find(x => x.id === LISTS.current);
+  $('#listName').textContent = cur?.name || tr('My movies');
+  $('#listBtn').title = `${tr('List')}: ${cur?.name || ''}`;
+  $('#listMenu').innerHTML = LISTS.lists.map((x, i) => `<button type="button" role="menuitemradio" aria-checked="${x.id === LISTS.current}" data-list="${esc(x.id)}"><span dir="auto" class="grow">${esc(x.name)}</span>${i < 9 ? `<kbd class="kbd">Alt+${i + 1}</kbd>` : ''}${I('check', 'sm chk')}</button>`).join('')
+    + `<div class="ctx-sep" role="separator"></div><button type="button" role="menuitem" data-list-act="new">${I('plus', 'sm')}${tr('New list…')}</button>`
+    + `<button type="button" role="menuitem" data-list-act="manage">${I('edit', 'sm')}${tr('Rename or remove lists…')}</button>`;
+}
+function listMenu(open) {
+  $('#listMenu').classList.toggle('hidden', !open);
+  $('#listBtn').setAttribute('aria-expanded', open);
+  if (open) ($('[aria-checked="true"]', $('#listMenu')) || $('#listMenu button')).focus();
+}
+// a running job belongs to the open list: it is stopped (what it finished is kept) before another list opens
+async function listCall(path, body) {
+  let r = await api(path, body);
+  if (r.busy) {
+    if (!await confirmBox({ title: tr('A job is running'), text: tr('The open list is still busy with a job. Stop it and open the other list? What it already finished is kept.'), ok: tr('Stop it and switch') })) return null;
+    await api('/api/job/stop', {});
+    for (let i = 0; i < 60 && (await api('/api/status')).job.running; i++) await new Promise(ok => setTimeout(ok, 250));
+    r = await api(path, body);
+  }
+  if (r.error) { toast(tr(r.error), 'err'); return null; }
+  return r;
+}
+async function switchList(id) {
+  listMenu(false);
+  if (id === LISTS.current) return;
+  if (await listCall('/api/lists/switch', { id })) location.reload();
+}
+function nameBox({ title, text = '', value = '', ok }) {
+  return new Promise(done => {
+    const d = $('#dlg');
+    d.classList.remove('wide');
+    d.dataset.mode = 'name';
+    d.innerHTML = `${closeBtn}<form class="pad" id="nm-f">
+      <h2 id="dlg-title">${esc(title)}</h2>${text ? `<p class="pr-help">${esc(text)}</p>` : ''}
+      <label class="lbl" for="nm-v">${tr('Name')}</label>
+      <input type="text" id="nm-v" maxlength="60" dir="auto" autocomplete="off" value="${esc(value)}" required>
+      <div class="bar-actions"><span class="grow"></span>
+        <button type="button" class="btn outline" data-close>${tr('Cancel')}</button>
+        <button type="submit" class="btn">${esc(ok)}</button></div></form>`;
+    let answered = false;
+    $('#nm-f').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = $('#nm-v').value.trim(); if (!v) return;
+      answered = true; closeModal(); done(v);
+    });
+    const obs = new MutationObserver(() => { if ($('#modal').classList.contains('hidden')) { obs.disconnect(); if (!answered) done(null); } });
+    obs.observe($('#modal'), { attributes: true, attributeFilter: ['class'] });
+    showModal('dlg-title');
+    $('#nm-v').select();
+  });
+}
+async function newList() {
+  listMenu(false);
+  const name = await nameBox({ title: tr('New list'), ok: tr('Create and open'),
+    text: tr('A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data and posters are shared, so nothing is downloaded twice.') });
+  if (name && await listCall('/api/lists/create', { name, open: true })) location.reload();
+}
+async function manageLists() {
+  listMenu(false);
+  const d = $('#dlg');
+  d.classList.remove('wide');
+  d.dataset.mode = 'lists';
+  d.innerHTML = `${closeBtn}<div class="pad">
+    <h2 id="dlg-title">${tr('Your lists')}</h2>
+    <p class="pr-help">${tr('A removed list is not deleted: its folder is moved to the removed folder inside the lists folder of the MovieShelf data folder.')}</p>
+    <div class="lists-rows">${LISTS.lists.map(x => `<div class="lists-row"><span dir="auto" class="grow"><b>${esc(x.name)}</b>${x.id === LISTS.current ? ` <small>(${tr('open')})</small>` : ''}</span>
+      <button type="button" class="btn outline small" data-lren="${esc(x.id)}">${tr('Rename')}</button>
+      <button type="button" class="btn outline small danger" data-lrm="${esc(x.id)}"${x.id === 'main' || x.id === LISTS.current ? ' disabled' : ''}>${tr('Remove')}</button></div>`).join('')}</div>
+    <div class="bar-actions"><span class="grow"></span><button type="button" class="btn" data-close>${tr('Close')}</button></div></div>`;
+  d.onclick = async e => {
+    const ren = e.target.closest('[data-lren]'), rm = e.target.closest('[data-lrm]');
+    if (!ren && !rm) return;
+    const x = LISTS.lists.find(l => l.id === (ren || rm).dataset[ren ? 'lren' : 'lrm']);
+    if (ren) {
+      const name = await nameBox({ title: tr('Rename list'), value: x.name, ok: tr('Rename') });
+      if (name && name !== x.name && await listCall('/api/lists/rename', { id: x.id, name })) toast(tr('Renamed'));
+    } else if (await confirmBox({ title: tr('Remove this list?'), text: `${x.name}: ${tr('It disappears from MovieShelf. Its folder is moved aside, so nothing is deleted.')}`, ok: tr('Remove'), danger: true })) {
+      if (await listCall('/api/lists/remove', { id: x.id })) toast(tr('Removed'));
+    }
+    d.onclick = null;
+    await loadLists();
+    manageLists();
+  };
+  showModal('dlg-title');
+}
+$('#listBtn').addEventListener('click', () => listMenu($('#listMenu').classList.contains('hidden')));
+$('#listMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-list]');
+  if (b) return switchList(b.dataset.list);
+  const a = e.target.closest('[data-list-act]');
+  if (a?.dataset.listAct === 'new') return newList();
+  if (a?.dataset.listAct === 'manage') return manageLists();
+});
+$('#listMenu').addEventListener('keydown', e => {
+  const items = $$('button', $('#listMenu')), i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); listMenu(false); $('#listBtn').focus(); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#listWrap')) listMenu(false); });
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || !/^Digit[1-9]$/.test(e.code)) return;
+  const x = LISTS.lists[+e.code.slice(5) - 1];
+  if (x) { e.preventDefault(); switchList(x.id); }
+});
+loadLists();
+
+async function checkCrash() {
+  const r = await api('/api/crash');
+  if (!r.crash || !$('#modal').classList.contains('hidden')) return;
+  const d = $('#dlg');
+  d.classList.remove('wide');
+  d.dataset.mode = 'crash';
+  d.innerHTML = `${closeBtn}<div class="pad">
+    <h2 id="dlg-title">${tr('MovieShelf ran into an error')}</h2>
+    <p class="pr-help">${tr('On {0} something went wrong that MovieShelf did not expect. Reporting it helps fix it: GitHub opens with the details filled in, you add a sentence about what you were doing and press Submit (a free GitHub account is needed). Your name is removed from the paths; nothing is sent until you submit.').replace('{0}', esc(r.crash.time))}</p>
+    <details><summary>${tr('Details')}</summary><pre dir="ltr" style="white-space:pre-wrap;max-height:240px;overflow:auto;font-size:12px">${esc(r.crash.error)}</pre></details>
+    <div class="bar-actions"><span class="grow"></span>
+      <button type="button" class="btn outline" id="cr-no">${tr('Not now')}</button>
+      <a class="btn" id="cr-go" href="${esc(r.url)}" target="_blank" rel="noopener">${tr('Report on GitHub')}</a></div>
+  </div>`;
+  const done = () => { api('/api/crash/dismiss', {}); closeModal(); };
+  $('#cr-no').onclick = done;
+  $('#cr-go').onclick = () => setTimeout(done, 300);
+  showModal('dlg-title');
+}

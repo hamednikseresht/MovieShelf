@@ -12,12 +12,61 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-from . import ai, backup, exporter, extras, fullbackup
+from . import ai, backup, crash, exporter, extras, fullbackup, lists
 from .library import Library, image_type
+
+
+class LibHolder:
+    """The open list's library. Switching lists points it at another library; the handlers keep using it as the library."""
+
+    def __init__(self, lib, home):
+        object.__setattr__(self, '_lib', lib)
+        object.__setattr__(self, 'home', home)
+
+    def __getattr__(self, k):
+        return getattr(object.__getattribute__(self, '_lib'), k)
+
+    def __setattr__(self, k, v):
+        setattr(object.__getattribute__(self, '_lib'), k, v)
 
 
 def make_handler(lib: Library, web_dir):
     cache = {'version': -1, 'body': None}
+    home = getattr(lib, 'home', None) or os.path.dirname(lib.shared)
+
+    closing = []   # libraries of lists just left, closed a few seconds later
+
+    def close_old():
+        while closing:
+            closing.pop().close()
+
+    def switch_list(lid):
+        """Opens another list in place: its own library, the shared IMDb data and posters. The page reloads after it."""
+        cur = object.__getattribute__(lib, '_lib') if isinstance(lib, LibHolder) else lib
+        reg = lists.load(home)
+        if lid not in {x['id'] for x in reg['lists']}:
+            return {'error': 'No such list.'}
+        root = lists.root_of(home, lid)
+        if os.path.normcase(os.path.abspath(root)) == os.path.normcase(cur.root):
+            lists.set_current(home, lid)
+            return {'ok': True}
+        if cur.job['running'] or cur.check['running']:
+            return {'error': 'A job is running. Stop it or let it finish, then open the other list.', 'busy': True}
+        new = Library(root, shared=home)
+        new.program_dir, new.app_version = cur.program_dir, cur.app_version
+        lists.set_current(home, lid)
+        object.__setattr__(lib, '_lib', new)
+        cache['body'] = None
+        closing.append(cur)
+        threading.Timer(5, close_old).start()   # a request still reading the old list finishes first
+        if not new.first_run():
+            try:
+                backup.auto(new)
+            except Exception as e:
+                print(f'Automatic backup skipped: {e}')
+            new.start(new.full_update)
+        new.ai_watch()
+        return {'ok': True}
 
     def movies_json():
         if cache['version'] != lib.version or cache['body'] is None:
@@ -102,6 +151,16 @@ def make_handler(lib: Library, web_dir):
                 return self.send(200, lib.ai_langs())
             if path == '/api/ai/batches':
                 return self.send(200, lib.ai_batches())
+            if path == '/api/firstrun/info':   # for the first-run steps: is the IMDb data already here (from another list), and this list's name
+                reg = lists.load(home)
+                return self.send(200, {'imdb': lib.imdb_ready(), 'name': next((x['name'] for x in reg['lists'] if x['id'] == reg['current']), ''),
+                                       'lists': len(reg['lists']),
+                                       'others': [x for x in reg['lists'] if x['id'] != reg['current']]})
+            if path == '/api/lists':   # the separate libraries and which one is open
+                return self.send(200, lists.load(home))
+            if path == '/api/crash':   # an error kept from this or an earlier session: the page offers to report it on GitHub
+                r = crash.pending(lib.shared)
+                return self.send(200, {'crash': r, 'url': crash.issue_url(r) if r else ''})
             m = re.fullmatch(r'/api/person/(\d+)', path)
             if m:
                 return self.send(200, lib.person_profile(int(m.group(1)), refresh=bool(qs.get('refresh'))))
@@ -244,11 +303,17 @@ def make_handler(lib: Library, web_dir):
                     return self.send(200, {'ok': extras.reveal(lib, str(b.get('path') or ''))})
                 except Exception as e:
                     return self.send(200, {'error': str(e)})
+            if path == '/api/firstrun/check':
+                return self.send(200, lib.net_check(str(b.get('tmdb_key') or ''), str(b.get('omdb_key') or '')))
             if path == '/api/firstrun/fresh':
                 if not lib.first_run():
                     return self.send(200, {'error': 'MovieShelf is already set up.'})
                 try:
-                    return self.send(200, {'started': lib.start_fresh(b.get('list_path'), b.get('media_dir'))})
+                    if str(b.get('name') or '').strip():
+                        reg = lists.load(home)
+                        lists.rename(home, reg['current'], b.get('name'))
+                    return self.send(200, {'started': lib.start_fresh(b.get('list_path'), b.get('media_dir'), b.get('download', True) is not False,
+                                                                      {'tmdb_key': b.get('tmdb_key'), 'omdb_key': b.get('omdb_key')})})
                 except (ValueError, OSError) as e:
                     return self.send(200, {'error': str(e)})
             if path == '/api/backup/full/save':
@@ -316,6 +381,8 @@ def make_handler(lib: Library, web_dir):
                 except Exception as e:
                     return self.send(200, {'error': f'{type(e).__name__}: {e}'})
             if path == '/api/update':
+                if lib.settings().get('imdb_later'):   # the IMDb data was put off at the first start: Update downloads it now
+                    lib.save_settings({'imdb_later': False})
                 ok = lib.start(lib.full_update, bool(b.get('force_download')), queue=True)
                 return self.send(200, {'started': ok})
             if path == '/api/posters':
@@ -412,6 +479,32 @@ def make_handler(lib: Library, web_dir):
                 return self.send(200, {'ok': True, 'started': started, 'movies': plan['todo'], 'skipped': plan['skipped'],
                                        'waiting': plan['waiting'], 'lang': plan['lang'],
                                        'batch': cheap and lib.settings().get('ai_provider') in ai.BATCH})
+            if path in ('/api/lists/create', '/api/lists/rename', '/api/lists/remove', '/api/lists/switch'):
+                try:
+                    if path == '/api/lists/create':
+                        lid = lists.create(home, b.get('name'))
+                        return self.send(200, switch_list(lid) if b.get('open') else {'ok': True, 'id': lid})
+                    if path == '/api/lists/rename':
+                        lists.rename(home, str(b.get('id') or ''), b.get('name'))
+                        return self.send(200, {'ok': True})
+                    if path == '/api/lists/remove':
+                        close_old()   # its database may still be open from a moment ago
+                        lists.remove(home, str(b.get('id') or ''))
+                        return self.send(200, {'ok': True})
+                    return self.send(200, switch_list(str(b.get('id') or '')))
+                except (ValueError, OSError) as e:
+                    return self.send(200, {'error': str(e)})
+            if path == '/api/copy/plan':   # what copying these movies' files would do: sizes, what is already there, free space
+                return self.send(200, lib.copy_plan([str(k) for k in b.get('keys') or []], str(b.get('dest') or '').strip()))
+            if path == '/api/copy':
+                keys, dest = [str(k) for k in b.get('keys') or []], str(b.get('dest') or '').strip()
+                err = lib.copy_plan(keys, dest).get('error')
+                if err:
+                    return self.send(200, {'error': err})
+                return self.send(200, {'started': lib.start(lib.copy_files, keys, dest)})
+            if path == '/api/crash/dismiss':
+                crash.dismiss(lib.shared)
+                return self.send(200, {'ok': True})
             if path in ('/api/ai/batches/check', '/api/ai/batches/cancel'):
                 try:
                     return self.send(200, lib.ai_batch_cancel(str(b.get('id') or '')) if path.endswith('cancel') else lib.ai_batch_check())
@@ -542,11 +635,16 @@ class _Server(ThreadingHTTPServer):
         # the window closing a connection mid-request is normal: keep it out of the log so real errors stand out
         if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             return
+        lib = getattr(self, 'lib', None)
+        if lib is not None:
+            crash.record_exception(lib.shared, lib.app_version)
         super().handle_error(request, client_address)
 
 
-def serve(lib, web_dir, port=0):
+def serve(lib, web_dir, port=0, home=None):
+    lib = LibHolder(lib, home or os.path.dirname(lib.shared))
     httpd = _Server(('127.0.0.1', port), make_handler(lib, web_dir))
+    httpd.lib = lib   # handle_error keeps a request that failed unexpectedly as a crash report
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
 

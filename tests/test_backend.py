@@ -1749,6 +1749,204 @@ class AiBatchApi(TempLibrary):
         self.lib.db.commit()
         self.assertIn('choose it again', self.lib.ai_batch_check()[0]['note'])
 
+class CrashReports(TempLibrary):
+    """An unexpected error is kept in data/crash.json and offered as a GitHub issue that opens filled in; the user submits it."""
+
+    def test_a_crash_is_kept_private_and_becomes_an_issue_address(self):
+        from movieshelf import crash
+        import os, urllib.parse
+        home = os.path.expanduser('~')
+        crash.record(self.lib.data, 'Python app', '1.0.12', 'Traceback:\n  File "' + os.path.join(home, 'movies', 'x.py') + '", line 3\n'
+                     + 'x' * 30000 + '\nKeyError: 7')
+        r = crash.pending(self.lib.data)
+        self.assertNotIn(home, r['error'])
+        self.assertTrue(r['error'].endswith('KeyError: 7'))
+        u = crash.issue_url(r)
+        self.assertTrue(u.startswith('https://github.com/hamednikseresht/MovieShelf/issues/new?'))
+        self.assertLessEqual(len(u), crash.MAX_URL)
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        self.assertEqual(q['title'], ['Crash: KeyError: 7'])
+        self.assertIn('1.0.12', q['body'][0])
+        crash.dismiss(self.lib.data)
+        self.assertIsNone(crash.pending(self.lib.data))
+
+    def test_an_unexpected_job_error_is_kept_but_not_a_refused_key(self):
+        from movieshelf import crash
+        import time
+
+        def bad():
+            raise KeyError('boom')
+
+        def refused():
+            raise ValueError('Add your key')
+        for fn in (refused, bad):
+            self.lib.start(fn)
+            for _ in range(100):
+                if not self.lib.job['running']:
+                    break
+                time.sleep(0.02)
+            if fn is refused:
+                self.assertIsNone(crash.pending(self.lib.data))
+        self.assertIn("KeyError: 'boom'", crash.pending(self.lib.data)['error'])
+
+
+
+class CopyFiles(unittest.TestCase):
+    """Copying chosen movies' files to another folder: own folder whole, shared folder by name, nothing overwritten."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.root = os.path.join(self.tmp, 'Movies')
+        own = os.path.join(self.root, 'Heat (1995)')
+        os.makedirs(os.path.join(own, 'Subs'))
+        for rel, data in [('Heat (1995)/Heat.1995.mkv', b'h' * 1000), ('Heat (1995)/Subs/en.srt', b's'),
+                          ('Alien.1979.mp4', b'a' * 500), ('Alien.1979.srt', b's'), ('Alien.1979.en.srt', b's'),
+                          ('Brazil.1985.mkv', b'b' * 300), ('Brazil.1985.srt', b's')]:
+            with open(os.path.join(self.root, rel), 'wb') as f:
+                f.write(data)
+        self.dest = os.path.join(self.tmp, 'Out')
+        self.movies = [('Heat', [os.path.join(own, 'Heat.1995.mkv')]), ('Alien', [os.path.join(self.root, 'Alien.1979.mp4')]),
+                       ('Gone', [os.path.join(self.root, 'missing.mkv')])]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_plan_and_copy(self):
+        from movieshelf import copier
+        p = copier.plan(self.movies, self.dest, [self.root])
+        rels = sorted(os.path.relpath(d, self.dest) for _, d, _, _ in p['files'])
+        self.assertEqual(rels, sorted(['Alien.1979.en.srt', 'Alien.1979.mp4', 'Alien.1979.srt',
+                                       os.path.join('Heat (1995)', 'Heat.1995.mkv'), os.path.join('Heat (1995)', 'Subs', 'en.srt')]))
+        self.assertEqual(p['missing'], ['Gone'])
+        self.assertEqual(p['bytes'], 1000 + 1 + 500 + 1 + 1)
+        steps = []
+        copied, skipped, failed = copier.copy(self.movies, self.dest, [self.root], lambda *a: steps.append(a), lambda m: None)
+        self.assertEqual((copied, skipped, failed), (5, 0, []))
+        self.assertTrue(os.path.isfile(os.path.join(self.dest, 'Heat (1995)', 'Subs', 'en.srt')))
+        self.assertFalse(os.path.exists(os.path.join(self.dest, 'Brazil.1985.mkv')))
+        self.assertTrue(os.path.isfile(os.path.join(self.root, 'Alien.1979.mp4')))   # the original stays
+        # a second copy skips everything, and a different file of the same name is not overwritten
+        with open(os.path.join(self.dest, 'Alien.1979.srt'), 'wb') as f:
+            f.write(b'mine')
+        self.assertEqual(copier.copy(self.movies, self.dest, [self.root], lambda *a: None, lambda m: None), (0, 5, []))
+        with open(os.path.join(self.dest, 'Alien.1979.srt'), 'rb') as f:
+            self.assertEqual(f.read(), b'mine')
+
+    def test_stop_leaves_no_half_file(self):
+        from movieshelf import copier
+
+        def stop(stage, done, total):
+            if done:
+                raise RuntimeError('stop')
+        with self.assertRaises(RuntimeError):
+            copier.copy(self.movies[1:2], self.dest, [self.root], stop, lambda m: None)
+        left = os.listdir(self.dest) if os.path.isdir(self.dest) else []
+        self.assertFalse([n for n in left if n.endswith('.part')])
+
+    def test_destination_inside_source(self):
+        from movieshelf import copier
+        self.assertTrue(copier.check_dest(os.path.join(self.root, 'Heat (1995)', 'x'), self.movies))
+        self.assertTrue(copier.check_dest('relative', self.movies))
+        self.assertEqual(copier.check_dest(self.dest, self.movies), '')
+
+
+class SeparateLists(TempLibrary):
+    """Several libraries: each its own database and settings, the IMDb data and posters shared, switched in place."""
+
+    def test_lists_file(self):
+        from movieshelf import lists
+        reg = lists.load(self.root)
+        self.assertEqual(reg, {'current': 'main', 'lists': [{'id': 'main', 'name': 'My movies'}]})
+        lid = lists.create(self.root, '  Kids   films ')
+        self.assertEqual(lid, 'kids-films')
+        self.assertTrue(os.path.isdir(os.path.join(self.root, 'lists', 'kids-films', 'data')))
+        with self.assertRaises(ValueError):
+            lists.create(self.root, 'KIDS FILMS')
+        with self.assertRaises(ValueError):
+            lists.create(self.root, '   ')
+        lists.rename(self.root, lid, 'Children')
+        self.assertEqual(lists.load(self.root)['lists'][1], {'id': lid, 'name': 'Children'})
+        lists.set_current(self.root, lid)
+        with self.assertRaises(ValueError):
+            lists.remove(self.root, lid)          # the open one
+        with self.assertRaises(ValueError):
+            lists.remove(self.root, 'main')
+        lists.set_current(self.root, 'main')
+        lists.remove(self.root, lid)
+        self.assertEqual([x['id'] for x in lists.load(self.root)['lists']], ['main'])
+        self.assertEqual(len(os.listdir(os.path.join(self.root, 'lists', 'removed'))), 1)   # moved aside, not deleted
+
+    def test_shared_paths(self):
+        other = Library(os.path.join(self.root, 'lists', 'x'), shared=self.root)
+        try:
+            self.assertEqual(other.poster_dir, self.lib.poster_dir)
+            self.assertEqual(other.index_path, self.lib.index_path)
+            self.assertNotEqual(other.db_path, self.lib.db_path)
+            self.assertNotEqual(other.settings_path, self.lib.settings_path)
+        finally:
+            other.db.close()
+
+    def test_switch_in_place(self):
+        import urllib.request
+        from movieshelf import server
+        self.title(1, 'Alpha', 2000)
+        self.file('Alpha.2000.1080p', 1)
+        web = os.path.join(self.root, 'web')
+        os.makedirs(web)
+        httpd = server.serve(self.lib, web, home=self.root)
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        get = lambda path: json.loads(urllib.request.urlopen(base + path).read())
+        post = lambda path, body: json.loads(urllib.request.urlopen(urllib.request.Request(
+            base + path, json.dumps(body).encode(), {'Content-Type': 'application/json'})).read())
+        try:
+            self.assertEqual(len(get('/api/movies')['movies']), 1)
+            r = post('/api/lists/create', {'name': 'Kids', 'open': True})
+            self.assertEqual(r, {'ok': True})
+            self.assertEqual(get('/api/lists')['current'], 'kids')
+            self.assertEqual(get('/api/movies')['movies'], [])
+            self.assertEqual(httpd.lib.poster_dir, self.lib.poster_dir)
+            self.assertIn('error', post('/api/lists/create', {'name': 'kids'}))
+            self.assertIn('error', post('/api/lists/remove', {'id': 'kids'}))
+            self.assertEqual(post('/api/lists/switch', {'id': 'main'}), {'ok': True})
+            self.assertEqual(len(get('/api/movies')['movies']), 1)
+            self.assertEqual(post('/api/lists/remove', {'id': 'kids'}), {'ok': True})
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            inner = object.__getattribute__(httpd.lib, '_lib')
+            if inner is not self.lib:
+                inner.db.close()
+
+
+class FirstRunSteps(TempLibrary):
+    """The first-run steps: the IMDb data can be put off, and keys given there are saved."""
+
+    def test_download_later(self):
+        media = os.path.join(self.root, 'Movies')
+        os.makedirs(media)
+        self.assertFalse(self.lib.imdb_ready())
+        started = self.lib.start_fresh(None, media, download=False, keys={'tmdb_key': ' abc ', 'omdb_key': '', 'ai_key': 'x'})
+        self.assertFalse(started)
+        s = self.lib.settings()
+        self.assertTrue(s['imdb_later'])
+        self.assertEqual(s['tmdb_key'], 'abc')
+        self.assertEqual(s['omdb_key'], '')
+        self.assertEqual(s['ai_key'], '')          # only the keys the steps ask for
+        self.assertFalse(self.lib.first_run())
+        self.lib.full_update()                     # waits for the Update button: nothing is downloaded
+        self.assertFalse(os.path.exists(self.lib.imdb_dir) and os.listdir(self.lib.imdb_dir))
+        self.assertIn('not downloaded yet', self.lib.job['log'][-1])
+
+    def test_data_already_here_is_not_put_off(self):
+        with open(self.lib.index_path, 'w') as f:
+            f.write('')
+        self.assertTrue(self.lib.imdb_ready())
+        media = os.path.join(self.root, 'Movies')
+        os.makedirs(media)
+        self.lib.start = lambda fn, *a, **k: True   # the update itself is not run here
+        self.assertTrue(self.lib.start_fresh(None, media, download=False))
+        self.assertFalse(self.lib.settings()['imdb_later'])
+
 
 class Updates(TempLibrary):
     """Updates from GitHub releases: the version check and the Python self-update. A fake opener plays GitHub; nothing leaves the test."""

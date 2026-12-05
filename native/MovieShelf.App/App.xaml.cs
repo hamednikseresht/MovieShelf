@@ -21,8 +21,16 @@ public partial class App : Application
                 File.AppendAllText(Path.Combine(Library.DefaultRoot(), "native.log"), $"{DateTime.Now:s} {e.Exception}\n");
             }
             catch (IOException) { }
+            Crashed(e.Exception);
         };
+        // errors no handler caught: in a background thread, or in a task nobody waited for. Kept, and offered as a GitHub issue at the next start
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception x) Crashed(x); };
+        TaskScheduler.UnobservedTaskException += (_, e) => { Crashed(e.Exception); e.SetObserved(); };
     }
+
+    /// <summary>Keeps the crash in data/crash.json; the next start offers to report it (see MainWindow.OfferCrashReport).</summary>
+    static void Crashed(Exception e) =>
+        CrashReport.Record(Lib?.SharedDir ?? Path.Combine(Library.DefaultRoot(), "data"), Lib?.AppVersion ?? Updater.EntryVersion(), e);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
@@ -63,7 +71,8 @@ public partial class App : Application
                 // only from a real Python project folder: an installed app has unrelated folders above it
                 if (Directory.Exists(Path.Combine(ProjectDir(), "app", "movieshelf"))) Library.MigrateOldData(ProjectDir(), root);
             });
-            Lib = new Library(root) { UpdateCanApply = AppUpdate.Detect() };
+            // the open list: the home folder itself, or one in lists\<id>; the IMDb data and posters stay shared in the home folder
+            Lib = new Library(Lists.RootOf(root, Lists.Load(root).Current), root) { UpdateCanApply = AppUpdate.Detect() };
             // an automatic update downloaded in an earlier session is put in place now, before the window shows (see AppUpdate.RunPendingAtStart)
             if (await Task.Run(() => AppUpdate.RunPendingAtStart(Lib)))
             {

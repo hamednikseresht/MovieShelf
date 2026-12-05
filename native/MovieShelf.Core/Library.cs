@@ -20,6 +20,8 @@ public sealed class Settings
     public string TitleLang = "";
     // updates from GitHub releases and the first-run intro; the same keys as the Python app (update_check, update_auto, update_last…, intro_seen)
     public bool UpdateCheck = true, UpdateAuto, IntroSeen;
+    // the first-run steps were told not to download the IMDb data yet: updates wait for the Update button (imdb_later)
+    public bool ImdbLater;
     public double UpdateLast;   // when GitHub was last asked, in seconds since 1970
     public string UpdateLatest = "", UpdateUrl = "", UpdateNotes = "", UpdateApplied = "";
 
@@ -97,7 +99,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         return Path.Combine(localAppData, "MovieShelf");
     }
 
-    public readonly string Root, DataDir, ImdbDir, IndexPath, PosterDir, DbPath, SettingsPath;
+    public readonly string Root, DataDir, SharedDir, ImdbDir, IndexPath, PosterDir, DbPath, SettingsPath;
     public readonly object Lock = new();
     public readonly Matcher Matcher;
     public JobState Job { get; private set; } = new();
@@ -109,13 +111,17 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
     SqliteConnection db;
     CancellationTokenSource? cts;
 
-    public Library(string root)
+    /// <summary><paramref name="root"/> holds this list's data folder; <paramref name="shared"/> is the home folder whose data folder keeps what every
+    /// list shares (the IMDb data, its index and the posters: see Lists). Without it the list is the home folder itself.</summary>
+    public Library(string root, string? shared = null)
     {
         Root = Path.GetFullPath(root);
         DataDir = Path.Combine(Root, "data");
-        ImdbDir = Path.Combine(DataDir, "imdb");
-        IndexPath = Path.Combine(DataDir, "imdb_index.db");
-        PosterDir = Path.Combine(DataDir, "posters");
+        SharedDir = Path.Combine(shared != null ? Path.GetFullPath(shared) : Root, "data");
+        Directory.CreateDirectory(DataDir);
+        ImdbDir = Path.Combine(SharedDir, "imdb");
+        IndexPath = Path.Combine(SharedDir, "imdb_index.db");
+        PosterDir = Path.Combine(SharedDir, "posters");
         DbPath = Path.Combine(DataDir, "library.db");
         SettingsPath = Path.Combine(DataDir, "settings.json");
         Directory.CreateDirectory(PosterDir);
@@ -214,6 +220,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         s.UpdateNotes = JText(o["update_notes"]);
         s.UpdateApplied = JText(o["update_applied"]);
         s.IntroSeen = Flag(o["intro_seen"]) ?? false;
+        s.ImdbLater = Flag(o["imdb_later"]) ?? false;
         if (o["media_dirs"] is JsonArray md) s.MediaDirs = md.Select(x => (string?)x ?? "").Where(x => x.Length > 0).ToList();
         return s;
     }
@@ -254,6 +261,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         o["update_notes"] = s.UpdateNotes;
         o["update_applied"] = s.UpdateApplied;
         o["intro_seen"] = s.IntroSeen;
+        o["imdb_later"] = s.ImdbLater;
         o["media_dirs"] = new JsonArray(s.MediaDirs.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
         WriteSettingsJson(o);
     }
@@ -324,6 +332,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
             {
                 Job.Error = $"{e.GetType().Name}: {e.Message}";
                 Log("ERROR " + e.Message);
+                if (CrashReport.Unexpected(e)) CrashReport.Record(SharedDir, AppVersion, e);   // the window offers to report it on GitHub
             }
             finally
             {

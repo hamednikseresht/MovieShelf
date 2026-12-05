@@ -6,6 +6,9 @@ namespace MovieShelf.Core;
 /// <summary>Result of testing an API key in Settings: Message is empty when it works, otherwise why it was rejected.</summary>
 public sealed record KeyTest(bool Ok, string Message);
 
+/// <summary>What the first-run internet check found (a key result is null when no key was given).</summary>
+public sealed record NetCheck(bool Imdb, string ImdbError, KeyTest? Tmdb, KeyTest? Omdb);
+
 // Online services: IMDb fallback search, posters, TMDB details, critic scores. The Fetch* methods are jobs: run them with Start.
 public sealed partial class Library
 {

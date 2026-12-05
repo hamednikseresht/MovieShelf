@@ -51,9 +51,11 @@ def main():
         message('MovieShelf is already running. It was opened in your web browser too.\n'
                 'Close the other MovieShelf window first if you want only one.')
         return
+    from movieshelf import lists
     from movieshelf.library import Library
     from movieshelf.server import serve
-    lib = Library(ROOT)
+    # the open list: the home folder itself, or one in lists\<id>; the IMDb data and posters stay shared in the home folder
+    lib = Library(lists.root_of(ROOT, lists.load(ROOT)['current']), shared=ROOT)
     lib.program_dir = os.path.dirname(APPDIR)   # the folder an update replaces (app, docs, scripts, VERSION)
     try:
         with open(os.path.join(lib.program_dir, 'VERSION'), encoding='utf-8') as f:
@@ -62,12 +64,15 @@ def main():
         pass
     if FROZEN:
         lib.program_dir = None   # a built program is not replaced file by file
+    from movieshelf import crash
+    crash.install(lib.shared, lambda: lib.app_version)   # an error nothing caught is kept, and the page offers to report it
     try:
         from movieshelf import backup
         backup.auto(lib)  # one copy of your favorites, notes and manual matches per day
     except Exception as e:
         print(f'Automatic backup skipped: {e}')
-    httpd = serve(lib, WEB, int(os.environ.get('MOVIESHELF_PORT', '0')))
+    httpd = serve(lib, WEB, int(os.environ.get('MOVIESHELF_PORT', '0')), home=ROOT)
+    lib = httpd.lib   # the open list's library: it changes when another list is opened
     url = f'http://127.0.0.1:{httpd.server_address[1]}/'
     with open(INSTANCE, 'w', encoding='utf-8') as f:
         json.dump({'port': httpd.server_address[1], 'pid': os.getpid()}, f)

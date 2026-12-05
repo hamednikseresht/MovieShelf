@@ -290,6 +290,7 @@ public sealed partial class MainWindow : Window
 
     async Task StartAsync()
     {
+        InitLists();
         await LoadAsync(keep: false);
         ShowFiltersAfterFirstFrame();
         await rootLoaded.Task;
@@ -298,7 +299,11 @@ public sealed partial class MainWindow : Window
         _ = CheckUpdatesAtStart();   // in the background: GitHub is asked at most every 20 hours
         await Task.Run(lib.RunStartupJobs);
         if (lib.FirstRun) RunUpdate();   // the intro follows the welcome dialog (RunUpdate)
-        else await ShowIntroIfDue();
+        else
+        {
+            await OfferCrashReport();
+            await ShowIntroIfDue();
+        }
     }
 
     /// <summary>Reads the library again. <paramref name="keep"/> keeps the scroll position, as every reload but the first does.</summary>
@@ -569,6 +574,13 @@ public sealed partial class MainWindow : Window
             Action("Choose the movie folder", () => _ = Dialogs.Settings(this), accent: true);
             Action("Load list", () => OnLoadList(this, new RoutedEventArgs()));
             Action("How to prepare a list", () => HelpWindow.Open("welcome"));
+        }
+        else if (all.Count == 0 && !j.Running && lib.LoadSettings().ImdbLater)
+        {
+            // the first-run steps put the IMDb download off: offer Update here
+            EmptyTitle.Text = Loc.T("The IMDb data is not downloaded yet");
+            EmptyText.Text = Loc.T("Press Update when you are ready: MovieShelf downloads the IMDb data (about 2 GB, 10 to 20 minutes, once) and then builds the library.");
+            Action("Update", () => { RunUpdate(); RenderEmpty(); }, accent: true);
         }
         else if (all.Count == 0)
         {
@@ -983,6 +995,7 @@ public sealed partial class MainWindow : Window
                 break;
             case "done": SetSelecting(false); break;
             case "export": await OpenExport(); break;
+            case "copy": await OpenCopy(Selected.ToList()); break;
             case "wish": await AddToWishlist(Selected.ToList()); break;
             case "remove":
                 if (await RemoveFiles(Selected.SelectMany(m => m.Files).Select(f => f.Id).ToList()))

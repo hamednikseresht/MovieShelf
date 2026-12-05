@@ -48,6 +48,11 @@ public sealed partial class Library
     /// <summary>The whole update, in the order of the Python app: IMDb data, lists, movie folders, matching, Persian titles, details, posters, scores, people.</summary>
     public void FullUpdate(bool forceDownload = false)
     {
+        if (!forceDownload && LoadSettings().ImdbLater && !ImdbReady)
+        {
+            Log("The IMDb data is not downloaded yet. Press Update when you want to download it and build the library.");
+            return;
+        }
         EnsureIndex(forceDownload);
         Scan();
         var s = LoadSettings();

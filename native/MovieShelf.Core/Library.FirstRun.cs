@@ -63,7 +63,14 @@ public sealed partial class Library
     /// The list is loaded (as Load list, mode "add"), the movie folder is saved, and settings.json is written (this ends <see cref="FirstRun"/>).
     /// The caller then starts the update job (the Python start_fresh does that itself). Throws InvalidOperationException when already set up,
     /// ArgumentException (message for the user) when neither is given or the folder is not there.</summary>
-    public void StartFresh(string? listPath = null, string? mediaDir = null)
+    public void StartFresh(string? listPath = null, string? mediaDir = null) => StartFresh(listPath, mediaDir, true, null, null);
+
+    /// <summary>The IMDb data is here (downloaded for this list or another one: it is shared).</summary>
+    public bool ImdbReady => File.Exists(IndexPath) || ImdbIndex.HaveFiles(ImdbDir);
+
+    /// <summary>The first-run steps' start. <paramref name="download"/> false (the IMDb data not here yet): updates wait for the Update button.
+    /// Optional TMDB / OMDb keys are saved. Returns true when the first update should start now.</summary>
+    public bool StartFresh(string? listPath, string? mediaDir, bool download, string? tmdbKey, string? omdbKey)
     {
         if (!FirstRun) throw new InvalidOperationException("MovieShelf is already set up.");
         string? m = string.IsNullOrWhiteSpace(mediaDir) ? null : Path.GetFullPath(mediaDir.Trim().Trim('"'));
@@ -73,6 +80,32 @@ public sealed partial class Library
         if (lp.Length > 0) LoadList(new ListSource(lp), "add", rescan: false);
         var s = LoadSettings();
         if (m != null) s.MediaDirs = new List<string> { m };
+        bool later = !download && !ImdbReady;
+        s.ImdbLater = later;
+        if (!string.IsNullOrWhiteSpace(tmdbKey)) s.TmdbKey = tmdbKey.Trim();
+        if (!string.IsNullOrWhiteSpace(omdbKey)) s.OmdbKey = omdbKey.Trim();
         SaveSettings(s);   // also marks the start as chosen
+        if (later) Log("The IMDb data is not downloaded yet. Press Update when you want to download it and build the library.");
+        return !later;
+    }
+
+    /// <summary>The first-run internet check: can the IMDb data be reached, and do the keys given work? A key result is null when no key was given.</summary>
+    public async Task<NetCheck> CheckNetAsync(string? tmdbKey, string? omdbKey, CancellationToken ct = default)
+    {
+        bool imdb = false;
+        string imdbErr = "";
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("MovieShelf");
+            using var req = new HttpRequestMessage(HttpMethod.Head, ImdbIndex.BaseUrl + "title.ratings.tsv.gz");
+            using var res = await http.SendAsync(req, ct).ConfigureAwait(false);
+            imdb = (int)res.StatusCode is >= 200 and < 400;
+            if (!imdb) imdbErr = $"HTTP {(int)res.StatusCode}";
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { imdbErr = e.Message; }
+        KeyTest? tmdb = string.IsNullOrWhiteSpace(tmdbKey) ? null : await TestTmdbKeyAsync(tmdbKey.Trim(), ct).ConfigureAwait(false);
+        KeyTest? omdb = string.IsNullOrWhiteSpace(omdbKey) ? null : await TestOmdbKeyAsync(omdbKey.Trim(), ct).ConfigureAwait(false);
+        return new NetCheck(imdb, imdbErr, tmdb, omdb);
     }
 }

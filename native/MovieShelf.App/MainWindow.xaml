@@ -195,6 +195,14 @@
 
         <TitleBar x:Name="AppTitleBar" Title="MovieShelf" IsBackButtonVisible="False" IsPaneToggleButtonVisible="True"
                   PaneToggleRequested="OnPaneToggleRequested" BackRequested="OnBackRequested">
+            <TitleBar.LeftHeader>
+                <DropDownButton x:Name="ListsBtn" Background="Transparent" BorderThickness="0" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Center" AutomationProperties.Name="Switch list">
+                    <TextBlock x:Name="ListsName" FontWeight="SemiBold" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                    <DropDownButton.Flyout>
+                        <MenuFlyout x:Name="ListsMenu" Placement="BottomEdgeAlignedLeft" Opening="OnListMenuOpening" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </TitleBar.LeftHeader>
             <TitleBar.Content>
                 <Grid x:Name="SearchHost" MaxWidth="600" ColumnSpacing="4" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
@@ -618,6 +626,9 @@
                             <AppBarSeparator />
                             <AppBarToggleButton x:Name="SelectBtn" Icon="Bullets" Label="Select" Click="OnSelectToggled" ToolTipService.ToolTip="Select several movies to change them together" />
                             <AppBarButton x:Name="ExportBtn" Icon="Share" Label="Export" Click="OnExport" ToolTipService.ToolTip="Export the movies shown to Excel or CSV" />
+                            <AppBarButton x:Name="CopyFilesBtn" Label="Copy files" Click="OnCopyFiles" ToolTipService.ToolTip="Copy the files of the movies shown to another folder or drive">
+                                <AppBarButton.Icon><FontIcon Glyph="&#xE8C8;" /></AppBarButton.Icon>
+                            </AppBarButton>
                             <AppBarButton x:Name="WatchNextBtn" Icon="Shuffle" Label="Watch next" Click="OnWatchNext" ToolTipService.ToolTip="Watch next: picks from the results" />
                             <AppBarButton x:Name="UpdateBtn" Icon="Sync" Label="Update" Click="OnUpdate" ToolTipService.ToolTip="Update the library from your lists" />
                             <CommandBar.SecondaryCommands>
@@ -653,6 +664,7 @@
                                 </DropDownButton>
                                 <Button Content="Wishlist" Tag="wish" Click="OnBulk" />
                                 <Button Content="Export" Tag="export" Click="OnBulk" />
+                                <Button Content="Copy files…" Tag="copy" Click="OnBulk" />
                                 <Button Content="Remove from list" Tag="remove" Click="OnBulk" />
                                 <HyperlinkButton Content="Select all results" Tag="all" Click="OnBulk" />
                                 <HyperlinkButton Content="Clear" Tag="none" Click="OnBulk" />
@@ -663,7 +675,7 @@
 
                     <Grid Grid.Row="4">
                         <GridView x:Name="MovieGrid" ItemTemplate="{StaticResource CardTemplate}" SelectionMode="None" IsItemClickEnabled="True"
-                                  ItemClick="OnItemClick" SelectionChanged="OnSelectionChanged" FlowDirection="LeftToRight"
+                                  ItemClick="OnItemClick" SelectionChanged="OnSelectionChanged" ContextRequested="OnMovieContextRequested" FlowDirection="LeftToRight"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto" Padding="4,0,4,16">
                             <GridView.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -718,7 +730,7 @@
                                 <TextBlock x:Name="HeadQuality" Grid.Column="10" Text="Quality" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
                             </Grid>
                             <ListView x:Name="MovieList" Grid.Row="1" ItemTemplate="{StaticResource RowTemplate}" SelectionMode="None" IsItemClickEnabled="True"
-                                      ItemClick="OnItemClick" SelectionChanged="OnSelectionChanged">
+                                      ItemClick="OnItemClick" SelectionChanged="OnSelectionChanged" ContextRequested="OnMovieContextRequested">
                                 <ListView.GroupStyle>
                                     <GroupStyle HidesIfEmpty="False">
                                         <GroupStyle.HeaderTemplate>

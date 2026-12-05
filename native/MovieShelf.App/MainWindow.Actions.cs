@@ -91,10 +91,26 @@ public sealed partial class MainWindow
     {
         if (lib.FirstRun)
         {
-            if (!await Dialogs.FirstRun(this)) return;
-            force = false;
+            // the first-run steps: nothing else of the app shows until the library is set up
+            NavView.Visibility = Visibility.Collapsed;
+            FirstRunResult r;
+            try { r = await Dialogs.FirstRun(this); }
+            finally { NavView.Visibility = Visibility.Visible; }
+            if (r is FirstRunResult.Cancelled or FirstRunResult.Backup) return;
+            InitListName();
             // the intro comes once the welcome dialog has closed; the first update runs behind it
             DispatcherQueue.TryEnqueue(async () => await ShowIntroIfDue());
+            if (r == FirstRunResult.Saved) { ShowInfo(Loc.T("Saved. Press Update when you want to download the IMDb data.")); return; }
+            if (!lib.StartFullUpdate()) Toast(Loc.T("An update is running. This one starts right after it."), "info");
+            return;
+        }
+        var st = lib.LoadSettings();
+        if (st.ImdbLater)   // the IMDb data was put off at the first start: Update downloads it now
+        {
+            st.ImdbLater = false;
+            await Task.Run(() => lib.SaveSettings(st));
+            if (!lib.StartFullUpdate(force)) Toast(Loc.T("An update is running. This one starts right after it."), "info");
+            return;
         }
         bool hasLists = await Task.Run(() =>
         {
@@ -128,7 +144,7 @@ public sealed partial class MainWindow
         JobBar.Visibility = j.Running || showErr ? Visibility.Visible : Visibility.Collapsed;
         JobText.Text = showErr ? Loc.T("The last update stopped:") + " " + j.Error
             : j.Stopping ? Loc.T("Stopping…")
-            : U2.Stage(j.Stage) + (j.Total > 0 ? $" — {j.Done:N0} / {j.Total:N0}" : "");
+            : U2.Stage(j.Stage) + (j.Total > 0 ? (j.Stage == "Copying files" ? $" — {FileSize(j.Done)} / {FileSize(j.Total)}" : $" — {j.Done:N0} / {j.Total:N0}") : "");
         JobProgress.Visibility = showErr ? Visibility.Collapsed : Visibility.Visible;
         JobProgress.IsIndeterminate = j.Running && j.Total == 0;
         JobProgress.Maximum = Math.Max(1, j.Total);
@@ -141,7 +157,11 @@ public sealed partial class MainWindow
         else
         {
             reloadTimer.Stop();
-            if (j.Error != null) Toast(Loc.T("Update stopped with an error. See the log in Settings."), "err");
+            if (j.Error != null)
+            {
+                Toast(Loc.T("Update stopped with an error. See the log in Settings."), "err");
+                _ = OfferCrashReport();   // only when the error was unexpected (CrashReport.Unexpected kept it)
+            }
             else Toast(Loc.T(j.Stopped ? "Update stopped" : "Update finished"));
             if (all.Count == 0) RenderEmpty();   // the empty screen explains what to do
         }

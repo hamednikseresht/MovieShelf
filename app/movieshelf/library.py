@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import updater
-from . import ai, backup, checker, extras, fatitles, fullbackup, imdb_index, issues, online, paths, probe, scores
+from . import ai, backup, checker, copier, crash, extras, fatitles, fullbackup, imdb_index, issues, online, paths, probe, scores
 from .matcher import UNSURE, Matcher, reason
 from .parse import parse
 
@@ -112,12 +112,16 @@ class Cancelled(BaseException):
 
 
 class Library:
-    def __init__(self, root):
+    def __init__(self, root, shared=None):
+        """`root` holds this list's data folder; `shared` is the home folder whose data folder keeps what every list shares
+        (the IMDb data, its index and the posters: see lists.py). Without it the list is the home folder itself."""
         self.root = os.path.abspath(root)
         self.data = os.path.join(root, 'data')
-        self.imdb_dir = os.path.join(self.data, 'imdb')
-        self.index_path = os.path.join(self.data, 'imdb_index.db')
-        self.poster_dir = os.path.join(self.data, 'posters')
+        os.makedirs(self.data, exist_ok=True)
+        self.shared = os.path.join(os.path.abspath(shared) if shared else self.root, 'data')
+        self.imdb_dir = os.path.join(self.shared, 'imdb')
+        self.index_path = os.path.join(self.shared, 'imdb_index.db')
+        self.poster_dir = os.path.join(self.shared, 'posters')
         os.makedirs(self.poster_dir, exist_ok=True)
         self.people_dir = os.path.join(self.data, 'people')  # person photos
         os.makedirs(self.people_dir, exist_ok=True)
@@ -140,6 +144,14 @@ class Library:
         # list check runs beside the main job (read-only), with its own progress
         self.check = {'running': False, 'stage': '', 'done': 0, 'total': 0, 'error': None, 'result': None}
 
+    def close(self):
+        """Closes the database when another list is opened. Background threads of this library stop at their next step."""
+        self._stop.set()
+        try:
+            self.db.close()
+        except Exception:
+            pass
+
     def _ensure_schema(self):
         """Tables and columns every version needs (also run after a backup from an older version is restored)."""
         self.db.executescript(SCHEMA)
@@ -160,7 +172,8 @@ class Library:
              'title_lang': '',  # titles shown in this stored language ('' = the original titles)
              # updates from GitHub (see updater.py) and the first-run intro; the Windows app reads the same keys
              'update_check': True, 'update_auto': False, 'update_last': 0, 'update_latest': '', 'update_url': '', 'update_notes': '',
-             'update_applied': '', 'intro_seen': False}
+             'update_applied': '', 'intro_seen': False,
+             'imdb_later': False}   # the first-run steps were told not to download the IMDb data yet: updates wait for the Update button
         if os.path.exists(self.settings_path):
             with open(self.settings_path, encoding='utf-8-sig') as f:  # a BOM from an editor or the installer is fine
                 s.update(json.load(f))
@@ -170,9 +183,37 @@ class Library:
         """True until a start was chosen (a backup restored or 'start fresh'): nothing is downloaded or built before that."""
         return not os.path.exists(self.settings_path)
 
-    def start_fresh(self, list_path=None, media_dir=None):
+    def imdb_ready(self):
+        """The IMDb data is here (downloaded for this list or another one: it is shared)."""
+        return os.path.exists(self.index_path) or imdb_index.have_files(self.imdb_dir)
+
+    def net_check(self, tmdb_key='', omdb_key=''):
+        """The first-run internet check: can the IMDb data be reached, and do the keys given work?
+        {'imdb': bool, 'imdb_error', 'tmdb': True/False/None, 'tmdb_error', 'omdb': ..., 'omdb_error'} (None: no key given)."""
+        import urllib.request
+        out = {'imdb': False, 'imdb_error': '', 'tmdb': None, 'tmdb_error': '', 'omdb': None, 'omdb_error': ''}
+        try:
+            req = urllib.request.Request(imdb_index.BASE_URL + 'title.ratings.tsv.gz', method='HEAD', headers={'User-Agent': 'MovieShelf'})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                out['imdb'] = 200 <= r.status < 400
+        except Exception as e:
+            out['imdb_error'] = str(getattr(e, 'reason', '') or e)
+        if (tmdb_key or '').strip():
+            try:
+                out['tmdb'] = bool(online.Tmdb(tmdb_key.strip()).check())
+            except Exception as e:
+                out['tmdb'], out['tmdb_error'] = False, str(e)
+        if (omdb_key or '').strip():
+            try:
+                out['omdb'], out['omdb_error'] = scores.omdb_check(omdb_key.strip())
+            except Exception as e:
+                out['omdb'], out['omdb_error'] = False, str(e)
+        return out
+
+    def start_fresh(self, list_path=None, media_dir=None, download=True, keys=None):
         """First-run choice 'start with the defaults': a movie folder and/or a list file or folder is the source of movies,
-        then everything is downloaded and built. One of the two is enough."""
+        then everything is downloaded and built. One of the two is enough. `download` False (the IMDb data not here yet):
+        the library waits for the Update button. `keys`: optional TMDB / OMDb keys from the first-run steps."""
         m = os.path.abspath(str(media_dir).strip().strip('"')) if media_dir and str(media_dir).strip() else None
         lp = str(list_path or '').strip().strip('"')
         if m and not os.path.isdir(m):
@@ -181,7 +222,13 @@ class Library:
             raise ValueError('Give a movie folder, a list (.txt or .csv), or both: the library is built from them.')
         if lp:
             self.load_list({'path': lp}, 'add', rescan=False)
-        self.save_settings({'media_dirs': [m] if m else list(self.settings().get('media_dirs') or [])})  # also marks the start as chosen
+        later = not download and not self.imdb_ready()
+        upd = {'media_dirs': [m] if m else list(self.settings().get('media_dirs') or []), 'imdb_later': later}
+        upd.update({k: str(v).strip() for k, v in (keys or {}).items() if k in ('tmdb_key', 'omdb_key') and str(v or '').strip()})
+        self.save_settings(upd)  # also marks the start as chosen
+        if later:
+            self.log('The IMDb data is not downloaded yet. Press Update when you want to download it and build the library.')
+            return False
         return self.start(self.full_update)
 
     def _list_sources(self, src):
@@ -333,6 +380,8 @@ class Library:
             except Exception as e:  # report in UI
                 import traceback
                 traceback.print_exc()
+                if not isinstance(e, (ValueError, OSError)):   # a refused key or an offline network is not a bug; anything else may be
+                    crash.record_exception(self.shared, self.app_version)
                 self.job['error'] = f'{type(e).__name__}: {e}'
                 self.log(f'ERROR {e}')
             finally:
@@ -346,6 +395,9 @@ class Library:
 
     # ---------- full update pipeline ----------
     def full_update(self, force_download=False):
+        if not force_download and self.settings().get('imdb_later') and not self.imdb_ready():
+            self.log('The IMDb data is not downloaded yet. Press Update when you want to download it and build the library.')
+            return
         fatitles.apply(self)  # spelling clean-up and the reviewed Persian titles (once per version)
         if force_download or not imdb_index.have_files(self.imdb_dir):
             imdb_index.download(self.imdb_dir, self.progress, force=force_download)
@@ -1091,7 +1143,8 @@ class Library:
         """What is known about a newer release. check: ask GitHub when the last answer is more than 20 hours old (force: now).
         Without check nothing is downloaded, so the page can ask every few seconds."""
         s = self.settings()
-        if force or (check and s.get('update_check', True) and time.time() - float(s.get('update_last') or 0) > 20 * 3600):
+        # not before the first-run steps end: writing settings.json would end the first run behind the user's back
+        if (force or (check and s.get('update_check', True) and time.time() - float(s.get('update_last') or 0) > 20 * 3600)) and not self.first_run():
             try:
                 rel = updater.latest()
                 s = self.save_settings({'update_last': time.time(), 'update_latest': rel['version'], 'update_url': rel['url'],
@@ -1835,6 +1888,43 @@ class Library:
         return backup.restore(self, backup.load(self, name) if name else data)
 
     # ---------- list check: compare another list / folder with the library ----------
+    # ---------- copy movie files to another folder ----------
+    def copy_sources(self, keys):
+        """(title, [video paths]) for each chosen movie, in the order given."""
+        db = self.reader()
+        try:
+            by = {m['k']: m for m in self.movies(db)}
+        finally:
+            db.close()
+        out = []
+        for k in keys:
+            m = by.get(k)
+            if m:
+                out.append((m.get('title') or m.get('ptitle') or k, [p for f in m['files'] for p in f.get('paths') or []]))
+        return out
+
+    def copy_plan(self, keys, dest):
+        movies = self.copy_sources(keys)
+        err = copier.check_dest(dest, movies)
+        if err:
+            return {'error': err}
+        p = copier.plan(movies, dest, self.settings().get('media_dirs') or [])
+        return {'files': len(p['files']), 'bytes': p['bytes'], 'skip': p['skip'], 'skip_bytes': p['skip_bytes'],
+                'missing': p['missing'], 'free': p['free'], 'movies': len(movies)}
+
+    def copy_files(self, keys, dest):
+        movies = self.copy_sources(keys)
+        err = copier.check_dest(dest, movies)
+        if err:
+            raise ValueError(err)
+        os.makedirs(dest, exist_ok=True)
+        self.log(f'Copying the files of {len(movies)} movies to {dest}')
+        copied, skipped, failed = copier.copy(movies, dest, self.settings().get('media_dirs') or [], self.progress, self.log)
+        self.log(f'Copied {copied} files' + (f', skipped {skipped} already there' if skipped else '')
+                 + (f', {len(failed)} could not be copied' if failed else ''))
+        if failed:
+            raise OSError(f'{len(failed)} files could not be copied. The first: {failed[0]}')
+
     def start_check(self, src):
         if self.check['running']:
             return False
