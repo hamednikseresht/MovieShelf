@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.13 (2026-12-05)
+
+### 🔧 Fixes
+- Windows app: the first-run steps no longer close the app without a word when you press **Next** after naming the list (at the first start or for a new list). The error box at the foot of the steps was moved from one step to the next without being taken out of the previous one
+- Windows app: the **Internet** step no longer stays on "Checking…" for ever; a check that fails in an unexpected way shows its error instead
+
 ## 1.0.12 (2026-12-05)
 
 ### 🗃️ Separate lists (both apps)

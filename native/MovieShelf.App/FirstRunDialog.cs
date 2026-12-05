@@ -52,6 +52,7 @@ public static partial class Dialogs
         }
 
         var err = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error, IsOpen = false };
+        Panel? errHost = null;
         TextBox? nameBox = null, mediaBox = null, listBox = null, tmdbBox = null, omdbBox = null;
         RadioButtons? dlBox = null;
 
@@ -203,7 +204,12 @@ public static partial class Dialogs
                         : "Start saves these choices. Press Update when you want to download the IMDb data and build the library."));
                     break;
             }
+            // err is kept across steps: take it out of the previous step's panel first, or WinUI throws
+            // "element is already the child of another element" and the app closes without a word.
+            // The panel is remembered because err.Parent is still null when Show runs twice before a layout pass
+            errHost?.Children.Remove(err);
             panel.Children.Add(err);
+            errHost = panel;
             dlg.Content = new ScrollViewer { Content = panel, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             dlg.PrimaryButtonText = Loc.T(step == steps.Length - 1 ? "Start" : "Next");
             dlg.SecondaryButtonText = Loc.T(step == 0 ? "Load a backup instead" : "Back");
@@ -215,7 +221,9 @@ public static partial class Dialogs
             net = null;
             Show();
             string t = tmdbKey, o = omdbKey;
-            var r = await Task.Run(() => lib.CheckNetAsync(t, o));
+            NetCheck r;
+            try { r = await Task.Run(() => lib.CheckNetAsync(t, o)); }
+            catch (Exception e) { r = new NetCheck(false, e.Message, null, null); }   // never left on "Checking…"
             if (step == 4 && t == tmdbKey && o == omdbKey)
             {
                 net = r;
