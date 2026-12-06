@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.14 (2026-12-06)
+
+### 🗃️ Lists share what was fetched online (both apps)
+- What TMDB, OMDb, Wikidata and the AI gave for a movie or a person is kept once for every list (`data\online.db`): plots, taglines, cast, collections, critic scores, people profiles and photos, and AI translations of titles and summaries. A movie or a person another list already has is filled in at once and never fetched or paid for again; lists made with an earlier version are taken in the first time the app opens
+- Person photos moved to the shared `data\people` folder, beside the posters
+
+### 🔧 Fixes
+- Settings → Maintenance → People: the profile count and the "to fetch" numbers of **Whom to scan** follow a running scan instead of waiting until Settings is opened again
+
 ## 1.0.13 (2026-12-05)
 
 ### 🔧 Fixes

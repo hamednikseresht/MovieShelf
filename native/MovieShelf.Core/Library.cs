@@ -125,11 +125,12 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         DbPath = Path.Combine(DataDir, "library.db");
         SettingsPath = Path.Combine(DataDir, "settings.json");
         Directory.CreateDirectory(PosterDir);
-        db = new SqliteConnection($"Data Source={DbPath}");
+        db = new SqliteConnection($"Data Source={DbPath};Pooling=False");   // not pooled: it carries the attached shared data (Library.Shared.cs)
         db.Open();
         EnsureSchema();
         Exec("PRAGMA journal_mode=WAL");
         Matcher = new Matcher(IndexPath);
+        OpenShared();
     }
 
     public void Dispose() => db.Dispose();

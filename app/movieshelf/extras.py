@@ -6,7 +6,7 @@ import os
 import re
 import subprocess
 
-from . import checker, online
+from . import checker, online, shared
 from .parse import parse
 
 SIDE_EXT = checker.SIDE_EXT | {'.sub'}  # subtitle and side files that travel with a video ('.sub' too: here it is a file ending)
@@ -52,9 +52,12 @@ def fetch_collections(lib):
     if not key:
         raise RuntimeError('Add a TMDB key in Settings first.')
     tm = online.Tmdb(key)
+    before = {r[0] for r in lib.db.execute('SELECT name FROM collections')}
+    lib.share_pull('collections')
+    shared_now = {r[0] for r in lib.db.execute('SELECT name FROM collections')} - before   # another list fetched them: not asked again
     names = [r[0] for r in lib.db.execute(
         'SELECT DISTINCT collection FROM titles WHERE collection IS NOT NULL AND tconst IN '
-        '(SELECT tconst FROM files WHERE present=1)')]
+        '(SELECT tconst FROM files WHERE present=1)') if r[0] not in shared_now]
     for i, name in enumerate(names, 1):
         lib.progress('Fetching collections from TMDB', i, len(names))
         try:
@@ -68,6 +71,7 @@ def fetch_collections(lib):
         with lib.lock:
             lib.db.execute('INSERT OR REPLACE INTO collections(name, tmdb_id, parts) VALUES (?,?,?)',
                            (name, cid, json.dumps(parts, ensure_ascii=False)))
+            lib._share_push(shared.push_collections, [name])
             lib.db.commit()
     lib.version += 1
     lib.log(f'Collections: checked {len(names)}')

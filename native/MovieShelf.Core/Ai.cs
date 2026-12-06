@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -593,6 +594,10 @@ public sealed partial class Library
         var s = LoadSettings();
         string lang = StoredLang(s.AiLang.Trim().Length > 0 ? s.AiLang : "Persian");
         string? plot, tag;
+        if (!again && SharedOnline)
+            lock (Lock)
+                try { PullAi(new[] { tconst }); }
+                catch (SqliteException) { }
         using (var rd = Reader())
         {
             if (!again)
@@ -615,7 +620,11 @@ public sealed partial class Library
         var o = AiClient.JsonIn(await Ai(s).AskAsync(system, user, 8000, ct).ConfigureAwait(false))
                 ?? throw new InvalidOperationException("The AI did not answer in the expected form. Try again.");
         string p2 = ((string?)o["plot"] ?? "").Trim(), t2 = ((string?)o["tagline"] ?? "").Trim();
-        lock (Lock) Exec(PlotUpsert, tconst, lang, p2, t2, Now());
+        lock (Lock)
+        {
+            Exec(PlotUpsert, tconst, lang, p2, t2, Now());
+            SharePush(() => PushAi(new[] { tconst }, lang));
+        }
         return (p2, t2);
     }
 }

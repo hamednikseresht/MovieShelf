@@ -636,8 +636,15 @@ public class OnlineTests : IDisposable
         Assert.True(again.Photo);
         lib.PersonProfile(1, refresh: true);
         Assert.True(http.Count > calls);
-        // stale after 90 days
+        // stale after 90 days (here and in the copy the lists share, which would otherwise give it back)
         Sql("UPDATE persons SET fetched='2000-01-01 00:00:00' WHERE nconst=1");
+        using (var sh = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(lib.SharedDir, Library.SharedFile)};Pooling=False"))
+        {
+            sh.Open();
+            using var c = sh.CreateCommand();
+            c.CommandText = "UPDATE persons SET fetched='2000-01-01 00:00:00' WHERE nconst=1";
+            c.ExecuteNonQuery();
+        }
         calls = http.Count;
         lib.PersonProfile(1);
         Assert.True(http.Count > calls);

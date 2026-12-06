@@ -46,7 +46,7 @@ public sealed partial class Library
     static readonly string[] KeyFields = { "tmdb_key", "omdb_key" };
     const int FullBackupFormat = 1;
 
-    string PeopleDirForBackup => Path.Combine(DataDir, "people");   // person photos (the Python people_dir)
+    string PeopleDirForBackup => PeopleDir;   // person photos (the Python people_dir), shared by every list
 
     // ---------- helpers ----------
     static List<string> FilesIn(string folder, string ext = "")
@@ -364,11 +364,13 @@ public sealed partial class Library
                 foreach (var suffix in new[] { "", "-wal", "-shm" })
                     if (File.Exists(DbPath + suffix)) File.Delete(DbPath + suffix);
                 File.Copy(file, DbPath);
-                db = new SqliteConnection($"Data Source={DbPath}");
+                db = new SqliteConnection($"Data Source={DbPath};Pooling=False");
                 db.Open();
             }
             Exec("PRAGMA journal_mode=WAL");
             EnsureSchema();
         }
+        OpenShared();   // a new connection needs it attached again; the seeded mark keeps the restored rows from being copied twice
+        ShareSync();
     }
 }

@@ -228,7 +228,7 @@ Click a poster or row. You see the poster, titles (English, original, IMDb, Pers
 
 ## 🗃️ Separate lists
 
-A list is a library of its own (home collection, children's films, a friend's disk): its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups. Only the IMDb data and the posters are shared, so nothing big is downloaded twice.
+A list is a library of its own (home collection, children's films, a friend's disk): its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups. What comes from the internet is shared: the IMDb data, the posters, and what TMDB, OMDb, Wikidata and the AI gave for a movie or a person (plots, cast, critic scores, profiles and photos, translations). A movie or a person another list already has is never fetched or paid for again.
 
 - **Switch**: click the list name at the left of the title bar and choose a list, or press `Alt`+`1` … `Alt`+`9`. The Python app switches in place (the page reloads); the Windows app restarts on the other list. If a job is running, **Stop it and switch** stops it first (finished work is kept).
 - **New list…**: name it and press **Create and open**; it opens with the first-run steps.
@@ -424,7 +424,7 @@ Everything either app makes goes to **`%LOCALAPPDATA%\MovieShelf`** (or the prog
 | `data\imdb\*.tsv.gz`, `data\imdb_index.db` | IMDb datasets (about 1.9 GB) and the offline title index (about 1 GB) |
 | `data\posters\`, `data\people\` | Posters and person photos |
 | `data\settings.json` | Settings, including the optional API keys |
-| `lists.json`, `lists\<id>\` | The separate lists: their names, and the data of every list but the first (laid out like `data\`). The IMDb data and posters in `data\` are shared |
+| `lists.json`, `lists\<id>\` | The separate lists: their names, and the data of every list but the first (laid out like `data\`). The IMDb data, posters, person photos (`people\`) and online data (`online.db`) in `data\` are shared |
 | `data\crash.json` | An unexpected error waiting to be reported (removed once reported or dismissed) |
 | `data\native.log`, `data\movieshelf.log`, `data\setup.log` | Logs |
 | `venv\` | The Python app's private environment |

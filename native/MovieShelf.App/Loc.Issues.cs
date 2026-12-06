@@ -263,7 +263,7 @@ public static partial class Loc
         ["Name"] = "نام",
         ["New list"] = "فهرست تازه",
         ["Create and open"] = "ساختن و باز کردن",
-        ["A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data and posters are shared, so nothing is downloaded twice."] = "فهرست تازه کتابخانه‌ای جداست: فیلم‌ها، تنظیمات، فایل‌های فهرست، پوشه‌های فیلم و کلیدهای خودش را دارد. داده‌های IMDb و پوسترها مشترک‌اند، پس چیزی دو بار دانلود نمی‌شود.",
+        ["A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data, posters and everything fetched online are shared, so nothing is downloaded twice."] = "فهرست تازه کتابخانه‌ای جداست: فیلم‌ها، تنظیمات، فایل‌های فهرست، پوشه‌های فیلم و کلیدهای خودش را دارد. داده‌های IMDb، پوسترها و هر چه از اینترنت گرفته شده مشترک‌اند، پس چیزی دو بار دانلود نمی‌شود.",
         ["Your lists"] = "فهرست‌های شما",
         ["A removed list is not deleted: its folder is moved to the removed folder inside the lists folder of the MovieShelf data folder."] = "فهرستی که حذف شود پاک نمی‌شود: پوشه‌اش به پوشه‌ی removed درون پوشه‌ی lists در پوشه‌ی داده‌های MovieShelf منتقل می‌شود.",
         ["open"] = "باز",

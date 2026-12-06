@@ -149,10 +149,12 @@ public sealed partial class Library
     /// done yet (or the given ones), then retries posters for titles that have none. Needs a TMDB key in the settings.</summary>
     public void FetchTmdb(IEnumerable<int>? ids = null)
     {
+        SharePull("tmdb");   // with or without a key: another list may have fetched them
         var key = LoadSettings().TmdbKey;
         if (string.IsNullOrEmpty(key)) return;
         var tm = new Tmdb(key, Net);
-        var list = ids?.ToList() ?? OnlineQuery("SELECT tconst FROM titles WHERE tmdb_done=0 AND type IS NOT NULL", r => r.GetInt32(0));
+        var todo = OnlineQuery("SELECT tconst FROM titles WHERE tmdb_done=0 AND type IS NOT NULL", r => r.GetInt32(0));
+        var list = ids == null ? todo : ids.Where(new HashSet<int>(todo).Contains).ToList();
         if (list.Count == 0) return;
         int done = 0, errors = 0;
         var batch = new List<(int Tc, TmdbDetails? D)>();
@@ -204,6 +206,7 @@ public sealed partial class Library
                     d.TmdbId, d.Plot, d.Tagline, d.OrigLang, JsonList(d.Languages), JsonList(d.Countries), FaNormalizer.Normalize(d.FaTitle),
                     d.PosterUrl, d.BackdropUrl, JsonList(d.TmdbCast), d.Collection, tc);
             }
+            SharePush(() => PushTmdb(batch.Select(x => x.Tc)));
             tx.Commit();
         }
         Version++;
@@ -213,6 +216,7 @@ public sealed partial class Library
     /// <summary>Wikidata for everything (refreshed monthly unless <paramref name="force"/>), then OMDb (if a key is set) for titles still missing.</summary>
     public void FetchScores(bool force = false)
     {
+        SharePull("scores");
         string q = "SELECT tconst FROM titles WHERE type IS NOT NULL";
         if (!force) q += " AND (scores_at IS NULL OR scores_at < datetime('now', '-30 days'))";
         var ids = OnlineQuery(q + " ORDER BY votes DESC", r => r.GetInt32(0));
@@ -239,6 +243,7 @@ public sealed partial class Library
                     res.TryGetValue(t, out var s);
                     Exec("UPDATE titles SET rt=coalesce(?, rt), mc=coalesce(?, mc), scores_at=? WHERE tconst=?", s?.Rt, s?.Mc, Now(), t);
                 }
+                SharePush(() => PushScores(batch));
                 tx.Commit();
             }
             got += res.Count;
@@ -254,6 +259,7 @@ public sealed partial class Library
     {
         var key = LoadSettings().OmdbKey;
         if (string.IsNullOrEmpty(key)) return;
+        SharePull("scores");
         var ids = OnlineQuery("SELECT tconst FROM titles WHERE type IS NOT NULL AND omdb_done=0 AND (rt IS NULL OR mc IS NULL) ORDER BY votes DESC", r => r.GetInt32(0));
         int got = 0;
         for (int n = 0; n < ids.Count; n++)
@@ -279,7 +285,11 @@ public sealed partial class Library
                 Log($"OMDb not reachable ({e.Message})");
                 break;
             }
-            lock (Lock) Exec("UPDATE titles SET rt=coalesce(rt, ?), mc=coalesce(mc, ?), omdb_done=1 WHERE tconst=?", res.Rt, res.Mc, ids[n]);
+            lock (Lock)
+            {
+                Exec("UPDATE titles SET rt=coalesce(rt, ?), mc=coalesce(mc, ?), omdb_done=1 WHERE tconst=?", res.Rt, res.Mc, ids[n]);
+                SharePush(() => PushScores(new[] { ids[n] }));
+            }
             if (res.Any) got++;
         }
         Version++;

@@ -50,6 +50,55 @@ public sealed class ListsTests : IDisposable
         Assert.Equal("خانه", reg.Lists[0].Name);
     }
 
+    static void Sql(string db, string sql)
+    {
+        using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={db};Pooling=False");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    static object? One(string db, string sql)
+    {
+        using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={db};Pooling=False");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        return cmd.ExecuteScalar();
+    }
+
+    [Fact]
+    public void ListsShareWhatWasFetchedOnline()
+    {
+        // a list with TMDB details, critic scores, a person, an AI translation and a collection, from before this version
+        using (var a = new Library(home)) { }
+        string adb = Path.Combine(home, "data", "library.db"), sh = Path.Combine(home, "data", Library.SharedFile);
+        Sql(adb, "INSERT INTO titles(tconst, type, title, tmdb_done, tmdb_id, plot, poster_url, collection, rt, mc, scores_at) " +
+                 "VALUES (1, 'movie', 'Alpha', 1, 11, 'A plot.', 'http://p/1.jpg', 'Alpha Collection', 91, 80, '2026-12-01 10:00:00');" +
+                 "INSERT INTO persons(nconst, tmdb_id, data, photo, fetched) VALUES (7, 70, '{}', 0, '2026-12-01 10:00:00');" +
+                 "INSERT INTO ai_text(tconst, lang, title, plot, tagline, made) VALUES (1, 'Persian', 'آلفا', 'خلاصه', '', 'x');" +
+                 "INSERT INTO collections(name, tmdb_id, parts) VALUES ('Alpha Collection', 5, '[]')");
+        Sql(sh, "DELETE FROM seeded");
+        using (var again = new Library(home)) { }   // seeds it
+        Assert.Equal("A plot.", One(sh, "SELECT plot FROM tmdb WHERE tconst=1"));
+
+        string id = Lists.Create(home, "Kids");
+        using var b = new Library(Lists.RootOf(home, id), home);
+        string bdb = b.DbPath;
+        Sql(bdb, "INSERT INTO titles(tconst, type, title, year) VALUES (1, 'movie', 'Alpha', 2000); INSERT INTO people(nconst, name) VALUES (7, 'Ann Lee')");
+        Assert.True(b.SharePull(Library.SharedKinds) > 0);
+        Assert.Equal(11L, One(bdb, "SELECT tmdb_id FROM titles WHERE tconst=1 AND tmdb_done=1"));
+        Assert.Equal("http://p/1.jpg", One(bdb, "SELECT poster_url FROM titles WHERE tconst=1"));
+        Assert.Equal(91L, One(bdb, "SELECT rt FROM titles WHERE tconst=1"));
+        Assert.Equal("2026-12-01 10:00:00", One(bdb, "SELECT scores_at FROM titles WHERE tconst=1"));
+        Assert.Equal(70L, One(bdb, "SELECT tmdb_id FROM persons WHERE nconst=7"));
+        Assert.Equal("خلاصه", One(bdb, "SELECT plot FROM ai_text WHERE tconst=1 AND lang='Persian'"));
+        Assert.Equal(5L, One(bdb, "SELECT tmdb_id FROM collections"));
+        Assert.Equal(0, b.AiBatchPlanFor("Persian", new[] { "title", "plot" }, new[] { 1 }).Todo);   // nothing paid for twice
+        Assert.Equal(Path.Combine(home, "data", "people"), b.PeopleDir);                            // person photos are shared too
+    }
+
     [Fact]
     public void ListsShareTheImdbDataAndPosters()
     {

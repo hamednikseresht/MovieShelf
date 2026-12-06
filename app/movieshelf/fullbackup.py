@@ -156,6 +156,7 @@ def restore_full(lib, path, opts):
             with lib.lock:
                 src.backup(lib.db)  # the open database takes over the backup's pages
                 lib._ensure_schema()  # a backup from an older version may lack newer tables and columns
+                lib.share_sync()
             src.close()
             done['library'] = True
             settings = cur

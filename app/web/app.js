@@ -949,10 +949,10 @@ async function openSettings(tab) {
         <div class="btns"><button type="button" class="btn outline" data-act="export">${I('download')}Export to Excel…</button><button type="button" class="btn outline" data-act="renameplan">Rename plan…</button></div>
       </section>
       <section class="setsec"><h3>People</h3>
-        <p class="sub">Photos, biographies and full filmographies of directors, writers and actors come from TMDB. Profiles are fetched when you open them; scanning fetches them in advance, so they open at once and work offline. ${pe.fetched.toLocaleString()} profiles fetched so far (${pe.photos.toLocaleString()} with a photo).</p>
+        <p class="sub">Photos, biographies and full filmographies of directors, writers and actors come from TMDB. Profiles are fetched when you open them; scanning fetches them in advance, so they open at once and work offline. <span id="s-pcount">${peopleCount(pe)}</span></p>
         ${pe.tmdb ? '' : '<div class="err-box" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn)">Add a free TMDB key in Online data first.</div>'}
         <div class="setrow"><label for="s-pscope">Whom to scan</label>
-          <div class="line"><div class="sel" style="flex:1"><select id="s-pscope">${[['directors', 'Directors and writers'], ['main', 'Directors, writers and the first five actors'], ['all', 'Everyone with a credit (slow: tens of thousands)']].map(([v, l]) => `<option value="${v}"${(s.people_scope || 'main') === v ? ' selected' : ''}>${l} (${pe.todo[v].toLocaleString()} to fetch)</option>`).join('')}</select></div>
+          <div class="line"><div class="sel" style="flex:1"><select id="s-pscope">${PSCOPES.map(([v, l]) => `<option value="${v}"${(s.people_scope || 'main') === v ? ' selected' : ''}>${l} (${pe.todo[v].toLocaleString()} to fetch)</option>`).join('')}</select></div>
             <button type="button" class="btn outline" data-act="peoplescan"${pe.tmdb ? '' : ' disabled'}>Scan people now</button></div></div>
         <label class="check"><input type="checkbox" id="s-pauto" ${s.people_auto ? 'checked' : ''}><span>Scan people automatically after each update</span></label>
       </section>
@@ -1527,6 +1527,21 @@ async function copyText(text) {
 
 // ---------------- job polling ----------------
 let IMDB_WAIT = false, LAST_JOB = null, lastLoad = 0, pollTimer, wasRunning = null, dismissedErr = localStorage.getItem('dismissedErr');
+// Settings → Maintenance → People: the counts follow a running scan (at most every 3 seconds, and once when the job ends)
+const PSCOPES = [['directors', 'Directors and writers'], ['main', 'Directors, writers and the first five actors'], ['all', 'Everyone with a credit (slow: tens of thousands)']];
+const peopleCount = pe => `${pe.fetched.toLocaleString()} profiles fetched so far (${pe.photos.toLocaleString()} with a photo).`;
+let PE_AT = 0, PE_BUSY = false;
+async function refreshPeople() {
+  if (PE_BUSY || !$('#s-pscope')) return;
+  PE_BUSY = true; PE_AT = Date.now();
+  try {
+    const pe = await api('/api/people/status');
+    const sel = $('#s-pscope'), cnt = $('#s-pcount');
+    if (cnt) cnt.textContent = peopleCount(pe);
+    if (sel) [...sel.options].forEach(o => { const l = PSCOPES.find(x => x[0] === o.value); if (l) o.textContent = `${l[1]} (${(pe.todo[o.value] || 0).toLocaleString()} to fetch)`; });
+  } catch { } finally { PE_BUSY = false; }
+}
+
 async function poll() {
   clearTimeout(pollTimer);  // poll() may be called early after an action: keep a single loop
   try {
@@ -1559,6 +1574,7 @@ async function poll() {
     } else el.classList.add('hidden');
     if (wasRunning && !j.running && !QUIET) j.error ? toast('Update stopped with an error. See the log in Settings.', 'err') : toast(j.stopped ? 'Update stopped' : 'Update finished');
     if (wasRunning && !j.running && PR.recheck && $('#dlg').dataset.mode === 'problems') { PR.recheck = false; await load(true); openProblems(); }
+    if ($('#s-pscope') && ((j.running && /people/i.test(j.stage || '') && Date.now() - PE_AT > 3000) || (wasRunning && !j.running))) refreshPeople();
     wasRunning = j.running;
     const log = $('#s-log'); if (log && j.log?.length) log.textContent = j.log.join('\n');
     const pc = st.stats.problems + (st.stats.duplicates || 0) + (st.stats.novideo || 0);
@@ -3280,7 +3296,7 @@ function nameBox({ title, text = '', value = '', ok }) {
 async function newList() {
   listMenu(false);
   const name = await nameBox({ title: tr('New list'), ok: tr('Create and open'),
-    text: tr('A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data and posters are shared, so nothing is downloaded twice.') });
+    text: tr('A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data, posters and everything fetched online are shared, so nothing is downloaded twice.') });
   if (name && await listCall('/api/lists/create', { name, open: true })) location.reload();
 }
 async function manageLists() {

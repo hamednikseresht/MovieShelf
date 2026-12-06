@@ -352,7 +352,7 @@
 
 <section id="lists">
 <h2>Separate lists</h2>
-<p>A list is a library of its own: for example your home collection, the children’s films, or a friend’s disk you keep track of. Each list has its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups. Only the IMDb data and the posters are shared, so nothing big is downloaded twice.</p>
+<p>A list is a library of its own: for example your home collection, the children’s films, or a friend’s disk you keep track of. Each list has its own movies, list files, movie folders, favorites, notes, ratings, settings, API keys and backups. What comes from the internet is shared: the IMDb data, the posters, and what TMDB, OMDb, Wikidata and the AI gave for a movie or a person (plots, cast, critic scores, profiles and photos, translations). A movie or a person another list already has is never fetched or paid for again.</p>
 <h3>Switch lists</h3>
 <ol>
 <li>Click the list name at the left of the title bar.</li>
@@ -696,7 +696,7 @@
 <tr><td><code>data\backups\</code></td><td>Daily copies of your personal data (the last 14) and safety copies made before a restore.</td></tr>
 <tr><td><code>data\imdb\</code>, <code>data\imdb_index.db</code></td><td>The IMDb data (about 1.9 GB) and the offline title index (about 1 GB).</td></tr>
 <tr><td><code>data\posters\</code>, <code>data\people\</code></td><td>Downloaded posters and photos of people.</td></tr>
-<tr><td><code>lists.json</code>, <code>lists\</code></td><td>Your separate lists: their names, and the data of every list but the first (each in a folder of its own, laid out like <code>data\</code>). The IMDb data and posters in <code>data\</code> are shared by all lists.</td></tr>
+<tr><td><code>lists.json</code>, <code>lists\</code></td><td>Your separate lists: their names, and the data of every list but the first (each in a folder of its own, laid out like <code>data\</code>). The IMDb data, posters, person photos and online data (<code>online.db</code>) in <code>data\</code> are shared by all lists.</td></tr>
 <tr><td><code>data\settings.json</code></td><td>Your settings, including the optional API keys.</td></tr>
 <tr><td><code>data\setup.log</code>, <code>data\movieshelf.log</code></td><td>Logs of Setup and of the app.</td></tr>
 <tr><td><code>venv\</code></td><td>The private Python environment Setup creates.</td></tr>

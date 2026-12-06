@@ -108,7 +108,7 @@ public sealed partial class MainWindow
     async Task NewList()
     {
         string? name = await AskName("New list", "Create and open",
-            "A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data and posters are shared, so nothing is downloaded twice.");
+            "A new list is a library of its own: its own movies, settings, list files, movie folders and keys. The IMDb data, posters and everything fetched online are shared, so nothing is downloaded twice.");
         if (name == null) return;
         string id;
         try { id = Lists.Create(Home, name); }

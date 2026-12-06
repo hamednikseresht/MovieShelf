@@ -864,6 +864,7 @@ internal sealed class SettingsWindow : ShellPage
             catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException) { peopleInfo.Text = e.Message; }
         }
         _ = People();
+        peopleRefresh = People;   // the counts follow a running scan (see OnJob)
 
         Add(p, Heading("Rename plan"), Note(Loc.T("Writes a plan to rename your movie files, subtitles and folders by a pattern you choose. Nothing is renamed until you run the plan.")),
             Row(Btn("Rename plan…", (_, _) => RenamePlanWindow.Open())));
@@ -915,5 +916,26 @@ internal sealed class SettingsWindow : ShellPage
         log.Text = lines.Count > 0 ? string.Join("\n", lines) : Loc.T("No activity yet.");
     }
 
-    void OnJob() => DispatcherQueue.TryEnqueue(() => { if (tab == "log") ShowLog(); });
+    void OnJob() => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (tab == "log") ShowLog();
+        RefreshPeople();
+    });
+
+    Func<Task>? peopleRefresh;   // set once the Maintenance pane with the People counts is built
+    DateTime peopleAt;
+    bool peopleBusy, jobWasRunning;
+
+    /// <summary>Keeps "Whom to scan" and the profile count up to date while a job fetches people: at most every 3 seconds, and once when the job ends.</summary>
+    async void RefreshPeople()
+    {
+        bool running = lib.Job.Running, ended = jobWasRunning && !running;
+        jobWasRunning = running;
+        bool people = running && lib.Job.Stage.Contains("people", StringComparison.OrdinalIgnoreCase);
+        if (peopleRefresh == null || peopleBusy || !(ended || people && (DateTime.Now - peopleAt).TotalSeconds >= 3)) return;
+        peopleBusy = true;
+        peopleAt = DateTime.Now;
+        try { await peopleRefresh(); }
+        finally { peopleBusy = false; }
+    }
 }

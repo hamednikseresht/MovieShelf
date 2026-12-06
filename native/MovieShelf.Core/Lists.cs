@@ -13,7 +13,8 @@ public sealed record ListRegistry(string Current, List<ListInfo> Lists)
 
 /// <summary>Several separate libraries ("lists"): a home collection, a children's one, a friend's disk.
 /// Each list is a library of its own, with its own database, settings, list files, movie folders, keys and backups.
-/// Only the downloaded IMDb data (and the index built from it) and the posters are shared: they stay in the home folder's data folder.
+/// What comes from the internet is shared and stays in the home folder's data folder: the IMDb data (and the index built from it), the posters,
+/// the person photos and online.db (TMDB, OMDb, Wikidata and AI results, see Library.Shared.cs).
 /// The first list is the home folder itself, so an existing library is simply the first list; the others live in lists\&lt;id&gt; below it.
 /// lists.json in the home folder names them and says which one is open. The same file and rules as the Python app (movieshelf/lists.py).</summary>
 public static class Lists

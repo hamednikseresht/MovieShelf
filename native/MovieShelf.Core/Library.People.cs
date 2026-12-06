@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using System.Globalization;
 using System.Text.Json;
 
@@ -25,7 +26,7 @@ public sealed record PeopleStatusInfo(bool Tmdb, int Fetched, int Photos, Dictio
 
 public sealed partial class Library
 {
-    public string PeopleDir => Path.Combine(DataDir, "people");
+    public string PeopleDir => Path.Combine(SharedDir, "people");   // person photos, shared by every list like the posters
 
     public string PersonPhotoPath(int nconst) => Path.Combine(PeopleDir, $"nm{nconst:0000000}.jpg");
 
@@ -48,7 +49,11 @@ public sealed partial class Library
         }
         string? json = p == null ? null : JsonSerializer.Serialize(p, Tmdb.JsonOptions);
         string now = Now();
-        lock (Lock) Exec("INSERT OR REPLACE INTO persons(nconst, tmdb_id, data, photo, fetched) VALUES (?,?,?,?,?)", nconst, p?.TmdbId, json, photo ? 1 : 0, now);
+        lock (Lock)
+        {
+            Exec("INSERT OR REPLACE INTO persons(nconst, tmdb_id, data, photo, fetched) VALUES (?,?,?,?,?)", nconst, p?.TmdbId, json, photo ? 1 : 0, now);
+            SharePush(() => PushPersons(new[] { nconst }));
+        }
         return new PersonRow(json, photo, now);
     }
 
@@ -106,6 +111,7 @@ public sealed partial class Library
     {
         var key = LoadSettings().TmdbKey;
         if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("Add a TMDB key in Settings first.");
+        SharePull("persons");   // profiles another list already fetched
         var ids = PeopleToScan(scope);
         if (ids.Count == 0)
         {
@@ -154,6 +160,10 @@ public sealed partial class Library
     {
         var info = new PersonInfo { Nconst = nconst };
         PersonRow? cached = null;
+        if (SharedOnline && !refresh)
+            lock (Lock)
+                try { PullPersons(new[] { nconst }); }
+                catch (SqliteException) { }
         using (var rd = Reader())
         {
             using (var c = Cmd(rd, "SELECT name, birth, death, prof FROM people WHERE nconst=?", new object?[] { nconst }))

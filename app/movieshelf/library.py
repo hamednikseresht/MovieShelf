@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import updater
-from . import ai, backup, checker, copier, crash, extras, fatitles, fullbackup, imdb_index, issues, online, paths, probe, scores
+from . import ai, backup, checker, copier, crash, extras, fatitles, fullbackup, imdb_index, issues, online, paths, probe, scores, shared
 from .matcher import UNSURE, Matcher, reason
 from .parse import parse
 
@@ -123,7 +123,8 @@ class Library:
         self.index_path = os.path.join(self.shared, 'imdb_index.db')
         self.poster_dir = os.path.join(self.shared, 'posters')
         os.makedirs(self.poster_dir, exist_ok=True)
-        self.people_dir = os.path.join(self.data, 'people')  # person photos
+        self.home = os.path.dirname(self.shared)
+        self.people_dir = os.path.join(self.shared, 'people')  # person photos, shared by every list like the posters
         os.makedirs(self.people_dir, exist_ok=True)
         self.db_path = os.path.join(self.data, 'library.db')
         self.settings_path = os.path.join(self.data, 'settings.json')
@@ -143,6 +144,58 @@ class Library:
         self._cand_cache = {}  # problem list candidates per (file id, tconst, conf)
         # list check runs beside the main job (read-only), with its own progress
         self.check = {'running': False, 'stage': '', 'done': 0, 'total': 0, 'error': None, 'result': None}
+        self.sh = False  # the shared online data (shared.py) is attached
+        self._share_open()
+
+    # ---------- online data shared by every list (shared.py) ----------
+    def _share_open(self):
+        """Attaches data/online.db, copies in lists not seen before and takes what other lists fetched for this one.
+        A problem here never stops the library from opening: the list then simply fetches for itself."""
+        try:
+            with self.lock:
+                shared.attach(self.db, self.home)
+                self.sh = True
+                shared.seed(self.db, self.home, self.db_path, self.people_dir)
+        except sqlite3.Error as e:
+            self.log(f'The online data of the other lists cannot be read ({e}); this list fetches its own')
+            return
+        self.share_pull(*shared.PULLS)
+
+    def share_pull(self, *what):
+        """Takes what other lists already fetched (what: 'tmdb', 'scores', 'persons', 'collections', 'ai'), before going online."""
+        if not self.sh:
+            return 0
+        n = 0
+        with self.lock:
+            try:
+                for w in what:
+                    n += max(shared.PULLS[w](self.db), 0)
+                self.db.commit()
+            except sqlite3.Error as e:
+                self.db.rollback()
+                self.log(f'Shared online data not read ({e})')
+                return 0
+        if n:
+            self.version += 1
+        return n
+
+    def _share_push(self, fn, *args):
+        """Gives what this list just fetched to the other lists. Called inside the save, before its commit; never fails the save."""
+        if self.sh:
+            try:
+                fn(self.db, *args)
+            except sqlite3.Error:
+                pass
+
+    def share_sync(self):
+        """After a full restore: what the backup brought is shared (without replacing newer data), then the rest is taken."""
+        if not self.sh:
+            return
+        with self.lock:
+            for fn in (lambda db: shared.push_tmdb(db, keep=True), shared.push_scores, shared.push_persons, shared.push_collections, shared.push_ai):
+                self._share_push(fn)
+            self.db.commit()
+        self.share_pull(*shared.PULLS)
 
     def close(self):
         """Closes the database when another list is opened. Background threads of this library stop at their next step."""
@@ -424,6 +477,7 @@ class Library:
         self.match_all()
         self.enrich()
         self.fill_people_basics()
+        self.share_pull(*shared.PULLS)  # what the other lists already fetched is not asked for again
         self.fetch_posters()
         self.fetch_tmdb()
         self.fetch_scores()
@@ -481,6 +535,7 @@ class Library:
     # ---------- Rotten Tomatoes / Metacritic ----------
     def fetch_scores(self, force=False):
         """Wikidata for everything (refreshed monthly), then OMDb (if a key is set) for titles still missing."""
+        self.share_pull('scores')
         q = 'SELECT tconst FROM titles WHERE type IS NOT NULL'
         if not force:
             q += " AND (scores_at IS NULL OR scores_at < datetime('now', '-30 days'))"
@@ -498,6 +553,7 @@ class Library:
                 self.db.executemany(
                     'UPDATE titles SET rt=coalesce(?, rt), mc=coalesce(?, mc), scores_at=? WHERE tconst=?',
                     [(res.get(t, {}).get('rt'), res.get(t, {}).get('mc'), now(), t) for t in batch])
+                self._share_push(shared.push_scores, batch)
                 self.db.commit()
             got += len(res)
             self.version += 1
@@ -510,6 +566,7 @@ class Library:
         key = self.settings().get('omdb_key')
         if not key:
             return
+        self.share_pull('scores')
         ids = [r[0] for r in self.db.execute(
             'SELECT tconst FROM titles WHERE type IS NOT NULL AND omdb_done=0 AND (rt IS NULL OR mc IS NULL) '
             'ORDER BY votes DESC')]
@@ -531,6 +588,7 @@ class Library:
             with self.lock:
                 self.db.execute('UPDATE titles SET rt=coalesce(rt, ?), mc=coalesce(mc, ?), omdb_done=1 WHERE tconst=?',
                                 (res.get('rt'), res.get('mc'), t))
+                self._share_push(shared.push_scores, [t])
                 if n % 20 == 0:
                     self.db.commit()
             got += bool(res)
@@ -912,6 +970,7 @@ class Library:
         with self.lock:
             self.db.execute('INSERT OR REPLACE INTO persons(nconst, tmdb_id, data, photo, fetched) VALUES (?,?,?,?,?)',
                             (nconst, p and p['tmdb_id'], data, photo, now()))
+            self._share_push(shared.push_persons, [nconst])
             self.db.commit()
         return {'data': data, 'photo': photo}
 
@@ -944,6 +1003,7 @@ class Library:
         key = self.settings().get('tmdb_key')
         if not key:
             raise RuntimeError('Add a TMDB key in Settings first.')
+        self.share_pull('persons')
         ids = self.people_to_scan(scope)
         if not ids:
             self.log('People: all profiles are already fetched')
@@ -984,6 +1044,13 @@ class Library:
     def person_profile(self, nconst, refresh=False):
         """What the profile window shows apart from the person's movies in your library: IMDb facts from the offline data and,
         with a TMDB key, photo, biography, places and the full filmography (fetched once, kept 90 days)."""
+        if self.sh and not refresh:
+            with self.lock:
+                try:
+                    shared.pull_persons(self.db, [nconst])
+                    self.db.commit()
+                except sqlite3.Error:
+                    self.db.rollback()
         db = self.reader()
         try:
             base = db.execute('SELECT name, birth, death, prof FROM people WHERE nconst=?', (nconst,)).fetchone()
@@ -1061,12 +1128,13 @@ class Library:
 
     # ---------- TMDB ----------
     def fetch_tmdb(self, ids=None):
+        self.share_pull('tmdb')  # with or without a key: another list may have fetched them
         s = self.settings()
         if not s.get('tmdb_key'):
             return
         tm = online.Tmdb(s['tmdb_key'])
-        if ids is None:
-            ids = [r[0] for r in self.db.execute('SELECT tconst FROM titles WHERE tmdb_done=0 AND type IS NOT NULL')]
+        todo = {r[0] for r in self.db.execute('SELECT tconst FROM titles WHERE tmdb_done=0 AND type IS NOT NULL')}
+        ids = sorted(todo) if ids is None else [i for i in ids if i in todo]
         if not ids:
             return
         done = [0]
@@ -1112,6 +1180,7 @@ class Library:
                      json.dumps(d.get('countries') or [], ensure_ascii=False), fatitles.normalize(d.get('fa_title')),
                      d.get('poster_url'), d.get('backdrop_url'),
                      json.dumps(d.get('tmdb_cast') or [], ensure_ascii=False), d.get('collection'), i))
+            self._share_push(shared.push_tmdb, [i for i, _ in batch])
             self.db.commit()
         self.version += 1
 
@@ -1222,6 +1291,15 @@ class Library:
         db = self.reader()
         try:
             lang = self._lang(db, self.settings().get('ai_lang') or '') or 'Persian'
+            if not again and self.sh:
+                db.close()
+                with self.lock:
+                    try:
+                        shared.pull_ai(self.db, [tconst])
+                        self.db.commit()
+                    except sqlite3.Error:
+                        self.db.rollback()
+                db = self.reader()
             if not again:
                 r = db.execute('SELECT plot, tagline FROM ai_text WHERE tconst=? AND lang=? AND (plot IS NOT NULL OR tagline IS NOT NULL)',
                                (tconst, lang)).fetchone()
@@ -1245,12 +1323,14 @@ class Library:
         self.db.executemany('INSERT INTO ai_text(tconst, lang, title, made) VALUES (?,?,?,?) '
                             'ON CONFLICT(tconst, lang) DO UPDATE SET title=excluded.title, made=excluded.made',
                             [(tc, lang, t, now()) for tc, t in got.items()])
+        self._share_push(shared.push_ai, list(got), lang)
         self.db.commit()
 
     def _save_plots(self, lang, got):
         self.db.executemany('INSERT INTO ai_text(tconst, lang, plot, tagline, made) VALUES (?,?,?,?,?) '
                             'ON CONFLICT(tconst, lang) DO UPDATE SET plot=excluded.plot, tagline=excluded.tagline, made=excluded.made',
                             [(tc, lang, p, t, now()) for tc, (p, t) in got.items()])
+        self._share_push(shared.push_ai, list(got), lang)
         self.db.commit()
 
     def ai_texts(self, tconst):
@@ -1290,6 +1370,7 @@ class Library:
     def ai_batch_plan(self, lang, fields, tconsts, again=False):
         """What a batch translation has to do: {'lang' (the name it is stored under), 'work' [(kind, chunk), ...], 'todo' (movies to send),
         'skipped' (movies already translated into that language, left out unless again), 'rows'}. Only what is missing is translated."""
+        self.share_pull('ai')  # translations another list already paid for
         db = self.reader()
         try:
             lang = self._lang(db, lang)

@@ -83,7 +83,11 @@ public sealed partial class Library
         var key = LoadSettings().TmdbKey;
         if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("Add a TMDB key in Settings first.");
         var tm = new Tmdb(key, Net);
-        var names = OnlineQuery("SELECT DISTINCT collection FROM titles WHERE collection IS NOT NULL AND tconst IN (SELECT tconst FROM files WHERE present=1)", r => r.GetString(0));
+        var before = OnlineQuery("SELECT name FROM collections", r => r.GetString(0)).ToHashSet();
+        SharePull("collections");
+        var sharedNow = OnlineQuery("SELECT name FROM collections", r => r.GetString(0)).Where(n => !before.Contains(n)).ToHashSet();   // another list fetched them: not asked again
+        var names = OnlineQuery("SELECT DISTINCT collection FROM titles WHERE collection IS NOT NULL AND tconst IN (SELECT tconst FROM files WHERE present=1)", r => r.GetString(0))
+            .Where(n => !sharedNow.Contains(n)).ToList();
         for (int i = 0; i < names.Count; i++)
         {
             Progress("Fetching collections from TMDB", i + 1, names.Count);
@@ -102,7 +106,11 @@ public sealed partial class Library
                 Log($"Collection {name}: {e.Message}");
                 continue;
             }
-            lock (Lock) Exec("INSERT OR REPLACE INTO collections(name, tmdb_id, parts) VALUES (?,?,?)", name, cid, JsonSerializer.Serialize(parts, Tmdb.JsonOptions));
+            lock (Lock)
+            {
+                Exec("INSERT OR REPLACE INTO collections(name, tmdb_id, parts) VALUES (?,?,?)", name, cid, JsonSerializer.Serialize(parts, Tmdb.JsonOptions));
+                SharePush(() => PushCollections(new[] { name }));
+            }
         }
         Version++;
         Log($"Collections: checked {names.Count}");

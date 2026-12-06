@@ -1886,6 +1886,60 @@ class SeparateLists(TempLibrary):
         finally:
             other.db.close()
 
+    def test_online_data_shared(self):
+        """What one list fetched (TMDB details, critic scores, people, AI translations, collections) is taken by another list
+        for the same movie or person, so it is not fetched again; lists made before this version are copied in once."""
+        from movieshelf import lists
+        self.title(1, 'Alpha', 2000)
+        self.lib.db.execute('INSERT INTO people(nconst, name) VALUES (7, ?)', ('Ann Lee',))
+        self.lib._save_tmdb([(1, {'tmdb_id': 11, 'plot': 'A plot.', 'tagline': 'Tag', 'collection': 'Alpha Collection',
+                                  'poster_url': 'http://p/1.jpg', 'tmdb_cast': [[7, 'Ann Lee', 'Ann']]})])
+        with self.lib.lock:
+            self.lib.db.execute("UPDATE titles SET rt=91, mc=80, scores_at='2026-12-01 10:00:00' WHERE tconst=1")
+            self.lib._share_push(__import__('movieshelf.shared', fromlist=['x']).push_scores, [1])
+            self.lib.db.execute("INSERT INTO persons(nconst, tmdb_id, data, photo, fetched) VALUES (7, 70, '{\"bio\": \"x\"}', 0, '2026-12-01 10:00:00')")
+            self.lib._share_push(__import__('movieshelf.shared', fromlist=['x']).push_persons, [7])
+            self.lib._save_titles('Persian', {1: 'آلفا'})
+            self.lib._save_plots('Persian', {1: ('خلاصه', '')})
+            self.lib.db.execute("INSERT INTO collections(name, tmdb_id, parts) VALUES ('Alpha Collection', 5, '[]')")
+            self.lib._share_push(__import__('movieshelf.shared', fromlist=['x']).push_collections, ['Alpha Collection'])
+            self.lib.db.commit()
+        lid = lists.create(self.root, 'Kids')
+        other = Library(lists.root_of(self.root, lid), shared=self.root)
+        try:
+            other.db.execute("INSERT INTO titles(tconst, type, title, year) VALUES (1, 'movie', 'Alpha', 2000)")
+            other.db.execute('INSERT INTO people(nconst, name) VALUES (7, ?)', ('Ann Lee',))
+            other.db.commit()
+            other.share_pull('tmdb', 'scores', 'persons', 'collections', 'ai')
+            t = other.db.execute('SELECT tmdb_done, tmdb_id, plot, poster_url, rt, mc, scores_at FROM titles WHERE tconst=1').fetchone()
+            self.assertEqual(tuple(t), (1, 11, 'A plot.', 'http://p/1.jpg', 91, 80, '2026-12-01 10:00:00'))
+            self.assertEqual(other.db.execute('SELECT tmdb_id FROM persons WHERE nconst=7').fetchone()[0], 70)
+            self.assertEqual(tuple(other.db.execute("SELECT title, plot FROM ai_text WHERE tconst=1 AND lang='Persian'").fetchone()),
+                             ('آلفا', 'خلاصه'))
+            self.assertEqual(other.db.execute('SELECT tmdb_id FROM collections').fetchone()[0], 5)
+            self.assertEqual(other.people_dir, self.lib.people_dir)                 # person photos are shared too
+            self.assertEqual(other.ai_batch_plan('Persian', ('title', 'plot'), [1])['todo'], 0)   # nothing paid for twice
+        finally:
+            other.close()
+        # a list from before this version: its data is copied in the first time any list opens
+        old = os.path.join(self.root, 'lists', 'old', 'data')
+        os.makedirs(old)
+        import sqlite3
+        db = sqlite3.connect(os.path.join(old, 'library.db'))
+        db.executescript(__import__('movieshelf.library', fromlist=['x']).SCHEMA)
+        db.execute("ALTER TABLE titles ADD COLUMN rt INT"); db.execute("ALTER TABLE titles ADD COLUMN mc INT")
+        db.execute("ALTER TABLE titles ADD COLUMN scores_at TEXT"); db.execute("ALTER TABLE titles ADD COLUMN omdb_done INT DEFAULT 0")
+        db.execute("INSERT INTO titles(tconst, type, title, tmdb_done, tmdb_id, plot) VALUES (2, 'movie', 'Beta', 1, 22, 'Old plot.')")
+        db.commit(); db.close()
+        reg = lists.load(self.root)
+        reg['lists'].append({'id': 'old', 'name': 'Old'})
+        lists.save(self.root, reg)
+        again = Library(self.root)
+        try:
+            self.assertEqual(again.db.execute('SELECT plot FROM sh.tmdb WHERE tconst=2').fetchone()[0], 'Old plot.')
+        finally:
+            again.close()
+
     def test_switch_in_place(self):
         import urllib.request
         from movieshelf import server

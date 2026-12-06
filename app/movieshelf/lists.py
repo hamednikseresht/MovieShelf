@@ -1,8 +1,8 @@
 r"""Several separate libraries ("lists"), switched from the top bar: a home collection, a children's one, a friend's disk.
 
 Each list is a library of its own, with its own database, settings, list files, movie folders, keys and backups.
-Only what is the same for every list is shared: the downloaded IMDb data (and the index built from it) and the posters,
-which stay in the home folder's data folder. The first list is the home folder itself, so an existing library is
+Only what is the same for every list is shared: the downloaded IMDb data (and the index built from it), the posters,
+the person photos and online.db (what TMDB, OMDb, Wikidata and the AI gave: see shared.py), which stay in the home folder's data folder. The first list is the home folder itself, so an existing library is
 simply the first list; the others live in lists\<id> below it. lists.json in the home folder names them and says which
 one is open. The Windows app reads and writes the same file (MovieShelf.Core/Lists.cs)."""
 import json

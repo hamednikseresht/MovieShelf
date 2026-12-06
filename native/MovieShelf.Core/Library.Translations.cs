@@ -145,6 +145,7 @@ public sealed partial class Library
 
     (AiBatchPlan Plan, Dictionary<int, TrSource> Rows) Plan(string lang, IReadOnlyCollection<string> fields, IReadOnlyList<int> tconsts, bool again)
     {
+        SharePull("ai");   // translations another list already paid for
         lang = StoredLang(lang);
         var rows = new Dictionary<int, TrSource>();
         var done = new Dictionary<int, (bool Title, bool Plot)>();
@@ -235,6 +236,7 @@ public sealed partial class Library
                 }
                 saved++;
             }
+            SharePush(() => PushAi(null, lang));   // whole language: cheap, and covers every row this answer saved
             tx.Commit();
         }
         Version++;

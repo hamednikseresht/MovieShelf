@@ -65,6 +65,7 @@ public sealed partial class Library
         ApplyFaTitles();   // Python does this first; here titles new in this update get the review at once
         Enrich();
         FillPeopleBasics();
+        SharePull(SharedKinds);   // what the other lists already fetched is not asked for again
         FetchPosters();
         FetchTmdb();
         FetchScores();
