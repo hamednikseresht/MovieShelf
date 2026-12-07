@@ -544,11 +544,19 @@ internal sealed class SettingsWindow : ShellPage
             var opts = new List<(string Tag, string Label)> { ("", Loc.T("English (the usual title)")), ("Original", Loc.T("Original language")), ("Persian", "فارسی (Persian)") };
             opts.AddRange(langs.Where(l => l.Titles > 0 && l.Lang != "Persian").Select(l => (l.Lang, Loc.T(l.Lang))));
             if (!opts.Any(o => o.Tag == s!.TitleLang)) opts.Add((s!.TitleLang, s.TitleLang));
+            // Only add what is missing and never clear: emptying a ComboBox while its drop-down is opening makes WinUI throw
+            // "Element not found" (0x80070490)
             filling = true;
-            show.Items.Clear();
-            foreach (var (tag, label) in opts) show.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
-            show.SelectedIndex = Math.Max(0, opts.FindIndex(o => o.Tag == s!.TitleLang));
-            filling = false;
+            try
+            {
+                var have = show.Items.OfType<ComboBoxItem>().Select(i => i.Tag as string).ToHashSet();
+                foreach (var (tag, label) in opts)
+                    if (!have.Contains(tag)) show.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+                int at = show.Items.OfType<ComboBoxItem>().ToList().FindIndex(i => (i.Tag as string) == s!.TitleLang);
+                if (at >= 0 && show.SelectedIndex != at) show.SelectedIndex = at;
+                else if (show.SelectedIndex < 0) show.SelectedIndex = 0;
+            }
+            finally { filling = false; }
         }
         _ = Fill();
         show.DropDownOpened += async (_, _) => { if (!filling) await Fill(); };
@@ -782,8 +790,9 @@ internal sealed class SettingsWindow : ShellPage
             }
             try
             {
-                bool batch = cheap.IsChecked == true && AiClient.HasBatch(lib.LoadSettings().AiProvider);
-                bool started = lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo, cheap.IsChecked == true), key: ("ai translation", plan.Lang, string.Join(",", fields)));
+                bool half = cheap.IsChecked == true;   // read here: the job runs on another thread, where a control cannot be touched
+                bool batch = half && AiClient.HasBatch(lib.LoadSettings().AiProvider);
+                bool started = lib.StartOrQueue(() => lib.AiBatch(lg, fields, ids, redo, half), key: ("ai translation", plan.Lang, string.Join(",", fields)));
                 string what = Fmt(batch ? "Sending {0} movies as a batch: half the price. The answers come within 24 hours, usually much sooner, and are saved when they arrive, even after a restart."
                     : started ? "Started: {0} movies to translate." : "Queued: {0} movies to translate. It starts when the current job ends.", plan.Todo.ToString("N0", cul));
                 if (plan.Skipped > 0) what += " " + Fmt("{0} already translated are skipped.", plan.Skipped.ToString("N0", cul));

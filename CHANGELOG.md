@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.15 (2026-12-07)
+
+### 🔧 Fixes
+- Windows app: pressing **Translate** in Settings → AI no longer crashes with `COMException 0x8001010E`. The "half price" tick box was read from the background job instead of before it started (#2)
+- Windows app: changing **Movie titles in** in Settings → Appearance no longer crashes with "Element not found" (`0x80070490`). The list is no longer emptied and refilled while its drop-down opens (#1)
+
 ## 1.0.14 (2026-12-06)
 
 ### 🗃️ Lists share what was fetched online (both apps)
