@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace MovieShelf.Core;
 
@@ -58,6 +59,18 @@ public sealed partial class Library
         return LangAliases.TryGetValue(l, out var n) ? n : l;
     }
 
+    // languages not written in Latin letters: the ranges their letters are in
+    static readonly Dictionary<string, string> Scripts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Persian"] = @"[\u0600-\u06FF]", ["Arabic"] = @"[\u0600-\u06FF]", ["Russian"] = @"[\u0400-\u04FF]",
+        ["Chinese"] = @"[\u3400-\u9FFF]", ["Japanese"] = @"[\u3040-\u30FF\u3400-\u9FFF]", ["Korean"] = @"[\uAC00-\uD7AF]",
+    };
+
+    /// <summary>True when a title can be a title in that language: for one with its own script, an answer of Latin letters only is the title
+    /// handed back untranslated. A title of digits only ("1917") has nothing to translate.</summary>
+    public static bool IsTitleIn(string lang, string title) =>
+        title.Length > 0 && (!Scripts.TryGetValue(LangName(lang), out var script) || !title.Any(char.IsLetter) || Regex.IsMatch(title, script));
+
     /// <summary>The name a language is stored under, so a new translation finds what an earlier one saved: "persian", "Farsi" or "fa" are the
     /// "Persian" already in the library (the exact name first, then one with other capitals or another name of the language).</summary>
     public string StoredLang(string? lang)
@@ -94,6 +107,14 @@ public sealed partial class Library
         var list = new List<AiLangCount>();
         while (r.Read()) if (!r.IsDBNull(0)) list.Add(new AiLangCount(r.GetString(0), r.IsDBNull(1) ? 0 : r.GetInt32(1), r.IsDBNull(2) ? 0 : r.GetInt32(2)));
         return list;
+    }
+
+    /// <summary>Movies in the library not matched to IMDb: they cannot be translated until they are.</summary>
+    public int UnmatchedMovies()
+    {
+        using var rd = Reader();
+        using var c = Cmd(rd, "SELECT count(*) FROM files WHERE present=1 AND (tconst IS NULL OR tconst=0)", Array.Empty<object?>());
+        return Convert.ToInt32(c.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
     /// <summary>The titles a batch translation is for: every matched movie in the library, or those from <paramref name="y1"/> to <paramref name="y2"/>.
@@ -168,7 +189,7 @@ public sealed partial class Library
             using (var r = c.ExecuteReader())
             {
                 bool Has(int i) => !r.IsDBNull(i) && r.GetString(i).Length > 0;
-                while (r.Read()) done[r.GetInt32(0)] = (Has(1), Has(2) || Has(3));
+                while (r.Read()) done[r.GetInt32(0)] = (Has(1) && IsTitleIn(lang, r.GetString(1)), Has(2) || Has(3));
             }
         }
         var work = new List<(string Kind, List<int> Chunk)>();
@@ -225,7 +246,7 @@ public sealed partial class Library
                 if (kind == "title")
                 {
                     string title = Text(x["title"]);
-                    if (title.Length == 0) continue;
+                    if (!IsTitleIn(lang, title)) continue;   // handed back untranslated: left to be asked again
                     Exec(TitleUpsert, tc, lang, title, Now());
                 }
                 else
@@ -266,6 +287,8 @@ public sealed partial class Library
             count += chunk.Count;
         }
         Progress(stage, total, total);
+        int missing = total - titles - plots;
+        if (missing > 0) Log($"{stage}: {missing.ToString("N0", CultureInfo.InvariantCulture)} were not translated by the AI; press Translate again to ask for them once more");
         Log($"AI translation: {titles.ToString("N0", CultureInfo.InvariantCulture)} titles and {plots.ToString("N0", CultureInfo.InvariantCulture)} summaries saved in {lang}");
     }
 

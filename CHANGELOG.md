@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.16 (2026-12-08)
+
+- Fixed: the Windows app closed when "Half price: send them as one batch" was ticked or unticked.
+- An unexpected error in the Windows app now shows a message and the app keeps running.
+- Translating: a title the AI hands back untranslated (Latin letters for Persian, Arabic, Russian, Chinese, Japanese or Korean) is no longer
+  counted as translated, so Translate asks for it again.
+- When nothing is left to translate, the Windows app says how many movies are not matched to IMDb, and where to choose the language of titles.
+- The Windows app writes its settings file so that a crash or power cut cannot leave it half written.
+
 ## 1.0.15 (2026-12-07)
 
 ### 🔧 Fixes

@@ -286,8 +286,9 @@ internal sealed class SettingsWindow : ShellPage
             await WinKit.SaveSettings(change);
             if (saved != null) Say(Loc.T(saved));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        catch (Exception e)   // whatever went wrong, the window stays open and says so
         {
+            lib.Log("Setting not saved: " + e.Message);
             Say(e.Message, InfoBarSeverity.Error);
         }
     }
@@ -710,7 +711,7 @@ internal sealed class SettingsWindow : ShellPage
         var y2 = new TextBox { PlaceholderText = "1999", Width = 90, FlowDirection = FlowDirection.LeftToRight };
         var again = new CheckBox { Content = Loc.T("Translate again what is already stored") };
         var cheap = new CheckBox { Content = Loc.T("Half price: send them as one batch"), IsChecked = s.AiBatchApi };
-        cheap.Click += async (_, _) => await Change(x => x.AiBatchApi = cheap.IsChecked == true, null);
+        cheap.Click += async (_, _) => { bool v = cheap.IsChecked == true; await Change(x => x.AiBatchApi = v, null); };
         // the batches still waiting at the provider: one line each with Cancel, and Check now (a finished one is saved)
         var waitPanel = new StackPanel { Spacing = 6 };
         void ShowWaiting(List<AiWaitingBatch> list)
@@ -751,6 +752,15 @@ internal sealed class SettingsWindow : ShellPage
             catch (Microsoft.Data.Sqlite.SqliteException) { }
         }
         _ = LoadWaiting();
+        // why a movie can still show an untranslated title although nothing is left to translate
+        async Task<string> Unseen(string into)
+        {
+            var (unmatched, shownIn) = await Task.Run(() => (lib.UnmatchedMovies(), lib.LoadSettings().TitleLang));
+            string why = "";
+            if (unmatched > 0) why += " " + Fmt("{0} movies are not matched to IMDb and cannot be translated until they are (see Problems).", unmatched);
+            if (shownIn != into && titles.IsChecked == true) why += " " + Fmt("To see the translated titles, choose {0} in Settings → Appearance → Movie titles in.", Loc.T(into));
+            return why;
+        }
         var go = Btn("Translate", async (sender, _) =>
         {
             string lg = lang.Text.Trim();
@@ -785,7 +795,8 @@ internal sealed class SettingsWindow : ShellPage
             if (plan.Work.Count == 0)   // everything chosen is translated already (or waiting in a batch): nothing is sent
             {
                 Say(Fmt(plan.Waiting > 0 ? "Everything you chose is translated into {0} or waiting in a batch."
-                    : "Everything you chose is already translated into {0}. Tick “Translate again what is already stored” to redo it.", plan.Lang), InfoBarSeverity.Informational);
+                    : "Everything you chose is already translated into {0}. Tick “Translate again what is already stored” to redo it.", plan.Lang)
+                    + await Unseen(plan.Lang), InfoBarSeverity.Informational);
                 return;
             }
             try

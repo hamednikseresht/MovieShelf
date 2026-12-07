@@ -62,7 +62,7 @@ public class AiBatchApiTests : IDisposable
     }
 
     static string Titles(IEnumerable<int> ids) =>
-        new JsonObject { ["items"] = new JsonArray(ids.Select(i => (JsonNode)new JsonObject { ["id"] = $"tt{i:0000000}", ["title"] = $"T{i}" }).ToArray()) }.ToJsonString();
+        new JsonObject { ["items"] = new JsonArray(ids.Select(i => (JsonNode)new JsonObject { ["id"] = $"tt{i:0000000}", ["title"] = $"ت{i}" }).ToArray()) }.ToJsonString();
 
     static string Text(string s) => JsonValue.Create(s)!.ToJsonString();
 

@@ -1385,7 +1385,7 @@ class Library:
         want = [tc for tc in dict.fromkeys(tconsts) if tc in rows]
         work, todo = [], set()
         if 'title' in fields:
-            t = [tc for tc in want if tc not in waiting['title'] and (again or not (done.get(tc) and done[tc]['title']))]
+            t = [tc for tc in want if tc not in waiting['title'] and (again or not (done.get(tc) and ai.is_title_in(lang, done[tc]['title'])))]
             work += [('title', t[i:i + ai.TITLE_CHUNK]) for i in range(0, len(t), ai.TITLE_CHUNK)]
             todo.update(t)
         if 'plot' in fields:
@@ -1410,7 +1410,7 @@ class Library:
         """Reads one answer and stores it; the number of movies saved."""
         ids = {f'tt{tc:07d}' for tc in chunk}
         got = ai.read_titles(answer, ids) if kind == 'title' else ai.read_plots(answer, ids)
-        save = {int(i[2:]): v for i, v in got.items()}
+        save = {int(i[2:]): v for i, v in got.items() if kind != 'title' or ai.is_title_in(lang, v)}
         with self.lock:
             (self._save_titles if kind == 'title' else self._save_plots)(lang, save)
         self.version += 1

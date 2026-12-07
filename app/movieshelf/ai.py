@@ -66,6 +66,18 @@ def lang_name(lang):
     return LANG_ALIASES.get(lang.casefold(), lang)
 
 
+# languages not written in Latin letters: the ranges their letters are in
+SCRIPTS = {'persian': r'[؀-ۿ]', 'arabic': r'[؀-ۿ]', 'russian': r'[Ѐ-ӿ]',
+           'chinese': r'[㐀-鿿]', 'japanese': r'[぀-ヿ㐀-鿿]', 'korean': r'[가-힯]'}
+
+
+def is_title_in(lang, title):
+    """True when a title can be a title in that language: for one with its own script, an answer of Latin letters only is the
+    title handed back untranslated. A title of digits only ("1917") has nothing to translate."""
+    script = SCRIPTS.get(lang_name(lang).casefold())
+    return bool(title) and (not script or not any(c.isalpha() for c in title) or bool(re.search(script, title)))
+
+
 BATCH = {'anthropic', 'openai', 'google'}  # providers with a batch API (half price, answers within 24 hours)
 VISION = {'anthropic', 'openai', 'google', 'ollama', 'openai_compat', 'anthropic_compat'}  # providers whose models can read a picture (DeepSeek's chat model cannot)
 IMAGE_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp'}

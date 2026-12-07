@@ -14,15 +14,15 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // one failed action must not close the app: keep running and say what happened (the report is offered at the next start).
+        // Two doors, both needed: XAML reports what an event handler throws, but what an async handler throws after an await never gets
+        // there (Windows ends the program at once), so it is caught where the UI thread runs it (see SafeContext).
         UnhandledException += (_, e) =>
         {
-            try
-            {
-                File.AppendAllText(Path.Combine(Library.DefaultRoot(), "native.log"), $"{DateTime.Now:s} {e.Exception}\n");
-            }
-            catch (IOException) { }
-            Crashed(e.Exception);
+            Failed(e.Exception);
+            if (Main != null) e.Handled = true;   // while starting there is nothing to keep open
         };
+        if (SynchronizationContext.Current is { } ui) SynchronizationContext.SetSynchronizationContext(new SafeContext(ui, Failed));
         // errors no handler caught: in a background thread, or in a task nobody waited for. Kept, and offered as a GitHub issue at the next start
         AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception x) Crashed(x); };
         TaskScheduler.UnobservedTaskException += (_, e) => { Crashed(e.Exception); e.SetObserved(); };
@@ -34,6 +34,45 @@ public partial class App : Application
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
+
+    static void Failed(Exception e)
+    {
+        try { File.AppendAllText(Path.Combine(Library.DefaultRoot(), "native.log"), $"{DateTime.Now:s} {e}\n"); }
+        catch (Exception) { }   // the log must never cause a second error
+        Crashed(e);
+        if (Main != null) Tell(e.Message);
+    }
+
+    /// <summary>The UI thread's context with a catch around everything posted to it: the continuations after an await, and the
+    /// errors of async void handlers, which .NET posts here to be thrown.</summary>
+    sealed class SafeContext(SynchronizationContext inner, Action<Exception> failed) : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) => inner.Post(s =>
+        {
+            SetSynchronizationContext(this);
+            try { d(s); }
+            catch (Exception e) { failed(e); }
+        }, state);
+
+        public override void Send(SendOrPostCallback d, object? state) => inner.Send(d, state);
+        public override SynchronizationContext CreateCopy() => this;
+    }
+
+    static int telling;
+    static long told;
+
+    /// <summary>Says that an action failed. One message at a time and not more than one in 10 seconds: an error that repeats must not bury the screen.</summary>
+    static void Tell(string error)
+    {
+        if (Environment.TickCount64 - told < 10_000 || Interlocked.Exchange(ref telling, 1) == 1) return;
+        string text = Loc.T("Something went wrong, and the last action may not be finished. MovieShelf keeps running.") + "\n\n" + error;
+        new Thread(() =>
+        {
+            Message(text);
+            told = Environment.TickCount64;
+            Interlocked.Exchange(ref telling, 0);
+        }) { IsBackground = true }.Start();
+    }
 
     /// <summary>Stays visible with no window open yet.</summary>
     static void Message(string text) => MessageBoxW(IntPtr.Zero, text, "MovieShelf", 0x10);

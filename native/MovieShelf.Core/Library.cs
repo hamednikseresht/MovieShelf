@@ -268,11 +268,26 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
     }
 
     /// <summary>settings.json as it is on disk, with the keys this app does not know; empty when there is no file.</summary>
-    JsonObject ReadSettingsJson() => File.Exists(SettingsPath)
-        ? JsonNode.Parse(File.ReadAllText(SettingsPath), documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true }) as JsonObject ?? new JsonObject()
-        : new JsonObject();
+    JsonObject ReadSettingsJson()
+    {
+        lock (settingsFile)
+            return File.Exists(SettingsPath)
+                ? JsonNode.Parse(File.ReadAllText(SettingsPath), documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true }) as JsonObject ?? new JsonObject()
+                : new JsonObject();
+    }
 
-    void WriteSettingsJson(JsonObject o) => File.WriteAllText(SettingsPath, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    readonly object settingsFile = new();
+
+    // written beside and then swapped in: a crash or power cut half-way leaves the old settings, not a broken file the app cannot start with
+    void WriteSettingsJson(JsonObject o)
+    {
+        lock (settingsFile)
+        {
+            string tmp = SettingsPath + ".tmp";
+            File.WriteAllText(tmp, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(tmp, SettingsPath, true);
+        }
+    }
 
     public bool FirstRun => !File.Exists(SettingsPath);
 

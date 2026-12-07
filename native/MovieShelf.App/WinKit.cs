@@ -48,16 +48,23 @@ internal static partial class WinKit
     public static void Direction(FrameworkElement root) =>
         root.FlowDirection = Loc.IsFa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
-    /// <summary>Changes a setting off the UI thread. Settings are read, changed and written one at a time, so two quick changes do not undo each other.</summary>
-    public static Task SaveSettings(Action<Settings> change) => Task.Run(() =>
+    /// <summary>Changes a setting. Settings are read, changed and written one at a time, so two quick changes do not undo each other.
+    /// It runs on the caller's thread on purpose: <paramref name="change"/> may read controls, which only that thread may touch
+    /// (on another thread this closed the app), and the file is a few kilobytes. A failure comes back in the task.</summary>
+    public static Task SaveSettings(Action<Settings> change)
     {
-        lock (settingsGate)
+        try
         {
-            var s = App.Lib.LoadSettings();
-            change(s);
-            App.Lib.SaveSettings(s);
+            lock (settingsGate)
+            {
+                var s = App.Lib.LoadSettings();
+                change(s);
+                App.Lib.SaveSettings(s);
+            }
+            return Task.CompletedTask;
         }
-    });
+        catch (Exception e) { return Task.FromException(e); }
+    }
 
     /// <summary>Switches the language at once and everywhere: every open window redraws. The choice is saved unless the app is not set up yet.</summary>
     public static async void SetLanguage(string lang)

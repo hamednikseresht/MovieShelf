@@ -57,7 +57,7 @@ public class AiTranslationTests : IDisposable
 
     static JsonArray Items(string user) => (JsonArray)JsonNode.Parse(user)!["items"]!;
 
-    /// <summary>Answers every item: titles become "T-id", plots "P-id".</summary>
+    /// <summary>Answers every item: titles become "ت-id", plots "P-id".</summary>
     static string Echo(string sys, string user)
     {
         var outItems = new JsonArray();
@@ -65,7 +65,7 @@ public class AiTranslationTests : IDisposable
         {
             string id = (string)i!["id"]!;
             outItems.Add(sys.Contains("movie titles")
-                ? new JsonObject { ["id"] = id, ["title"] = "T-" + id }
+                ? new JsonObject { ["id"] = id, ["title"] = "ت-" + id }
                 : new JsonObject { ["id"] = id, ["plot"] = "P-" + id, ["tagline"] = "" });
         }
         return "```json\n" + new JsonObject { ["items"] = outItems }.ToJsonString() + "\n```";
@@ -96,7 +96,7 @@ public class AiTranslationTests : IDisposable
     {
         using var lib = Lib();
         var ids = AddTitles(lib, 85);
-        Sql(lib.DbPath, "INSERT INTO ai_text(tconst, lang, title, made) VALUES (100, 'Persian', 'Done before', 'x')");
+        Sql(lib.DbPath, "INSERT INTO ai_text(tconst, lang, title, made) VALUES (100, 'Persian', 'قبلاً', 'x')");
         int asks = 0;
         reply = (s, u) =>
         {
@@ -112,8 +112,8 @@ public class AiTranslationTests : IDisposable
         Assert.Equal(3, asks);   // 84 to do: 40 + 40 + 4
         var sizes = http.Calls.Where(c => c.Url.Contains("chat/completions")).Select(c => Items((string)JsonNode.Parse(c.Body)!["messages"]![1]!["content"]!).Count).ToList();
         Assert.Equal(new[] { 40, 40, 4 }, sizes);
-        Assert.Equal("Done before", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=100"));
-        Assert.Equal("T-tt0000184", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=184 AND lang='Persian'"));
+        Assert.Equal("قبلاً", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=100"));
+        Assert.Equal("ت-tt0000184", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=184 AND lang='Persian'"));
         Assert.Contains(lib.Job.Log, l => l.Contains("AI translation: 84 titles and 0 summaries saved in Persian"));
         // again: nothing left; with again everything is asked
         asks = 0;
@@ -121,7 +121,7 @@ public class AiTranslationTests : IDisposable
         Assert.Equal(0, asks);
         lib.AiBatch("Persian", new[] { "title" }, ids, again: true);
         Assert.Equal(3, asks);
-        Assert.Equal("T-tt0000100", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=100"));
+        Assert.Equal("ت-tt0000100", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=100"));
     }
 
     [Fact]
@@ -163,10 +163,10 @@ public class AiTranslationTests : IDisposable
     {
         using var lib = Lib();
         var ids = AddTitles(lib, 2);
-        reply = (_, _) => """{"items": [{"id": "tt0000100", "title": ""}, {"id": "tt0000999", "title": "Stray"}, {"id": "tt0000101", "title": " Good "}]}""";
+        reply = (_, _) => """{"items": [{"id": "tt0000100", "title": ""}, {"id": "tt0000999", "title": "Stray"}, {"id": "tt0000101", "title": " خوب "}]}""";
         lib.AiBatch("Persian", new[] { "title" }, ids);
         Assert.Equal(1L, One(lib.DbPath, "SELECT count(*) FROM ai_text"));
-        Assert.Equal("Good", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=101"));
+        Assert.Equal("خوب", One(lib.DbPath, "SELECT title FROM ai_text WHERE tconst=101"));
     }
 
     [Fact]

@@ -1550,7 +1550,7 @@ class AiBatchAndPictures(TempLibrary):
 
     def test_three_failures_in_a_row_end_the_job_and_keep_what_was_done(self):
         self.movies(200)
-        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'T{tc}'} for tc in range(1, 41)]})
+        self.say({'items': [{'id': f'tt{tc:07d}', 'title': f'فیلم {tc}'} for tc in range(1, 41)]})
         self.answers += [{'choices': [{'message': {'content': 'sorry'}}]}] * 3
         with self.assertRaises(ai.AiError):
             self.lib.ai_batch('Persian', ['title'], self.lib.ai_batch_titles())
