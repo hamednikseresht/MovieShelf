@@ -55,6 +55,13 @@ public sealed class Movie
     public bool IsSeries => Type is "tvSeries" or "tvMiniSeries";
     public string Display => En ?? Title;
 
+    /// <summary>The Persian title: yours or the reviewed one (<see cref="FaTitle"/>), otherwise the AI translation. Everything that shows a
+    /// Persian title uses this, so a movie the AI translated is never shown as having none.</summary>
+    public string? PersianTitle => !string.IsNullOrEmpty(FaTitle) ? FaTitle : AiPersianTitle;
+
+    // an AI answer kept by an older version may be the title handed back in Latin letters: that is not a Persian title
+    string? AiPersianTitle => TrTitles.TryGetValue("Persian", out var t) && Library.IsTitleIn("Persian", t) ? t : null;
+
     /// <summary>The title to show in <paramref name="lang"/> (Settings → Appearance → Movie titles in): "" the usual title, "Original" the title in the film's
     /// own language, "Persian" the Persian title (yours or the reviewed one first, then an AI translation), any other language its AI translation.
     /// A movie without one keeps <see cref="Display"/>. The same rule as shownTitle() in the Python app.</summary>
@@ -62,7 +69,7 @@ public sealed class Movie
     {
         if (string.IsNullOrEmpty(lang)) return Display;
         if (lang == "Original") return string.IsNullOrEmpty(Orig) ? Display : Orig;
-        if (lang == "Persian" && !string.IsNullOrEmpty(FaTitle)) return FaTitle;
+        if (lang == "Persian") return PersianTitle ?? Display;
         return TrTitles.TryGetValue(lang, out var t) ? t : Display;
     }
     public string PosterKey => K;

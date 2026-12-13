@@ -256,7 +256,7 @@ function posterHtml(m) {
 }
 
 function cardHtml(m) {
-  const sub = m.orig && fold(m.orig) !== fold(m.en || m.title) ? m.orig : m.fa_t || '';
+  const sub = m.orig && fold(m.orig) !== fold(m.en || m.title) ? m.orig : persianTitle(m);
   const anyFa = m.files.some(f => f.fa);
   const label = [m.en || m.title, m.year, m.rating && `rated ${m.rating.toFixed(1)}`, m.rt != null && `Rotten Tomatoes ${m.rt}%`, m.mc != null && `Metacritic ${m.mc}`, m.res, anyFa && 'Farsi dubbed',
     m.files.length > 1 && `${m.files.length} files`, m.fav && 'favorite', m.watched && 'watched', NEEDS_REVIEW.has(m.conf) && 'needs review'].filter(Boolean).join(', ');
@@ -631,9 +631,9 @@ function showTr(lang) {
   $$('[data-trl]').forEach(b => { const on = b.dataset.trl === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
-const faRow = m => `<div class="alt farow" data-tc="${m.tt.slice(2)}"><span>Persian</span><span class="fa-t" dir="rtl">${m.fa_t ? esc(m.fa_t) : '<i>none</i>'}</span> <button type="button" class="link" data-fa-edit>${tr('Edit')}</button></div>`;
+const faRow = m => `<div class="alt farow" data-tc="${m.tt.slice(2)}"><span>Persian</span><span class="fa-t" dir="rtl">${persianTitle(m) ? esc(persianTitle(m)) : '<i>none</i>'}</span> <button type="button" class="link" data-fa-edit>${tr('Edit')}</button></div>`;
 function faEdit(row, m) {
-  row.innerHTML = `<span>Persian</span><input type="text" class="fa-in" dir="rtl" value="${esc(m.fa_t || '')}" placeholder="عنوان فارسی" aria-label="Persian title" lang="fa">
+  row.innerHTML = `<span>Persian</span><input type="text" class="fa-in" dir="rtl" value="${esc(persianTitle(m))}" placeholder="عنوان فارسی" aria-label="Persian title" lang="fa">
     <button type="button" class="btn small" data-fa-save>Save</button><button type="button" class="btn outline small" data-fa-reset title="Go back to the title from TMDB">Reset</button><button type="button" class="link" data-fa-cancel>Cancel</button>`;
   $('.fa-in', row).focus();
 }
@@ -717,11 +717,16 @@ function batchesHtml(list) {
 let AI_READY = false, TITLE_LANG = '', CRASH_SEEN = '';
 // Movie titles in (title_lang): '' the usual (English) title, 'Original' the title in the film's own language, 'Persian' the Persian title
 // (yours or the reviewed one first, then an AI translation), any other language its AI translation. A movie without one keeps its usual title.
+// yours or the reviewed one, otherwise the AI translation (an old answer in Latin letters is not one)
+function persianTitle(m) {
+  const ai = m.trt?.Persian || '';
+  return m.fa_t || (/[\u0600-\u06FF]|^[^\p{L}]+$/u.test(ai) ? ai : '');
+}
 function shownTitle(m) {
   const usual = m.en || m.title, L = TITLE_LANG;
   if (!L) return usual;
   if (L === 'Original') return m.orig || usual;
-  return (L === 'Persian' && m.fa_t) || m.trt?.[L] || usual;
+  return (L === 'Persian' ? persianTitle(m) : m.trt?.[L]) || usual;
 }
 const titleLangOptions = (langs, cur) => [['', tr('English (the usual title)')], ['Original', tr('Original language')], ['Persian', 'فارسی (Persian)'],
   ...langs.filter(l => l.titles && l.lang !== 'Persian').map(l => [l.lang, l.lang]), ...(cur && !['', 'Original', 'Persian'].includes(cur) && !langs.some(l => l.lang === cur) ? [[cur, cur]] : [])]

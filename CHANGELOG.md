@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.17 (2026-12-13)
+
+- Fixed: the "Persian" line on a movie's page said "none" although the AI had translated the title. It now shows the AI translation when you have
+  no title of your own and TMDB has none. **Edit** still sets your own title, which wins.
+- The same Persian title is used under the posters, in exports and in the search order. Both apps.
+
 ## 1.0.16 (2026-12-08)
 
 - Fixed: the Windows app closed when "Half price: send them as one batch" was ticked or unticked.

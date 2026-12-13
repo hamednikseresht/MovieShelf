@@ -10,6 +10,8 @@ import time
 import zipfile
 from xml.sax.saxutils import escape
 
+from . import ai
+
 TYPE_LABEL = {'movie': 'Movie', 'tvMovie': 'TV movie', 'video': 'Video', 'short': 'Short', 'tvShort': 'TV short',
               'tvSpecial': 'TV special', 'tvMiniSeries': 'Mini-series', 'tvSeries': 'TV series'}
 CONF_LABEL = {'exact': 'Exact match', 'good': 'Good match', 'manual': 'Set by you', 'online': 'Online match (check)',
@@ -81,7 +83,7 @@ COLUMNS = [
     ('en', 'Title', 'Basic', 34, 'text', 1, lambda m, f: m.get('en') or m.get('title')),
     ('year', 'Year', 'Basic', 8, 'int', 1, lambda m, f: m.get('year')),
     ('orig', 'Original title', 'Basic', 30, 'text', 1, lambda m, f: m.get('orig')),
-    ('fa_t', 'Persian title', 'Basic', 26, 'text', 0, lambda m, f: m.get('fa_t')),
+    ('fa_t', 'Persian title', 'Basic', 26, 'text', 0, lambda m, f: ai.persian_title(m)),
     ('imdb_title', 'IMDb title', 'Basic', 30, 'text', 0, lambda m, f: m.get('title')),
     ('imdb', 'IMDb id (link)', 'Basic', 13, 'link', 1, _tt_link),
     ('type', 'Type', 'Basic', 12, 'text', 0, lambda m, f: TYPE_LABEL.get(m.get('type'), m.get('type'))),

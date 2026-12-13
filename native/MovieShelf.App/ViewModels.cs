@@ -41,7 +41,7 @@ public sealed class MovieItem : INotifyPropertyChanged
     public double CardH => CardWidth * 1.5;
     public string Title => M.TitleIn(TitleLang);
     // under a translated title, the title it replaces
-    public string Sub => Title != M.Display ? M.Display : M.Orig != null && Movie.Fold(M.Orig) != Movie.Fold(M.Display) ? M.Orig : M.FaTitle ?? "";
+    public string Sub => Title != M.Display ? M.Display : M.Orig != null && Movie.Fold(M.Orig) != Movie.Fold(M.Display) ? M.Orig : M.PersianTitle ?? "";
     public string? SubTip => Sub.Length > 0 ? Sub : null;
     public string Meta => string.Join(" · ", new[]
     {

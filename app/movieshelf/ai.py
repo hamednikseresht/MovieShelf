@@ -71,6 +71,15 @@ SCRIPTS = {'persian': r'[؀-ۿ]', 'arabic': r'[؀-ۿ]', 'russian': r'[Ѐ-ӿ]',
            'chinese': r'[㐀-鿿]', 'japanese': r'[぀-ヿ㐀-鿿]', 'korean': r'[가-힯]'}
 
 
+def persian_title(movie):
+    """The Persian title of a movie: yours or the reviewed one, otherwise the AI translation, or None."""
+    own = movie.get('fa_t')
+    if own:
+        return own
+    made = (movie.get('trt') or {}).get('Persian') or ''
+    return made if is_title_in('Persian', made) else None
+
+
 def is_title_in(lang, title):
     """True when a title can be a title in that language: for one with its own script, an answer of Latin letters only is the
     title handed back untranslated. A title of digits only ("1917") has nothing to translate."""

@@ -90,8 +90,8 @@ public sealed partial class MainWindow
         PrimRow.Visibility = U2.Vis(showPrim);
         PrimText.Text = prim;
         FaRow.Visibility = U2.Vis(matched);
-        FaText.Text = m.FaTitle ?? Loc.T("none");
-        FaText.FontStyle = m.FaTitle == null ? Windows.UI.Text.FontStyle.Italic : Windows.UI.Text.FontStyle.Normal;
+        FaText.Text = m.PersianTitle ?? Loc.T("none");
+        FaText.FontStyle = m.PersianTitle == null ? Windows.UI.Text.FontStyle.Italic : Windows.UI.Text.FontStyle.Normal;
         DetailPoster.Source = m.HasPoster ? PosterImage(lib.PosterPath(m), m.K, 260) : null;
         DetailPlaceholder.Text = m.HasPoster ? "" : m.Year != null ? $"{shown}\n{m.Year}" : shown;
         DetailBackdrop.Source = Uri.TryCreate(m.Backdrop, UriKind.Absolute, out var backdrop) ? new BitmapImage { DecodePixelWidth = 440, UriSource = backdrop } : null;
@@ -427,7 +427,7 @@ public sealed partial class MainWindow
     // ---------- Persian title ----------
     void OnFaEdit(object sender, RoutedEventArgs e)
     {
-        FaInput.Text = current?.FaTitle ?? "";
+        FaInput.Text = current?.PersianTitle ?? "";
         FaEditor.Visibility = Visibility.Visible;
         FaInput.Focus(FocusState.Programmatic);
     }

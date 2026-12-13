@@ -504,7 +504,7 @@ public sealed partial class MainWindow : Window
             // titles that match the query float to the top
             int Rank(Movie m)
             {
-                var names = new[] { m.Title, m.En, m.Orig, m.FaTitle }.Concat(m.Akas).Select(Movie.Fold).ToList();
+                var names = new[] { m.Title, m.En, m.Orig, m.PersianTitle }.Concat(m.Akas).Select(Movie.Fold).ToList();
                 if (names.Any(n => n.StartsWith(q.Plain, StringComparison.Ordinal))) return 0;
                 return names.Take(4).Any(n => n.Contains(q.Plain, StringComparison.Ordinal)) ? 1 : 2;
             }

@@ -568,7 +568,7 @@ def make_handler(lib: Library, web_dir):
                         'Votes', 'Rotten Tomatoes %', 'Metacritic', 'Runtime', 'Genres', 'Directors', 'Cast', 'Countries', 'Languages', 'Resolution',
                         'Files', 'Favorite', 'Watched', 'My rating', 'Notes', 'Match'])
             for m in lib.movies():
-                w.writerow([m.get('tt', ''), m.get('title'), m.get('en'), m.get('orig'), m.get('fa_t'), m.get('year'),
+                w.writerow([m.get('tt', ''), m.get('title'), m.get('en'), m.get('orig'), ai.persian_title(m), m.get('year'),
                             m.get('type'), m.get('rating'), m.get('votes'), m.get('rt'), m.get('mc'), m.get('runtime'),
                             ', '.join(m.get('genres') or []), ', '.join(d[1] for d in m.get('dir') or []),
                             ', '.join(c[1] for c in (m.get('cast') or [])[:8]), ', '.join(m.get('countries') or []),

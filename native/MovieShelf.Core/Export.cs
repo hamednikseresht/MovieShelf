@@ -92,7 +92,7 @@ public static class Exporter
         new("en", "Title", "Basic", 34, "text", true, (m, f) => Orr(m.En, m.Title)),
         new("year", "Year", "Basic", 8, "int", true, (m, f) => m.Year),
         new("orig", "Original title", "Basic", 30, "text", true, (m, f) => m.Orig),
-        new("fa_t", "Persian title", "Basic", 26, "text", false, (m, f) => m.FaTitle),
+        new("fa_t", "Persian title", "Basic", 26, "text", false, (m, f) => m.PersianTitle),
         new("imdb_title", "IMDb title", "Basic", 30, "text", false, (m, f) => m.Title),
         new("imdb", "IMDb id (link)", "Basic", 13, "link", true, (m, f) => m.Tconst != null && m.K.StartsWith("tt", StringComparison.Ordinal) ? m.K : null),
         new("type", "Type", "Basic", 12, "text", false, (m, f) => m.Type == null ? null : TypeLabel.GetValueOrDefault(m.Type, m.Type)),
