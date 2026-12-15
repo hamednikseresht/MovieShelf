@@ -18,6 +18,8 @@ public sealed class LibraryFilter
     public readonly HashSet<string> Status = new(), Genre = new(), Decade = new(), Runtime = new(), Res = new(), Src = new(), Tech = new(), Type = new();
     public int? YMin, YMax;
     public double RMin, VMin, RtMin, McMin;
+    /// <summary>The highest IMDb rating shown; 0 = no limit (RMin is the lowest).</summary>
+    public double RMax;
     public string Country = "", Lang = "";
     public (int Id, string Name)? Person;
 
@@ -32,7 +34,7 @@ public sealed class LibraryFilter
         foreach (var k in SetKeys) Set(k).Clear();
         Q = Country = Lang = "";
         YMin = YMax = null;
-        RMin = VMin = RtMin = McMin = 0;
+        RMin = RMax = VMin = RtMin = McMin = 0;
         Person = null;
     }
 
@@ -48,6 +50,7 @@ public sealed class LibraryFilter
         o["yMin"] = YMin;
         o["yMax"] = YMax;
         o["rMin"] = RMin;
+        if (RMax != 0) o["rMax"] = RMax;   // only when set, so a view without a limit is the same object as before
         o["vMin"] = VMin;
         o["rtMin"] = RtMin;
         o["mcMin"] = McMin;
@@ -79,6 +82,7 @@ public sealed class LibraryFilter
         if (j.ContainsKey("yMin")) YMin = Year(j["yMin"]);
         if (j.ContainsKey("yMax")) YMax = Year(j["yMax"]);
         if (j.ContainsKey("rMin")) RMin = Num(j["rMin"]);
+        if (j.ContainsKey("rMax")) RMax = Num(j["rMax"]);
         if (j.ContainsKey("vMin")) VMin = Num(j["vMin"]);
         if (j.ContainsKey("rtMin")) RtMin = Num(j["rtMin"]);
         if (j.ContainsKey("mcMin")) McMin = Num(j["mcMin"]);
@@ -156,7 +160,7 @@ public sealed class LibraryFilter
         readonly Func<MovieFile, bool>[] tech;
         readonly int yMin, yMax, personId;
         readonly string personText;
-        readonly double rMin, votes, rtMin, mcMin;
+        readonly double rMin, rMax, votes, rtMin, mcMin;
         readonly string country, lang;
 
         internal Pass(LibraryFilter f)
@@ -178,6 +182,7 @@ public sealed class LibraryFilter
             yMin = f.YMin ?? 0;
             yMax = f.YMax ?? 0;
             rMin = f.RMin;
+            rMax = f.RMax;
             votes = f.VMin != 0 ? Math.Pow(10, f.VMin) : 0;
             rtMin = f.RtMin;
             mcMin = f.McMin;
@@ -211,6 +216,7 @@ public sealed class LibraryFilter
             if (yMin != 0 && !(m.Year >= yMin)) return false;
             if (yMax != 0 && !(m.Year <= yMax)) return false;
             if (rMin != 0 && !(m.Rating >= rMin)) return false;
+            if (rMax != 0 && !(m.Rating <= rMax)) return false;
             if (votes != 0 && !(m.Votes >= votes)) return false;
             if (rtMin != 0 && !(m.Rt >= rtMin)) return false;
             if (mcMin != 0 && !(m.Mc >= mcMin)) return false;

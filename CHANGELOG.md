@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.18 (2026-12-15)
+
+- New in Problems → Other: **Original name**. It lists movies whose file name matches the film's original title but not the name IMDb uses
+  (usually the English one), and shows both. Both apps.
+- The IMDb rating filter now has a lowest and a highest rating (a second slider, "IMDb rating up to"), not only "at least". Views keep it. Both apps.
+
 ## 1.0.17 (2026-12-13)
 
 - Fixed: the "Persian" line on a movie's page said "none" although the AI had translated the title. It now shows the AI translation when you have

@@ -2,7 +2,7 @@
 "report": {
 "novideo": [
 {
-"k": "f99",
+"k": "f104",
 "tt": null,
 "title": "Empty Folder",
 "year": 2000,
@@ -10,44 +10,8 @@
 "votes": null,
 "files": [
 {
-"id": 99,
-"raw": "Empty.Folder.2000.1080p",
-"quality": "1080p",
-"verdict": null,
-"size": null,
-"paths": []
-}
-],
-"ikey": "novideo:f99",
-"note": "The folder is empty: no video file",
-"sub": null,
-"wasted": 0,
-"ignored": false,
-"junk_ids": [
-99
-],
-"junk": [
-{
-"id": 99,
-"raw": "Empty.Folder.2000.1080p",
-"path": "D:\\m\\Empty.Folder.2000.1080p",
-"nfiles": 0,
-"size": 0,
-"names": []
-}
-]
-},
-{
-"k": "f104",
-"tt": null,
-"title": "Ignored Junk",
-"year": 2000,
-"rating": null,
-"votes": null,
-"files": [
-{
 "id": 104,
-"raw": "Ignored.Junk.2000.1080p",
+"raw": "Empty.Folder.2000.1080p",
 "quality": "1080p",
 "verdict": null,
 "size": null,
@@ -58,13 +22,49 @@
 "note": "The folder is empty: no video file",
 "sub": null,
 "wasted": 0,
-"ignored": true,
+"ignored": false,
 "junk_ids": [
 104
 ],
 "junk": [
 {
 "id": 104,
+"raw": "Empty.Folder.2000.1080p",
+"path": "D:\\m\\Empty.Folder.2000.1080p",
+"nfiles": 0,
+"size": 0,
+"names": []
+}
+]
+},
+{
+"k": "f109",
+"tt": null,
+"title": "Ignored Junk",
+"year": 2000,
+"rating": null,
+"votes": null,
+"files": [
+{
+"id": 109,
+"raw": "Ignored.Junk.2000.1080p",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "novideo:f109",
+"note": "The folder is empty: no video file",
+"sub": null,
+"wasted": 0,
+"ignored": true,
+"junk_ids": [
+109
+],
+"junk": [
+{
+"id": 109,
 "raw": "Ignored.Junk.2000.1080p",
 "path": "D:\\m\\Ignored.Junk",
 "nfiles": 0,
@@ -74,15 +74,15 @@
 ]
 },
 {
-"k": "tt0000074",
-"tt": "tt0000074",
+"k": "tt0000079",
+"tt": "tt0000079",
 "title": "Junk Folder",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 100,
+"id": 105,
 "raw": "Junk.Folder.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -90,17 +90,17 @@
 "paths": []
 }
 ],
-"ikey": "novideo:tt0000074",
+"ikey": "novideo:tt0000079",
 "note": "The folder has no video file, only other files (a.nfo, b.jpg, c.url)",
 "sub": null,
 "wasted": 0,
 "ignored": false,
 "junk_ids": [
-100
+105
 ],
 "junk": [
 {
-"id": 100,
+"id": 105,
 "raw": "Junk.Folder.2000.1080p.mkv",
 "path": "D:\\m\\Junk.Folder.2000.1080p.mkv",
 "nfiles": 8,
@@ -117,15 +117,15 @@
 ]
 },
 {
-"k": "tt0000076",
-"tt": "tt0000076",
+"k": "tt0000081",
+"tt": "tt0000081",
 "title": "Long Junk",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 103,
+"id": 108,
 "raw": "Long.Junk.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -133,17 +133,17 @@
 "paths": []
 }
 ],
-"ikey": "novideo:tt0000076",
+"ikey": "novideo:tt0000081",
 "note": "The folder has no video file, only other files (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.nfo, yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy)",
 "sub": null,
 "wasted": 0,
 "ignored": false,
 "junk_ids": [
-103
+108
 ],
 "junk": [
 {
-"id": 103,
+"id": 108,
 "raw": "Long.Junk.2000.1080p.mkv",
 "path": "D:\\m\\Long.Junk",
 "nfiles": 3,
@@ -157,15 +157,15 @@
 ]
 },
 {
-"k": "tt0000075",
-"tt": "tt0000075",
+"k": "tt0000080",
+"tt": "tt0000080",
 "title": "Two Junk",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 101,
+"id": 106,
 "raw": "Two.Junk.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": "keep",
@@ -173,7 +173,7 @@
 "paths": []
 },
 {
-"id": 102,
+"id": 107,
 "raw": "Two.Junk.2000.720p.mkv",
 "quality": "720p",
 "verdict": "lower",
@@ -181,18 +181,18 @@
 "paths": []
 }
 ],
-"ikey": "novideo:tt0000075",
+"ikey": "novideo:tt0000080",
 "note": "The folder has no video file, only other files (a.nfo, b.jpg)",
 "sub": null,
 "wasted": 0,
 "ignored": false,
 "junk_ids": [
-101,
-102
+106,
+107
 ],
 "junk": [
 {
-"id": 101,
+"id": 106,
 "raw": "Two.Junk.2000.1080p.mkv",
 "path": "D:\\m\\Two.Junk 1",
 "nfiles": 2,
@@ -203,7 +203,7 @@
 ]
 },
 {
-"id": 101,
+"id": 106,
 "raw": "Two.Junk.2000.1080p.mkv",
 "path": "E:\\m\\Two.Junk 2",
 "nfiles": 0,
@@ -211,7 +211,7 @@
 "names": []
 },
 {
-"id": 102,
+"id": 107,
 "raw": "Two.Junk.2000.720p.mkv",
 "path": "F:\\m\\Two.Junk 3",
 "nfiles": 1,
@@ -963,15 +963,15 @@
 "manual": false
 },
 {
-"k": "tt0000075",
-"tt": "tt0000075",
+"k": "tt0000080",
+"tt": "tt0000080",
 "title": "Two Junk",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 101,
+"id": 106,
 "raw": "Two.Junk.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": "keep",
@@ -979,7 +979,7 @@
 "paths": []
 },
 {
-"id": 102,
+"id": 107,
 "raw": "Two.Junk.2000.720p.mkv",
 "quality": "720p",
 "verdict": "lower",
@@ -987,7 +987,7 @@
 "paths": []
 }
 ],
-"ikey": "dupes:tt0000075:101-102",
+"ikey": "dupes:tt0000080:106-107",
 "note": "A lower-quality copy sits beside a better one",
 "sub": "lower",
 "wasted": 0,
@@ -1222,7 +1222,7 @@
 ],
 "unknownq": [
 {
-"k": "f106",
+"k": "f111",
 "tt": null,
 "title": ".2000",
 "year": 2000,
@@ -1230,7 +1230,7 @@
 "votes": null,
 "files": [
 {
-"id": 106,
+"id": 111,
 "raw": ".2000",
 "quality": "?",
 "verdict": null,
@@ -1238,7 +1238,7 @@
 "paths": []
 }
 ],
-"ikey": "unknownq:f106",
+"ikey": "unknownq:f111",
 "note": "No resolution in the file name",
 "sub": null,
 "wasted": 0,
@@ -1302,7 +1302,7 @@
 "ignored": false
 },
 {
-"k": "f105",
+"k": "f110",
 "tt": null,
 "title": "Unmatched Name",
 "year": 2000,
@@ -1310,7 +1310,7 @@
 "votes": null,
 "files": [
 {
-"id": 105,
+"id": 110,
 "raw": "Unmatched.Name.2000",
 "quality": "?",
 "verdict": null,
@@ -1318,7 +1318,7 @@
 "paths": []
 }
 ],
-"ikey": "unknownq:f105",
+"ikey": "unknownq:f110",
 "note": "No resolution in the file name",
 "sub": null,
 "wasted": 0,
@@ -1851,15 +1851,15 @@
 "sim": 9.999999999999998
 },
 {
-"k": "tt0000069",
-"tt": "tt0000069",
+"k": "tt0000074",
+"tt": "tt0000074",
 "title": "",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 94,
+"id": 99,
 "raw": "Empty.Title.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -1867,7 +1867,7 @@
 "paths": []
 }
 ],
-"ikey": "namediff:tt0000069",
+"ikey": "namediff:tt0000074",
 "note": "The file name says “Blank Title”, IMDb calls it “Only Orig”",
 "sub": "far",
 "wasted": 0,
@@ -2011,15 +2011,15 @@
 "sim": 52.17391304347826
 },
 {
-"k": "tt0000073",
-"tt": "tt0000073",
+"k": "tt0000078",
+"tt": "tt0000078",
 "title": "Apple Sort",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 98,
+"id": 103,
 "raw": "Apple.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2027,7 +2027,7 @@
 "paths": []
 }
 ],
-"ikey": "namediff:tt0000073",
+"ikey": "namediff:tt0000078",
 "note": "The file name says “Appel”, IMDb calls it “Apple Sort”",
 "sub": "far",
 "wasted": 0,
@@ -2091,15 +2091,15 @@
 "sim": 66.66666666666667
 },
 {
-"k": "tt0000072",
-"tt": "tt0000072",
+"k": "tt0000077",
+"tt": "tt0000077",
 "title": "zebra sort",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 97,
+"id": 102,
 "raw": "Zebra.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2107,7 +2107,7 @@
 "paths": []
 }
 ],
-"ikey": "namediff:tt0000072",
+"ikey": "namediff:tt0000077",
 "note": "The file name says “Zebrra”, IMDb calls it “zebra sort”",
 "sub": "far",
 "wasted": 0,
@@ -2139,15 +2139,15 @@
 "sim": 70.0
 },
 {
-"k": "tt0000070",
-"tt": "tt0000070",
+"k": "tt0000075",
+"tt": "tt0000075",
 "title": "İstanbul Hatırası",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 95,
+"id": 100,
 "raw": "Istanbul.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2155,7 +2155,7 @@
 "paths": []
 }
 ],
-"ikey": "namediff:tt0000070",
+"ikey": "namediff:tt0000075",
 "note": "The file name says “Istanbul”, IMDb calls it “İstanbul Hatırası”",
 "sub": "close",
 "wasted": 0,
@@ -2219,15 +2219,15 @@
 "sim": 75.0
 },
 {
-"k": "tt0000071",
-"tt": "tt0000071",
+"k": "tt0000076",
+"tt": "tt0000076",
 "title": "Ñandú",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 96,
+"id": 101,
 "raw": "Nandu.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2235,7 +2235,7 @@
 "paths": []
 }
 ],
-"ikey": "namediff:tt0000071",
+"ikey": "namediff:tt0000076",
 "note": "The file name says “Nando”, IMDb calls it “Ñandú”",
 "sub": "close",
 "wasted": 0,
@@ -2275,15 +2275,15 @@
 "sim": 81.25
 },
 {
-"k": "tt0000068",
-"tt": "tt0000068",
+"k": "tt0000073",
+"tt": "tt0000073",
 "title": "Fa Name",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 93,
+"id": 98,
 "raw": "Fa.Name.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2291,7 +2291,7 @@
 "paths": []
 }
 ],
-"ikey": "namediff:tt0000068",
+"ikey": "namediff:tt0000073",
 "note": "The file name says “فلم”, IMDb calls it “فیلم”",
 "sub": "close",
 "wasted": 0,
@@ -2446,17 +2446,65 @@
 "sim": 96.0
 }
 ],
+"origdiff": [
+{
+"k": "tt0000068",
+"tt": "tt0000068",
+"title": "Circle of Love",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 93,
+"raw": "La.Ronde.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "origdiff:tt0000068",
+"note": "The file name says “La ronde”, IMDb calls it “Circle of Love”, its original title is “La ronde”",
+"sub": null,
+"wasted": 0,
+"ignored": false
+},
+{
+"k": "tt0000072",
+"tt": "tt0000072",
+"title": "Iron Gate",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 97,
+"raw": "Porte.De.Fer.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "origdiff:tt0000072",
+"note": "The file name says “Porte de fer”, IMDb calls it “Iron Gate”, its original title is “Porte de fer”",
+"sub": null,
+"wasted": 0,
+"ignored": false
+}
+],
 "nodata": [
 {
-"k": "tt0000069",
-"tt": "tt0000069",
+"k": "tt0000074",
+"tt": "tt0000074",
 "title": "",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 94,
+"id": 99,
 "raw": "Empty.Title.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2464,7 +2512,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000069",
+"ikey": "nodata:tt0000074",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -2586,15 +2634,15 @@
 "ignored": false
 },
 {
-"k": "tt0000073",
-"tt": "tt0000073",
+"k": "tt0000078",
+"tt": "tt0000078",
 "title": "Apple Sort",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 98,
+"id": 103,
 "raw": "Apple.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2602,7 +2650,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000073",
+"ikey": "nodata:tt0000078",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -2634,6 +2682,29 @@
 }
 ],
 "ikey": "nodata:tt0000009",
+"note": "Missing: cast, genres",
+"sub": null,
+"wasted": 0,
+"ignored": false
+},
+{
+"k": "tt0000068",
+"tt": "tt0000068",
+"title": "Circle of Love",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 93,
+"raw": "La.Ronde.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "nodata:tt0000068",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -2949,15 +3020,15 @@
 "ignored": false
 },
 {
-"k": "tt0000068",
-"tt": "tt0000068",
+"k": "tt0000073",
+"tt": "tt0000073",
 "title": "Fa Name",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 93,
+"id": 98,
 "raw": "Fa.Name.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -2965,7 +3036,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000068",
+"ikey": "nodata:tt0000073",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -3078,15 +3149,38 @@
 "ignored": false
 },
 {
-"k": "tt0000070",
-"tt": "tt0000070",
+"k": "tt0000072",
+"tt": "tt0000072",
+"title": "Iron Gate",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 97,
+"raw": "Porte.De.Fer.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "nodata:tt0000072",
+"note": "Missing: cast, genres",
+"sub": null,
+"wasted": 0,
+"ignored": false
+},
+{
+"k": "tt0000075",
+"tt": "tt0000075",
 "title": "İstanbul Hatırası",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 95,
+"id": 100,
 "raw": "Istanbul.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -3094,22 +3188,22 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000070",
+"ikey": "nodata:tt0000075",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
 "ignored": false
 },
 {
-"k": "tt0000074",
-"tt": "tt0000074",
+"k": "tt0000079",
+"tt": "tt0000079",
 "title": "Junk Folder",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 100,
+"id": 105,
 "raw": "Junk.Folder.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -3117,7 +3211,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000074",
+"ikey": "nodata:tt0000079",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -3172,15 +3266,15 @@
 "ignored": false
 },
 {
-"k": "tt0000076",
-"tt": "tt0000076",
+"k": "tt0000081",
+"tt": "tt0000081",
 "title": "Long Junk",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 103,
+"id": 108,
 "raw": "Long.Junk.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -3188,7 +3282,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000076",
+"ikey": "nodata:tt0000081",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -3369,6 +3463,29 @@
 }
 ],
 "ikey": "nodata:tt0000024",
+"note": "Missing: cast, genres",
+"sub": null,
+"wasted": 0,
+"ignored": false
+},
+{
+"k": "tt0000070",
+"tt": "tt0000070",
+"title": "Moon Door",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 95,
+"raw": "Moon.Door.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "nodata:tt0000070",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -3873,6 +3990,29 @@
 "ignored": false
 },
 {
+"k": "tt0000069",
+"tt": "tt0000069",
+"title": "Spirit Run",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 94,
+"raw": "Spirit.Run.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "nodata:tt0000069",
+"note": "Missing: cast, genres",
+"sub": null,
+"wasted": 0,
+"ignored": false
+},
+{
 "k": "tt0000055",
 "tt": "tt0000055",
 "title": "Spirited Away",
@@ -3921,6 +4061,29 @@
 }
 ],
 "ikey": "nodata:tt0000007",
+"note": "Missing: cast, genres",
+"sub": null,
+"wasted": 0,
+"ignored": false
+},
+{
+"k": "tt0000071",
+"tt": "tt0000071",
+"title": "The Blue Hour",
+"year": 2000,
+"rating": 7.5,
+"votes": 1000,
+"files": [
+{
+"id": 96,
+"raw": "Heure.Bleue.2000.1080p.mkv",
+"quality": "1080p",
+"verdict": null,
+"size": null,
+"paths": []
+}
+],
+"ikey": "nodata:tt0000071",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -4108,15 +4271,15 @@
 "ignored": false
 },
 {
-"k": "tt0000075",
-"tt": "tt0000075",
+"k": "tt0000080",
+"tt": "tt0000080",
 "title": "Two Junk",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 101,
+"id": 106,
 "raw": "Two.Junk.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": "keep",
@@ -4124,7 +4287,7 @@
 "paths": []
 },
 {
-"id": 102,
+"id": 107,
 "raw": "Two.Junk.2000.720p.mkv",
 "quality": "720p",
 "verdict": "lower",
@@ -4132,7 +4295,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000075",
+"ikey": "nodata:tt0000080",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -4401,15 +4564,15 @@
 "ignored": false
 },
 {
-"k": "tt0000072",
-"tt": "tt0000072",
+"k": "tt0000077",
+"tt": "tt0000077",
 "title": "zebra sort",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 97,
+"id": 102,
 "raw": "Zebra.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -4417,22 +4580,22 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000072",
+"ikey": "nodata:tt0000077",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
 "ignored": false
 },
 {
-"k": "tt0000071",
-"tt": "tt0000071",
+"k": "tt0000076",
+"tt": "tt0000076",
 "title": "Ñandú",
 "year": 2000,
 "rating": 7.5,
 "votes": 1000,
 "files": [
 {
-"id": 96,
+"id": 101,
 "raw": "Nandu.2000.1080p.mkv",
 "quality": "1080p",
 "verdict": null,
@@ -4440,7 +4603,7 @@
 "paths": []
 }
 ],
-"ikey": "nodata:tt0000071",
+"ikey": "nodata:tt0000076",
 "note": "Missing: cast, genres",
 "sub": null,
 "wasted": 0,
@@ -4453,8 +4616,8 @@
 "wasted": 15000000000
 },
 "csv": {
-"novideo/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nEmpty Folder,2000,,,,The folder is empty: no video file,Empty.Folder.2000.1080p [1080p],\r\nIgnored Junk,2000,,,,The folder is empty: no video file,Ignored.Junk.2000.1080p [1080p],yes\r\nJunk Folder,2000,tt0000074,7.5,1000,\"The folder has no video file, only other files (a.nfo, b.jpg, c.url)\",Junk.Folder.2000.1080p.mkv [1080p],\r\nLong Junk,2000,tt0000076,7.5,1000,\"The folder has no video file, only other files (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.nfo, yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy)\",Long.Junk.2000.1080p.mkv [1080p],\r\nTwo Junk,2000,tt0000075,7.5,1000,\"The folder has no video file, only other files (a.nfo, b.jpg)\",\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\n",
-"dupes/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nIgnored Dup,2000,tt0000019,7.5,1000,A lower-quality copy sits beside a better one,\"Ignored.Dup.2000.1080p.mkv [1080p, keep] | Ignored.Dup.2000.720p.mkv [720p, lower]\",yes\r\nSame Quality,2000,tt0000001,7.5,5,Two copies of the same quality,\"Same.Quality.2000.1080p.BluRay.x264-A.mkv [1080p BluRay x264, keep] | Same.Quality.2000.1080p.BluRay.x265-B.mkv [1080p BluRay x265, same]\",\r\nTwo Folders,2000,tt0000017,7.5,1000,The same file is in 3 folders,Two.Folders.2000.1080p.mkv [1080p],\r\nLower Copy,2000,tt0000004,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Copy.2000.720p.WEB-DL.mkv [720p WEB-DL, lower] | Lower.Copy.2000.1080p.BluRay.10bit.HDR.DTS.5.1.mkv [1080p BluRay HDR 10-bit 5.1, keep]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,A lower-quality copy sits beside a better one,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,The same file is in 2 folders,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nSecond Path,2000,tt0000033,7.5,1000,The same file is in 2 folders,Second.Path.2000.1080p.mkv [1080p],\r\nSmall 4K,2000,tt0000032,7.5,1000,A lower-quality copy sits beside a better one,\"Small.4K.2000.2160p.mkv [2160p, keep] | Small.4K.2000.1080p.mkv [1080p, lower]\",\r\nBonus Pair,2000,tt0000009,7.5,1000,Two copies of the same quality,\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nDub Pair,2000,tt0000028,7.5,31,A lower-quality copy sits beside a better one,\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,\"The file names have episode numbers (like S01E02): a series, not copies\",\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nEpisodes Named,2000,tt0000010,7.5,1000,\"The file names have episode numbers (like S01E02): a series, not copies\",\"Episodes.Named.S01E01.1080p.mkv [1080p, keep] | Episodes.Named.S01E02.1080p.mkv [1080p, same]\",\r\nEqual Everything,2000,tt0000020,7.5,1000,Two copies of the same quality,\"Equal.Everything.2000.1080p.BluRay.a.mkv [1080p BluRay, keep] | Equal.Everything.2000.1080p.BluRay.b.mkv [1080p BluRay, same] | Equal.Everything.2000.1080p.BluRay.c.mkv [1080p BluRay, same]\",\r\nLower Source,2000,tt0000005,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Source.2000.1080p.WEBRip.mkv [1080p WEBRip, lower] | Lower.Source.2000.1080p.BluRay.mkv [1080p BluRay, keep]\",\r\nMarked Series,2000,tt0000014,7.5,1000,You marked this as a series,\"Marked.Series.a.2000.1080p.mkv [1080p, keep] | Marked.Series.b.2000.1080p.mkv [1080p, same]\",\r\nMini Series,2000,tt0000013,7.5,1000,\"IMDb lists this as a TV series: the files are episodes, not copies\",\"Mini.Series.2000.1080p.mkv [1080p, keep] | Mini.Series.2000.720p.mkv [720p, lower]\",\r\nMixed Low,2000,tt0000024,7.5,7,A lower-quality copy sits beside a better one,\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nNot Series,2000,tt0000015,7.5,1000,\"The titles differ by a number (Not Series S01E01 / Not Series S01E02): probably different movies matched to one IMDb title, not duplicates\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nPartly Known,2000,tt0000025,7.5,1000,\"Several copies; at least one has no resolution in its name, so they cannot be compared\",\"Partly.Known.2000.480p.mkv [480p, keep] | Partly.Known.2000.mkv [?, unsure]\",\r\nSame No Size,2000,tt0000002,7.5,1000,Two copies of the same quality,\"Same.No.Size.2000.720p.mkv [720p, keep] | Same.No.Size.2000.720p.x264.mkv [720p x264, same]\",\r\nStar Wars,2000,tt0000007,7.5,1000,\"The titles differ by a number (Star Wars 4 / Star Wars 6): probably different movies matched to one IMDb title, not duplicates\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,A lower-quality copy sits beside a better one,\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nTv Series,2000,tt0000012,7.5,1000,\"IMDb lists this as a TV series: the files are episodes, not copies\",\"Tv.Series.2000.part1.1080p.mkv [1080p, keep] | Tv.Series.2000.part2.1080p.mkv [1080p, same]\",\r\nTwo Junk,2000,tt0000075,7.5,1000,A lower-quality copy sits beside a better one,\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\nUnsure Copy,2000,tt0000003,7.5,1000,\"Several copies; at least one has no resolution in its name, so they cannot be compared\",\"Unsure.Copy.2000.1080p.mkv [1080p, keep] | Unsure.Copy.2000.mkv [?, unsure]\",\r\nVersions Pair,2000,tt0000006,7.5,1000,\"Dubbed and original: not redundant, probably on purpose\",\"Versions.Pair.2000.1080p.BluRay.mkv [1080p BluRay, keep] | Versions.Pair.2000.1080p.BluRay.Farsi.Dubbed.mkv [1080p BluRay Farsi dubbed, keep]\",\r\nWorst File,2000,tt0000066,7.5,1000,A lower-quality copy sits beside a better one,\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nYear Second File,2000,tt0000044,7.5,1000,A lower-quality copy sits beside a better one,\"Year.Second.File.1080p.mkv [1080p, keep] | Year.Second.File.1995.720p.mkv [720p, lower]\",\r\n",
+"novideo/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nEmpty Folder,2000,,,,The folder is empty: no video file,Empty.Folder.2000.1080p [1080p],\r\nIgnored Junk,2000,,,,The folder is empty: no video file,Ignored.Junk.2000.1080p [1080p],yes\r\nJunk Folder,2000,tt0000079,7.5,1000,\"The folder has no video file, only other files (a.nfo, b.jpg, c.url)\",Junk.Folder.2000.1080p.mkv [1080p],\r\nLong Junk,2000,tt0000081,7.5,1000,\"The folder has no video file, only other files (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.nfo, yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy)\",Long.Junk.2000.1080p.mkv [1080p],\r\nTwo Junk,2000,tt0000080,7.5,1000,\"The folder has no video file, only other files (a.nfo, b.jpg)\",\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\n",
+"dupes/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nIgnored Dup,2000,tt0000019,7.5,1000,A lower-quality copy sits beside a better one,\"Ignored.Dup.2000.1080p.mkv [1080p, keep] | Ignored.Dup.2000.720p.mkv [720p, lower]\",yes\r\nSame Quality,2000,tt0000001,7.5,5,Two copies of the same quality,\"Same.Quality.2000.1080p.BluRay.x264-A.mkv [1080p BluRay x264, keep] | Same.Quality.2000.1080p.BluRay.x265-B.mkv [1080p BluRay x265, same]\",\r\nTwo Folders,2000,tt0000017,7.5,1000,The same file is in 3 folders,Two.Folders.2000.1080p.mkv [1080p],\r\nLower Copy,2000,tt0000004,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Copy.2000.720p.WEB-DL.mkv [720p WEB-DL, lower] | Lower.Copy.2000.1080p.BluRay.10bit.HDR.DTS.5.1.mkv [1080p BluRay HDR 10-bit 5.1, keep]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,A lower-quality copy sits beside a better one,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,The same file is in 2 folders,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nSecond Path,2000,tt0000033,7.5,1000,The same file is in 2 folders,Second.Path.2000.1080p.mkv [1080p],\r\nSmall 4K,2000,tt0000032,7.5,1000,A lower-quality copy sits beside a better one,\"Small.4K.2000.2160p.mkv [2160p, keep] | Small.4K.2000.1080p.mkv [1080p, lower]\",\r\nBonus Pair,2000,tt0000009,7.5,1000,Two copies of the same quality,\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nDub Pair,2000,tt0000028,7.5,31,A lower-quality copy sits beside a better one,\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,\"The file names have episode numbers (like S01E02): a series, not copies\",\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nEpisodes Named,2000,tt0000010,7.5,1000,\"The file names have episode numbers (like S01E02): a series, not copies\",\"Episodes.Named.S01E01.1080p.mkv [1080p, keep] | Episodes.Named.S01E02.1080p.mkv [1080p, same]\",\r\nEqual Everything,2000,tt0000020,7.5,1000,Two copies of the same quality,\"Equal.Everything.2000.1080p.BluRay.a.mkv [1080p BluRay, keep] | Equal.Everything.2000.1080p.BluRay.b.mkv [1080p BluRay, same] | Equal.Everything.2000.1080p.BluRay.c.mkv [1080p BluRay, same]\",\r\nLower Source,2000,tt0000005,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Source.2000.1080p.WEBRip.mkv [1080p WEBRip, lower] | Lower.Source.2000.1080p.BluRay.mkv [1080p BluRay, keep]\",\r\nMarked Series,2000,tt0000014,7.5,1000,You marked this as a series,\"Marked.Series.a.2000.1080p.mkv [1080p, keep] | Marked.Series.b.2000.1080p.mkv [1080p, same]\",\r\nMini Series,2000,tt0000013,7.5,1000,\"IMDb lists this as a TV series: the files are episodes, not copies\",\"Mini.Series.2000.1080p.mkv [1080p, keep] | Mini.Series.2000.720p.mkv [720p, lower]\",\r\nMixed Low,2000,tt0000024,7.5,7,A lower-quality copy sits beside a better one,\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nNot Series,2000,tt0000015,7.5,1000,\"The titles differ by a number (Not Series S01E01 / Not Series S01E02): probably different movies matched to one IMDb title, not duplicates\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nPartly Known,2000,tt0000025,7.5,1000,\"Several copies; at least one has no resolution in its name, so they cannot be compared\",\"Partly.Known.2000.480p.mkv [480p, keep] | Partly.Known.2000.mkv [?, unsure]\",\r\nSame No Size,2000,tt0000002,7.5,1000,Two copies of the same quality,\"Same.No.Size.2000.720p.mkv [720p, keep] | Same.No.Size.2000.720p.x264.mkv [720p x264, same]\",\r\nStar Wars,2000,tt0000007,7.5,1000,\"The titles differ by a number (Star Wars 4 / Star Wars 6): probably different movies matched to one IMDb title, not duplicates\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,A lower-quality copy sits beside a better one,\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nTv Series,2000,tt0000012,7.5,1000,\"IMDb lists this as a TV series: the files are episodes, not copies\",\"Tv.Series.2000.part1.1080p.mkv [1080p, keep] | Tv.Series.2000.part2.1080p.mkv [1080p, same]\",\r\nTwo Junk,2000,tt0000080,7.5,1000,A lower-quality copy sits beside a better one,\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\nUnsure Copy,2000,tt0000003,7.5,1000,\"Several copies; at least one has no resolution in its name, so they cannot be compared\",\"Unsure.Copy.2000.1080p.mkv [1080p, keep] | Unsure.Copy.2000.mkv [?, unsure]\",\r\nVersions Pair,2000,tt0000006,7.5,1000,\"Dubbed and original: not redundant, probably on purpose\",\"Versions.Pair.2000.1080p.BluRay.mkv [1080p BluRay, keep] | Versions.Pair.2000.1080p.BluRay.Farsi.Dubbed.mkv [1080p BluRay Farsi dubbed, keep]\",\r\nWorst File,2000,tt0000066,7.5,1000,A lower-quality copy sits beside a better one,\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nYear Second File,2000,tt0000044,7.5,1000,A lower-quality copy sits beside a better one,\"Year.Second.File.1080p.mkv [1080p, keep] | Year.Second.File.1995.720p.mkv [720p, lower]\",\r\n",
 "lowq/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nPopular Low,2000,tt0000021,7.5,900000,Best copy is 480p,Popular.Low.2000.480p.mkv [480p],\r\npopular low two,2000,tt0000022,7.5,900000,Best copy is 576p,Popular.Low.Two.2000.576p.mkv [576p],\r\nMixed Low,2000,tt0000024,7.5,7,Best copy is 576p DVDRip,\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nRare Low,2000,tt0000023,,,Best copy is SD,Rare.Low.2000.SD.mkv [SD],\r\n",
 "unknownq/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\n.2000,2000,,,,No resolution in the file name,.2000 [?],\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,No resolution in the file name,\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nNo Res,2000,tt0000026,7.5,1000,No resolution in the file name,No.Res.2000.mkv [?],\r\nUnmatched Name,2000,,,,No resolution in the file name,Unmatched.Name.2000 [?],\r\n",
 "dubonly/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nDub Pair,2000,tt0000028,7.5,31,Only a Farsi-dubbed copy,\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nDub Only,2000,tt0000027,7.5,30,Only a Farsi-dubbed copy,Dub.Only.2000.1080p.Farsi.Dubbed.mkv [1080p Farsi dubbed],\r\n",
@@ -4464,12 +4627,13 @@
 "noposter/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nEmpty Poster,2000,tt0000049,7.5,1000,No poster found,Empty.Poster.2000.1080p.mkv [1080p],\r\nNo Poster,2000,tt0000048,7.5,1000,No poster found,No.Poster.2000.1080p.mkv [1080p],\r\n",
 "runtime/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nCut Short,2000,tt0000034,7.5,1000,\"The file is 60 min, IMDb says 120 min: cut short, or a different movie\",Cut.Short.2000.1080p.mkv [1080p],\r\nHalf Minute,2000,tt0000036,7.5,1000,\"The file is 80 min, IMDb says 120 min: cut short, or a different movie\",Half.Minute.2000.1080p.mkv [1080p],\r\nHalf Minute Odd,2000,tt0000037,7.5,1000,\"The file is 80 min, IMDb says 120 min: cut short, or a different movie\",Half.Minute.Odd.2000.1080p.mkv [1080p],\r\nLong Cut,2000,tt0000035,7.5,1000,\"The file is 150 min, IMDb says 100 min: a different cut, or a different movie\",Long.Cut.2000.1080p.mkv [1080p],\r\n",
 "fatitle/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nLatin Fa,2000,tt0000050,7.5,1000,The Persian title is written in Latin letters: Salam Donya,Latin.Fa.2000.1080p.mkv [1080p],\r\nOwn Latin Fa,2000,tt0000053,7.5,1000,The Persian title is written in Latin letters: Latin Again,Own.Latin.Fa.2000.1080p.mkv [1080p],\r\n",
-"namediff/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nManual Name,2000,tt0000061,7.5,1000,\"The file name says “Other Thing”, IMDb calls it “Manual Name”\",Other.Thing.2000.1080p.mkv [1080p],\r\n,2000,tt0000069,7.5,1000,\"The file name says “Blank Title”, IMDb calls it “Only Orig”\",Empty.Title.2000.1080p.mkv [1080p],\r\nWorst File,2000,tt0000066,7.5,1000,\"The file name says “Quite Another Thing”, IMDb calls it “Worst File”\",\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nSpirited Away,2000,tt0000055,7.5,1000,\"The file name says “Chihiro”, IMDb calls it “Sen to Chihiro no kamikakushi”\",Chihiro.2000.1080p.mkv [1080p],\r\nabcd,2000,tt0000062,7.5,1000,\"The file name says “xxcd”, IMDb calls it “abcd”\",Tie.Names.2000.1080p.mkv [1080p],\r\nwxyz,2000,tt0000063,7.5,1000,\"The file name says “wxcd”, IMDb calls it “wxyz”\",Tie.Other.2000.1080p.mkv [1080p],\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,\"The file name says “3.10 to Yuma”, IMDb calls it “Three Ten To Yuma”\",\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nApple Sort,2000,tt0000073,7.5,1000,\"The file name says “Appel”, IMDb calls it “Apple Sort”\",Apple.2000.1080p.mkv [1080p],\r\nBonus Pair,2000,tt0000009,7.5,1000,\"The file name says “Bonus Pair Featurette”, IMDb calls it “Bonus Pair”\",\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nAlternate,2000,tt0000056,7.5,1000,\"The file name says “Other”, IMDb calls it “Otro”\",Tercero.aka.Other.2000.1080p.mkv [1080p],\r\nzebra sort,2000,tt0000072,7.5,1000,\"The file name says “Zebrra”, IMDb calls it “zebra sort”\",Zebra.2000.1080p.mkv [1080p],\r\nabcdefghij,2000,tt0000064,7.5,1000,\"The file name says “abcdefgxyz”, IMDb calls it “abcdefghij”\",Seventy.Case.2000.1080p.mkv [1080p],\r\nİstanbul Hatırası,2000,tt0000070,7.5,1000,\"The file name says “Istanbul”, IMDb calls it “İstanbul Hatırası”\",Istanbul.2000.1080p.mkv [1080p],\r\nabcdefghijklmnopqrstuvwxyzabcd,2000,tt0000065,7.5,1000,\"The file name says “abcdefghijklmnopqrstuXXXXXXXXX”, IMDb calls it “abcdefghijklmnopqrstuvwxyzabcd”\",Thirty.Case.2000.1080p.mkv [1080p],\r\nNot Series,2000,tt0000015,7.5,1000,\"The file name says “Not Series S01E01”, IMDb calls it “Not Series”\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nÑandú,2000,tt0000071,7.5,1000,\"The file name says “Nando”, IMDb calls it “Ñandú”\",Nandu.2000.1080p.mkv [1080p],\r\nEpisodes Named,2000,tt0000010,7.5,1000,\"The file name says “Episodes Named S01E01”, IMDb calls it “Episodes Named”\",\"Episodes.Named.S01E01.1080p.mkv [1080p, keep] | Episodes.Named.S01E02.1080p.mkv [1080p, same]\",\r\nFa Name,2000,tt0000068,7.5,1000,\"The file name says “فلم”, IMDb calls it “فیلم”\",Fa.Name.2000.1080p.mkv [1080p],\r\nThe Godfather,2000,tt0000054,7.5,1000,\"The file name says “Godfather”, IMDb calls it “The Godfather”\",Godfather.2000.1080p.mkv [1080p],\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,\"The file name says “Episodes 1x01”, IMDb calls it “Episodes 1x02”\",\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nStar Wars,2000,tt0000007,7.5,1000,\"The file name says “Star Wars 4”, IMDb calls it “Star Wars”\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\nEmoji 😀 Film,2000,tt0000067,7.5,1000,\"The file name says “Emoji Film X”, IMDb calls it “Emoji 😀 Film”\",Emoji.Film.2000.1080p.mkv [1080p],\r\nMarked Series,2000,tt0000014,7.5,1000,\"The file name says “Marked Series a”, IMDb calls it “Marked Series”\",\"Marked.Series.a.2000.1080p.mkv [1080p, keep] | Marked.Series.b.2000.1080p.mkv [1080p, same]\",\r\n",
-"nodata/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\n,2000,tt0000069,7.5,1000,\"Missing: cast, genres\",Empty.Title.2000.1080p.mkv [1080p],\r\nabcd,2000,tt0000062,7.5,1000,\"Missing: cast, genres\",Tie.Names.2000.1080p.mkv [1080p],\r\nabcdefghij,2000,tt0000064,7.5,1000,\"Missing: cast, genres\",Seventy.Case.2000.1080p.mkv [1080p],\r\nabcdefghijklmnopqrstuvwxyzabcd,2000,tt0000065,7.5,1000,\"Missing: cast, genres\",Thirty.Case.2000.1080p.mkv [1080p],\r\nAlternate,2000,tt0000056,7.5,1000,\"Missing: cast, genres\",Tercero.aka.Other.2000.1080p.mkv [1080p],\r\nAmélie Accent,2000,tt0000059,7.5,1000,\"Missing: cast, genres\",Amelie.Accent.2000.1080p.mkv [1080p],\r\nApple Sort,2000,tt0000073,7.5,1000,\"Missing: cast, genres\",Apple.2000.1080p.mkv [1080p],\r\nBonus Pair,2000,tt0000009,7.5,1000,\"Missing: cast, genres\",\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,\"Missing: cast, genres\",\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nCut Short,2000,tt0000034,7.5,1000,\"Missing: cast, genres\",Cut.Short.2000.1080p.mkv [1080p],\r\nDub Only,2000,tt0000027,7.5,30,\"Missing: cast, genres\",Dub.Only.2000.1080p.Farsi.Dubbed.mkv [1080p Farsi dubbed],\r\nDub Pair,2000,tt0000028,7.5,31,\"Missing: cast, genres\",\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nEdited Fa,2000,tt0000052,7.5,1000,\"Missing: cast, genres\",Edited.Fa.2000.1080p.mkv [1080p],\r\nEdition Words,2000,tt0000057,7.5,1000,\"Missing: cast, genres\",Edition.Words.Directors.Cut.2000.1080p.mkv [1080p],\r\nEmoji 😀 Film,2000,tt0000067,7.5,1000,\"Missing: cast, genres\",Emoji.Film.2000.1080p.mkv [1080p],\r\nEmpty Poster,2000,tt0000049,7.5,1000,\"Missing: poster, cast, genres\",Empty.Poster.2000.1080p.mkv [1080p],\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,\"Missing: cast, genres\",\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nEpisodes Named,2000,tt0000010,7.5,1000,\"Missing: cast, genres\",\"Episodes.Named.S01E01.1080p.mkv [1080p, keep] | Episodes.Named.S01E02.1080p.mkv [1080p, same]\",\r\nEqual Everything,2000,tt0000020,7.5,1000,\"Missing: cast, genres\",\"Equal.Everything.2000.1080p.BluRay.a.mkv [1080p BluRay, keep] | Equal.Everything.2000.1080p.BluRay.b.mkv [1080p BluRay, same] | Equal.Everything.2000.1080p.BluRay.c.mkv [1080p BluRay, same]\",\r\nFa Name,2000,tt0000068,7.5,1000,\"Missing: cast, genres\",Fa.Name.2000.1080p.mkv [1080p],\r\nGood Fa,2000,tt0000051,7.5,1000,\"Missing: cast, genres\",Good.Fa.2000.1080p.mkv [1080p],\r\nHalf Minute,2000,tt0000036,7.5,1000,\"Missing: cast, genres\",Half.Minute.2000.1080p.mkv [1080p],\r\nHalf Minute Odd,2000,tt0000037,7.5,1000,\"Missing: cast, genres\",Half.Minute.Odd.2000.1080p.mkv [1080p],\r\nIgnored Dup,2000,tt0000019,7.5,1000,\"Missing: cast, genres\",\"Ignored.Dup.2000.1080p.mkv [1080p, keep] | Ignored.Dup.2000.720p.mkv [720p, lower]\",\r\nİstanbul Hatırası,2000,tt0000070,7.5,1000,\"Missing: cast, genres\",Istanbul.2000.1080p.mkv [1080p],\r\nJunk Folder,2000,tt0000074,7.5,1000,\"Missing: cast, genres\",Junk.Folder.2000.1080p.mkv [1080p],\r\nLatin Fa,2000,tt0000050,7.5,1000,\"Missing: cast, genres\",Latin.Fa.2000.1080p.mkv [1080p],\r\nLong Cut,2000,tt0000035,7.5,1000,\"Missing: cast, genres\",Long.Cut.2000.1080p.mkv [1080p],\r\nLong Junk,2000,tt0000076,7.5,1000,\"Missing: cast, genres\",Long.Junk.2000.1080p.mkv [1080p],\r\nLower Copy,2000,tt0000004,7.5,1000,\"Missing: cast, genres\",\"Lower.Copy.2000.720p.WEB-DL.mkv [720p WEB-DL, lower] | Lower.Copy.2000.1080p.BluRay.10bit.HDR.DTS.5.1.mkv [1080p BluRay HDR 10-bit 5.1, keep]\",\r\nLower Source,2000,tt0000005,7.5,1000,\"Missing: cast, genres\",\"Lower.Source.2000.1080p.WEBRip.mkv [1080p WEBRip, lower] | Lower.Source.2000.1080p.BluRay.mkv [1080p BluRay, keep]\",\r\nManual Name,2000,tt0000061,7.5,1000,\"Missing: cast, genres\",Other.Thing.2000.1080p.mkv [1080p],\r\nMarked Series,2000,tt0000014,7.5,1000,\"Missing: cast, genres\",\"Marked.Series.a.2000.1080p.mkv [1080p, keep] | Marked.Series.b.2000.1080p.mkv [1080p, same]\",\r\nMini Series,2000,tt0000013,7.5,1000,\"Missing: cast, genres\",\"Mini.Series.2000.1080p.mkv [1080p, keep] | Mini.Series.2000.720p.mkv [720p, lower]\",\r\nMixed Low,2000,tt0000024,7.5,7,\"Missing: cast, genres\",\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nName Vs Picture,2000,tt0000029,7.5,1000,\"Missing: cast, genres\",Name.Vs.Picture.2000.1080p.mkv [1080p],\r\nNo Poster,2000,tt0000048,7.5,1000,\"Missing: poster, cast, genres\",No.Poster.2000.1080p.mkv [1080p],\r\nNo Res,2000,tt0000026,7.5,1000,\"Missing: cast, genres\",No.Res.2000.mkv [?],\r\nNo Runtime,2000,tt0000039,7.5,1000,\"Missing: cast, genres, length\",No.Runtime.2000.1080p.mkv [1080p],\r\nNot Series,2000,tt0000015,7.5,1000,\"Missing: cast, genres\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nOwn Latin Fa,2000,tt0000053,7.5,1000,\"Missing: cast, genres\",Own.Latin.Fa.2000.1080p.mkv [1080p],\r\nPartly Known,2000,tt0000025,7.5,1000,\"Missing: cast, genres\",\"Partly.Known.2000.480p.mkv [480p, keep] | Partly.Known.2000.mkv [?, unsure]\",\r\nPopular Low,2000,tt0000021,7.5,900000,\"Missing: cast, genres\",Popular.Low.2000.480p.mkv [480p],\r\npopular low two,2000,tt0000022,7.5,900000,\"Missing: cast, genres\",Popular.Low.Two.2000.576p.mkv [576p],\r\nProbe Failed,2000,tt0000031,7.5,1000,\"Missing: cast, genres\",Probe.Failed.2000.2160p.mkv [2160p],\r\nPunctuation: Fine!,2000,tt0000058,7.5,1000,\"Missing: cast, genres\",Punctuation.Fine.2000.1080p.mkv [1080p],\r\nRare Low,2000,tt0000023,,,\"Missing: cast, IMDb rating, genres\",Rare.Low.2000.SD.mkv [SD],\r\nReal Fine,2000,tt0000030,7.5,1000,\"Missing: cast, genres\",Real.Fine.2000.1080p.mkv [1080p],\r\nSame No Size,2000,tt0000002,7.5,1000,\"Missing: cast, genres\",\"Same.No.Size.2000.720p.mkv [720p, keep] | Same.No.Size.2000.720p.x264.mkv [720p x264, same]\",\r\nSame Quality,2000,tt0000001,7.5,5,\"Missing: cast, genres\",\"Same.Quality.2000.1080p.BluRay.x264-A.mkv [1080p BluRay x264, keep] | Same.Quality.2000.1080p.BluRay.x265-B.mkv [1080p BluRay x265, same]\",\r\nSecond Path,2000,tt0000033,7.5,1000,\"Missing: cast, genres\",Second.Path.2000.1080p.mkv [1080p],\r\nShort Film Close,2000,tt0000038,7.5,1000,\"Missing: cast, genres\",Short.Film.Close.2000.1080p.mkv [1080p],\r\nSingle Series,2000,tt0000016,7.5,1000,\"Missing: cast, genres\",Single.Series.2000.1080p.mkv [1080p],\r\nSmall 4K,2000,tt0000032,7.5,1000,\"Missing: cast, genres\",\"Small.4K.2000.2160p.mkv [2160p, keep] | Small.4K.2000.1080p.mkv [1080p, lower]\",\r\nSpirited Away,2000,tt0000055,7.5,1000,\"Missing: cast, genres\",Chihiro.2000.1080p.mkv [1080p],\r\nStar Wars,2000,tt0000007,7.5,1000,\"Missing: cast, genres\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\nThe Godfather,2000,tt0000054,7.5,1000,\"Missing: cast, genres\",Godfather.2000.1080p.mkv [1080p],\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,\"Missing: cast, genres\",\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nTv Episode,2000,tt0000047,7.5,1000,\"Missing: cast, genres\",Tv.Episode.2000.1080p.mkv [1080p],\r\nTv Series,2000,tt0000012,7.5,1000,\"Missing: cast, genres\",\"Tv.Series.2000.part1.1080p.mkv [1080p, keep] | Tv.Series.2000.part2.1080p.mkv [1080p, same]\",\r\nTv Short,2000,tt0000046,7.5,1000,\"Missing: cast, genres\",Tv.Short.2000.1080p.mkv [1080p],\r\nTv Special,2000,tt0000045,7.5,1000,\"Missing: cast, genres\",Tv.Special.2000.1080p.mkv [1080p],\r\nTwo Folders,2000,tt0000017,7.5,1000,\"Missing: cast, genres\",Two.Folders.2000.1080p.mkv [1080p],\r\nTwo Junk,2000,tt0000075,7.5,1000,\"Missing: cast, genres\",\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\nUnsure Copy,2000,tt0000003,7.5,1000,\"Missing: cast, genres\",\"Unsure.Copy.2000.1080p.mkv [1080p, keep] | Unsure.Copy.2000.mkv [?, unsure]\",\r\nUnsure Name,2000,tt0000060,7.5,1000,\"Missing: cast, genres\",Totally.Different.2000.1080p.mkv [1080p],\r\nVersions Pair,2000,tt0000006,7.5,1000,\"Missing: cast, genres\",\"Versions.Pair.2000.1080p.BluRay.mkv [1080p BluRay, keep] | Versions.Pair.2000.1080p.BluRay.Farsi.Dubbed.mkv [1080p BluRay Farsi dubbed, keep]\",\r\nWorst File,2000,tt0000066,7.5,1000,\"Missing: cast, genres\",\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nwxyz,2000,tt0000063,7.5,1000,\"Missing: cast, genres\",Tie.Other.2000.1080p.mkv [1080p],\r\nYear Manual,2000,tt0000043,7.5,1000,\"Missing: cast, genres\",Year.Manual.2005.1080p.mkv [1080p],\r\nYear Near,2000,tt0000041,7.5,1000,\"Missing: cast, genres\",Year.Near.2001.1080p.mkv [1080p],\r\nYear Off,2000,tt0000040,7.5,1000,\"Missing: cast, genres\",Year.Off.2003.1080p.mkv [1080p],\r\nYear Review,2000,tt0000042,7.5,1000,\"Missing: cast, genres\",Year.Review.2005.1080p.mkv [1080p],\r\nYear Second File,2000,tt0000044,7.5,1000,\"Missing: cast, genres\",\"Year.Second.File.1080p.mkv [1080p, keep] | Year.Second.File.1995.720p.mkv [720p, lower]\",\r\nzebra sort,2000,tt0000072,7.5,1000,\"Missing: cast, genres\",Zebra.2000.1080p.mkv [1080p],\r\nÑandú,2000,tt0000071,7.5,1000,\"Missing: cast, genres\",Nandu.2000.1080p.mkv [1080p],\r\n",
+"namediff/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nManual Name,2000,tt0000061,7.5,1000,\"The file name says “Other Thing”, IMDb calls it “Manual Name”\",Other.Thing.2000.1080p.mkv [1080p],\r\n,2000,tt0000074,7.5,1000,\"The file name says “Blank Title”, IMDb calls it “Only Orig”\",Empty.Title.2000.1080p.mkv [1080p],\r\nWorst File,2000,tt0000066,7.5,1000,\"The file name says “Quite Another Thing”, IMDb calls it “Worst File”\",\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nSpirited Away,2000,tt0000055,7.5,1000,\"The file name says “Chihiro”, IMDb calls it “Sen to Chihiro no kamikakushi”\",Chihiro.2000.1080p.mkv [1080p],\r\nabcd,2000,tt0000062,7.5,1000,\"The file name says “xxcd”, IMDb calls it “abcd”\",Tie.Names.2000.1080p.mkv [1080p],\r\nwxyz,2000,tt0000063,7.5,1000,\"The file name says “wxcd”, IMDb calls it “wxyz”\",Tie.Other.2000.1080p.mkv [1080p],\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,\"The file name says “3.10 to Yuma”, IMDb calls it “Three Ten To Yuma”\",\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nApple Sort,2000,tt0000078,7.5,1000,\"The file name says “Appel”, IMDb calls it “Apple Sort”\",Apple.2000.1080p.mkv [1080p],\r\nBonus Pair,2000,tt0000009,7.5,1000,\"The file name says “Bonus Pair Featurette”, IMDb calls it “Bonus Pair”\",\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nAlternate,2000,tt0000056,7.5,1000,\"The file name says “Other”, IMDb calls it “Otro”\",Tercero.aka.Other.2000.1080p.mkv [1080p],\r\nzebra sort,2000,tt0000077,7.5,1000,\"The file name says “Zebrra”, IMDb calls it “zebra sort”\",Zebra.2000.1080p.mkv [1080p],\r\nabcdefghij,2000,tt0000064,7.5,1000,\"The file name says “abcdefgxyz”, IMDb calls it “abcdefghij”\",Seventy.Case.2000.1080p.mkv [1080p],\r\nİstanbul Hatırası,2000,tt0000075,7.5,1000,\"The file name says “Istanbul”, IMDb calls it “İstanbul Hatırası”\",Istanbul.2000.1080p.mkv [1080p],\r\nabcdefghijklmnopqrstuvwxyzabcd,2000,tt0000065,7.5,1000,\"The file name says “abcdefghijklmnopqrstuXXXXXXXXX”, IMDb calls it “abcdefghijklmnopqrstuvwxyzabcd”\",Thirty.Case.2000.1080p.mkv [1080p],\r\nNot Series,2000,tt0000015,7.5,1000,\"The file name says “Not Series S01E01”, IMDb calls it “Not Series”\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nÑandú,2000,tt0000076,7.5,1000,\"The file name says “Nando”, IMDb calls it “Ñandú”\",Nandu.2000.1080p.mkv [1080p],\r\nEpisodes Named,2000,tt0000010,7.5,1000,\"The file name says “Episodes Named S01E01”, IMDb calls it “Episodes Named”\",\"Episodes.Named.S01E01.1080p.mkv [1080p, keep] | Episodes.Named.S01E02.1080p.mkv [1080p, same]\",\r\nFa Name,2000,tt0000073,7.5,1000,\"The file name says “فلم”, IMDb calls it “فیلم”\",Fa.Name.2000.1080p.mkv [1080p],\r\nThe Godfather,2000,tt0000054,7.5,1000,\"The file name says “Godfather”, IMDb calls it “The Godfather”\",Godfather.2000.1080p.mkv [1080p],\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,\"The file name says “Episodes 1x01”, IMDb calls it “Episodes 1x02”\",\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nStar Wars,2000,tt0000007,7.5,1000,\"The file name says “Star Wars 4”, IMDb calls it “Star Wars”\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\nEmoji 😀 Film,2000,tt0000067,7.5,1000,\"The file name says “Emoji Film X”, IMDb calls it “Emoji 😀 Film”\",Emoji.Film.2000.1080p.mkv [1080p],\r\nMarked Series,2000,tt0000014,7.5,1000,\"The file name says “Marked Series a”, IMDb calls it “Marked Series”\",\"Marked.Series.a.2000.1080p.mkv [1080p, keep] | Marked.Series.b.2000.1080p.mkv [1080p, same]\",\r\n",
+"origdiff/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nCircle of Love,2000,tt0000068,7.5,1000,\"The file name says “La ronde”, IMDb calls it “Circle of Love”, its original title is “La ronde”\",La.Ronde.2000.1080p.mkv [1080p],\r\nIron Gate,2000,tt0000072,7.5,1000,\"The file name says “Porte de fer”, IMDb calls it “Iron Gate”, its original title is “Porte de fer”\",Porte.De.Fer.2000.1080p.mkv [1080p],\r\n",
+"nodata/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\n,2000,tt0000074,7.5,1000,\"Missing: cast, genres\",Empty.Title.2000.1080p.mkv [1080p],\r\nabcd,2000,tt0000062,7.5,1000,\"Missing: cast, genres\",Tie.Names.2000.1080p.mkv [1080p],\r\nabcdefghij,2000,tt0000064,7.5,1000,\"Missing: cast, genres\",Seventy.Case.2000.1080p.mkv [1080p],\r\nabcdefghijklmnopqrstuvwxyzabcd,2000,tt0000065,7.5,1000,\"Missing: cast, genres\",Thirty.Case.2000.1080p.mkv [1080p],\r\nAlternate,2000,tt0000056,7.5,1000,\"Missing: cast, genres\",Tercero.aka.Other.2000.1080p.mkv [1080p],\r\nAmélie Accent,2000,tt0000059,7.5,1000,\"Missing: cast, genres\",Amelie.Accent.2000.1080p.mkv [1080p],\r\nApple Sort,2000,tt0000078,7.5,1000,\"Missing: cast, genres\",Apple.2000.1080p.mkv [1080p],\r\nBonus Pair,2000,tt0000009,7.5,1000,\"Missing: cast, genres\",\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nCircle of Love,2000,tt0000068,7.5,1000,\"Missing: cast, genres\",La.Ronde.2000.1080p.mkv [1080p],\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,\"Missing: cast, genres\",\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nCut Short,2000,tt0000034,7.5,1000,\"Missing: cast, genres\",Cut.Short.2000.1080p.mkv [1080p],\r\nDub Only,2000,tt0000027,7.5,30,\"Missing: cast, genres\",Dub.Only.2000.1080p.Farsi.Dubbed.mkv [1080p Farsi dubbed],\r\nDub Pair,2000,tt0000028,7.5,31,\"Missing: cast, genres\",\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nEdited Fa,2000,tt0000052,7.5,1000,\"Missing: cast, genres\",Edited.Fa.2000.1080p.mkv [1080p],\r\nEdition Words,2000,tt0000057,7.5,1000,\"Missing: cast, genres\",Edition.Words.Directors.Cut.2000.1080p.mkv [1080p],\r\nEmoji 😀 Film,2000,tt0000067,7.5,1000,\"Missing: cast, genres\",Emoji.Film.2000.1080p.mkv [1080p],\r\nEmpty Poster,2000,tt0000049,7.5,1000,\"Missing: poster, cast, genres\",Empty.Poster.2000.1080p.mkv [1080p],\r\nEpisodes 1x02,2000,tt0000011,7.5,1000,\"Missing: cast, genres\",\"Episodes.1x01.2000.mkv [?, keep] | Episodes.1x02.2000.mkv [?, unsure]\",\r\nEpisodes Named,2000,tt0000010,7.5,1000,\"Missing: cast, genres\",\"Episodes.Named.S01E01.1080p.mkv [1080p, keep] | Episodes.Named.S01E02.1080p.mkv [1080p, same]\",\r\nEqual Everything,2000,tt0000020,7.5,1000,\"Missing: cast, genres\",\"Equal.Everything.2000.1080p.BluRay.a.mkv [1080p BluRay, keep] | Equal.Everything.2000.1080p.BluRay.b.mkv [1080p BluRay, same] | Equal.Everything.2000.1080p.BluRay.c.mkv [1080p BluRay, same]\",\r\nFa Name,2000,tt0000073,7.5,1000,\"Missing: cast, genres\",Fa.Name.2000.1080p.mkv [1080p],\r\nGood Fa,2000,tt0000051,7.5,1000,\"Missing: cast, genres\",Good.Fa.2000.1080p.mkv [1080p],\r\nHalf Minute,2000,tt0000036,7.5,1000,\"Missing: cast, genres\",Half.Minute.2000.1080p.mkv [1080p],\r\nHalf Minute Odd,2000,tt0000037,7.5,1000,\"Missing: cast, genres\",Half.Minute.Odd.2000.1080p.mkv [1080p],\r\nIgnored Dup,2000,tt0000019,7.5,1000,\"Missing: cast, genres\",\"Ignored.Dup.2000.1080p.mkv [1080p, keep] | Ignored.Dup.2000.720p.mkv [720p, lower]\",\r\nIron Gate,2000,tt0000072,7.5,1000,\"Missing: cast, genres\",Porte.De.Fer.2000.1080p.mkv [1080p],\r\nİstanbul Hatırası,2000,tt0000075,7.5,1000,\"Missing: cast, genres\",Istanbul.2000.1080p.mkv [1080p],\r\nJunk Folder,2000,tt0000079,7.5,1000,\"Missing: cast, genres\",Junk.Folder.2000.1080p.mkv [1080p],\r\nLatin Fa,2000,tt0000050,7.5,1000,\"Missing: cast, genres\",Latin.Fa.2000.1080p.mkv [1080p],\r\nLong Cut,2000,tt0000035,7.5,1000,\"Missing: cast, genres\",Long.Cut.2000.1080p.mkv [1080p],\r\nLong Junk,2000,tt0000081,7.5,1000,\"Missing: cast, genres\",Long.Junk.2000.1080p.mkv [1080p],\r\nLower Copy,2000,tt0000004,7.5,1000,\"Missing: cast, genres\",\"Lower.Copy.2000.720p.WEB-DL.mkv [720p WEB-DL, lower] | Lower.Copy.2000.1080p.BluRay.10bit.HDR.DTS.5.1.mkv [1080p BluRay HDR 10-bit 5.1, keep]\",\r\nLower Source,2000,tt0000005,7.5,1000,\"Missing: cast, genres\",\"Lower.Source.2000.1080p.WEBRip.mkv [1080p WEBRip, lower] | Lower.Source.2000.1080p.BluRay.mkv [1080p BluRay, keep]\",\r\nManual Name,2000,tt0000061,7.5,1000,\"Missing: cast, genres\",Other.Thing.2000.1080p.mkv [1080p],\r\nMarked Series,2000,tt0000014,7.5,1000,\"Missing: cast, genres\",\"Marked.Series.a.2000.1080p.mkv [1080p, keep] | Marked.Series.b.2000.1080p.mkv [1080p, same]\",\r\nMini Series,2000,tt0000013,7.5,1000,\"Missing: cast, genres\",\"Mini.Series.2000.1080p.mkv [1080p, keep] | Mini.Series.2000.720p.mkv [720p, lower]\",\r\nMixed Low,2000,tt0000024,7.5,7,\"Missing: cast, genres\",\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nMoon Door,2000,tt0000070,7.5,1000,\"Missing: cast, genres\",Moon.Door.2000.1080p.mkv [1080p],\r\nName Vs Picture,2000,tt0000029,7.5,1000,\"Missing: cast, genres\",Name.Vs.Picture.2000.1080p.mkv [1080p],\r\nNo Poster,2000,tt0000048,7.5,1000,\"Missing: poster, cast, genres\",No.Poster.2000.1080p.mkv [1080p],\r\nNo Res,2000,tt0000026,7.5,1000,\"Missing: cast, genres\",No.Res.2000.mkv [?],\r\nNo Runtime,2000,tt0000039,7.5,1000,\"Missing: cast, genres, length\",No.Runtime.2000.1080p.mkv [1080p],\r\nNot Series,2000,tt0000015,7.5,1000,\"Missing: cast, genres\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nOwn Latin Fa,2000,tt0000053,7.5,1000,\"Missing: cast, genres\",Own.Latin.Fa.2000.1080p.mkv [1080p],\r\nPartly Known,2000,tt0000025,7.5,1000,\"Missing: cast, genres\",\"Partly.Known.2000.480p.mkv [480p, keep] | Partly.Known.2000.mkv [?, unsure]\",\r\nPopular Low,2000,tt0000021,7.5,900000,\"Missing: cast, genres\",Popular.Low.2000.480p.mkv [480p],\r\npopular low two,2000,tt0000022,7.5,900000,\"Missing: cast, genres\",Popular.Low.Two.2000.576p.mkv [576p],\r\nProbe Failed,2000,tt0000031,7.5,1000,\"Missing: cast, genres\",Probe.Failed.2000.2160p.mkv [2160p],\r\nPunctuation: Fine!,2000,tt0000058,7.5,1000,\"Missing: cast, genres\",Punctuation.Fine.2000.1080p.mkv [1080p],\r\nRare Low,2000,tt0000023,,,\"Missing: cast, IMDb rating, genres\",Rare.Low.2000.SD.mkv [SD],\r\nReal Fine,2000,tt0000030,7.5,1000,\"Missing: cast, genres\",Real.Fine.2000.1080p.mkv [1080p],\r\nSame No Size,2000,tt0000002,7.5,1000,\"Missing: cast, genres\",\"Same.No.Size.2000.720p.mkv [720p, keep] | Same.No.Size.2000.720p.x264.mkv [720p x264, same]\",\r\nSame Quality,2000,tt0000001,7.5,5,\"Missing: cast, genres\",\"Same.Quality.2000.1080p.BluRay.x264-A.mkv [1080p BluRay x264, keep] | Same.Quality.2000.1080p.BluRay.x265-B.mkv [1080p BluRay x265, same]\",\r\nSecond Path,2000,tt0000033,7.5,1000,\"Missing: cast, genres\",Second.Path.2000.1080p.mkv [1080p],\r\nShort Film Close,2000,tt0000038,7.5,1000,\"Missing: cast, genres\",Short.Film.Close.2000.1080p.mkv [1080p],\r\nSingle Series,2000,tt0000016,7.5,1000,\"Missing: cast, genres\",Single.Series.2000.1080p.mkv [1080p],\r\nSmall 4K,2000,tt0000032,7.5,1000,\"Missing: cast, genres\",\"Small.4K.2000.2160p.mkv [2160p, keep] | Small.4K.2000.1080p.mkv [1080p, lower]\",\r\nSpirit Run,2000,tt0000069,7.5,1000,\"Missing: cast, genres\",Spirit.Run.2000.1080p.mkv [1080p],\r\nSpirited Away,2000,tt0000055,7.5,1000,\"Missing: cast, genres\",Chihiro.2000.1080p.mkv [1080p],\r\nStar Wars,2000,tt0000007,7.5,1000,\"Missing: cast, genres\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\nThe Blue Hour,2000,tt0000071,7.5,1000,\"Missing: cast, genres\",Heure.Bleue.2000.1080p.mkv [1080p],\r\nThe Godfather,2000,tt0000054,7.5,1000,\"Missing: cast, genres\",Godfather.2000.1080p.mkv [1080p],\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,\"Missing: cast, genres\",\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nTv Episode,2000,tt0000047,7.5,1000,\"Missing: cast, genres\",Tv.Episode.2000.1080p.mkv [1080p],\r\nTv Series,2000,tt0000012,7.5,1000,\"Missing: cast, genres\",\"Tv.Series.2000.part1.1080p.mkv [1080p, keep] | Tv.Series.2000.part2.1080p.mkv [1080p, same]\",\r\nTv Short,2000,tt0000046,7.5,1000,\"Missing: cast, genres\",Tv.Short.2000.1080p.mkv [1080p],\r\nTv Special,2000,tt0000045,7.5,1000,\"Missing: cast, genres\",Tv.Special.2000.1080p.mkv [1080p],\r\nTwo Folders,2000,tt0000017,7.5,1000,\"Missing: cast, genres\",Two.Folders.2000.1080p.mkv [1080p],\r\nTwo Junk,2000,tt0000080,7.5,1000,\"Missing: cast, genres\",\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\nUnsure Copy,2000,tt0000003,7.5,1000,\"Missing: cast, genres\",\"Unsure.Copy.2000.1080p.mkv [1080p, keep] | Unsure.Copy.2000.mkv [?, unsure]\",\r\nUnsure Name,2000,tt0000060,7.5,1000,\"Missing: cast, genres\",Totally.Different.2000.1080p.mkv [1080p],\r\nVersions Pair,2000,tt0000006,7.5,1000,\"Missing: cast, genres\",\"Versions.Pair.2000.1080p.BluRay.mkv [1080p BluRay, keep] | Versions.Pair.2000.1080p.BluRay.Farsi.Dubbed.mkv [1080p BluRay Farsi dubbed, keep]\",\r\nWorst File,2000,tt0000066,7.5,1000,\"Missing: cast, genres\",\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nwxyz,2000,tt0000063,7.5,1000,\"Missing: cast, genres\",Tie.Other.2000.1080p.mkv [1080p],\r\nYear Manual,2000,tt0000043,7.5,1000,\"Missing: cast, genres\",Year.Manual.2005.1080p.mkv [1080p],\r\nYear Near,2000,tt0000041,7.5,1000,\"Missing: cast, genres\",Year.Near.2001.1080p.mkv [1080p],\r\nYear Off,2000,tt0000040,7.5,1000,\"Missing: cast, genres\",Year.Off.2003.1080p.mkv [1080p],\r\nYear Review,2000,tt0000042,7.5,1000,\"Missing: cast, genres\",Year.Review.2005.1080p.mkv [1080p],\r\nYear Second File,2000,tt0000044,7.5,1000,\"Missing: cast, genres\",\"Year.Second.File.1080p.mkv [1080p, keep] | Year.Second.File.1995.720p.mkv [720p, lower]\",\r\nzebra sort,2000,tt0000077,7.5,1000,\"Missing: cast, genres\",Zebra.2000.1080p.mkv [1080p],\r\nÑandú,2000,tt0000076,7.5,1000,\"Missing: cast, genres\",Nandu.2000.1080p.mkv [1080p],\r\n",
 "samename/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\n",
 "mismatch/all": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\n",
 "dupes/same": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nSame Quality,2000,tt0000001,7.5,5,Two copies of the same quality,\"Same.Quality.2000.1080p.BluRay.x264-A.mkv [1080p BluRay x264, keep] | Same.Quality.2000.1080p.BluRay.x265-B.mkv [1080p BluRay x265, same]\",\r\nBonus Pair,2000,tt0000009,7.5,1000,Two copies of the same quality,\"Bonus.Pair.2000.1080p.mkv [1080p, keep] | Bonus.Pair.Featurette.2000.1080p.mkv [1080p, same]\",\r\nEqual Everything,2000,tt0000020,7.5,1000,Two copies of the same quality,\"Equal.Everything.2000.1080p.BluRay.a.mkv [1080p BluRay, keep] | Equal.Everything.2000.1080p.BluRay.b.mkv [1080p BluRay, same] | Equal.Everything.2000.1080p.BluRay.c.mkv [1080p BluRay, same]\",\r\nPartly Known,2000,tt0000025,7.5,1000,\"Several copies; at least one has no resolution in its name, so they cannot be compared\",\"Partly.Known.2000.480p.mkv [480p, keep] | Partly.Known.2000.mkv [?, unsure]\",\r\nSame No Size,2000,tt0000002,7.5,1000,Two copies of the same quality,\"Same.No.Size.2000.720p.mkv [720p, keep] | Same.No.Size.2000.720p.x264.mkv [720p x264, same]\",\r\nUnsure Copy,2000,tt0000003,7.5,1000,\"Several copies; at least one has no resolution in its name, so they cannot be compared\",\"Unsure.Copy.2000.1080p.mkv [1080p, keep] | Unsure.Copy.2000.mkv [?, unsure]\",\r\n",
-"dupes/lower": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nIgnored Dup,2000,tt0000019,7.5,1000,A lower-quality copy sits beside a better one,\"Ignored.Dup.2000.1080p.mkv [1080p, keep] | Ignored.Dup.2000.720p.mkv [720p, lower]\",yes\r\nLower Copy,2000,tt0000004,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Copy.2000.720p.WEB-DL.mkv [720p WEB-DL, lower] | Lower.Copy.2000.1080p.BluRay.10bit.HDR.DTS.5.1.mkv [1080p BluRay HDR 10-bit 5.1, keep]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,A lower-quality copy sits beside a better one,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nSmall 4K,2000,tt0000032,7.5,1000,A lower-quality copy sits beside a better one,\"Small.4K.2000.2160p.mkv [2160p, keep] | Small.4K.2000.1080p.mkv [1080p, lower]\",\r\nDub Pair,2000,tt0000028,7.5,31,A lower-quality copy sits beside a better one,\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nLower Source,2000,tt0000005,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Source.2000.1080p.WEBRip.mkv [1080p WEBRip, lower] | Lower.Source.2000.1080p.BluRay.mkv [1080p BluRay, keep]\",\r\nMixed Low,2000,tt0000024,7.5,7,A lower-quality copy sits beside a better one,\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,A lower-quality copy sits beside a better one,\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nTwo Junk,2000,tt0000075,7.5,1000,A lower-quality copy sits beside a better one,\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\nWorst File,2000,tt0000066,7.5,1000,A lower-quality copy sits beside a better one,\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nYear Second File,2000,tt0000044,7.5,1000,A lower-quality copy sits beside a better one,\"Year.Second.File.1080p.mkv [1080p, keep] | Year.Second.File.1995.720p.mkv [720p, lower]\",\r\n",
+"dupes/lower": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nIgnored Dup,2000,tt0000019,7.5,1000,A lower-quality copy sits beside a better one,\"Ignored.Dup.2000.1080p.mkv [1080p, keep] | Ignored.Dup.2000.720p.mkv [720p, lower]\",yes\r\nLower Copy,2000,tt0000004,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Copy.2000.720p.WEB-DL.mkv [720p WEB-DL, lower] | Lower.Copy.2000.1080p.BluRay.10bit.HDR.DTS.5.1.mkv [1080p BluRay HDR 10-bit 5.1, keep]\",\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,A lower-quality copy sits beside a better one,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nSmall 4K,2000,tt0000032,7.5,1000,A lower-quality copy sits beside a better one,\"Small.4K.2000.2160p.mkv [2160p, keep] | Small.4K.2000.1080p.mkv [1080p, lower]\",\r\nDub Pair,2000,tt0000028,7.5,31,A lower-quality copy sits beside a better one,\"Dub.Pair.2000.1080p.Dubbed.mkv [1080p Farsi dubbed, keep] | Dub.Pair.2000.720p.Dubbed.mkv [720p Farsi dubbed, lower]\",\r\nLower Source,2000,tt0000005,7.5,1000,A lower-quality copy sits beside a better one,\"Lower.Source.2000.1080p.WEBRip.mkv [1080p WEBRip, lower] | Lower.Source.2000.1080p.BluRay.mkv [1080p BluRay, keep]\",\r\nMixed Low,2000,tt0000024,7.5,7,A lower-quality copy sits beside a better one,\"Mixed.Low.2000.480p.mkv [480p, lower] | Mixed.Low.2000.576p.DVDRip.mkv [576p DVDRip, keep]\",\r\nThree Ten To Yuma,2000,tt0000008,7.5,1000,A lower-quality copy sits beside a better one,\"3.10.to.Yuma.2007.1080p.mkv [1080p, keep] | 310.to.Yuma.2007.720p.mkv [720p, lower]\",\r\nTwo Junk,2000,tt0000080,7.5,1000,A lower-quality copy sits beside a better one,\"Two.Junk.2000.1080p.mkv [1080p, keep] | Two.Junk.2000.720p.mkv [720p, lower]\",\r\nWorst File,2000,tt0000066,7.5,1000,A lower-quality copy sits beside a better one,\"Worst.File.2000.1080p.mkv [1080p, keep] | Worst.File.2000.720p.mkv [720p, lower]\",\r\nYear Second File,2000,tt0000044,7.5,1000,A lower-quality copy sits beside a better one,\"Year.Second.File.1080p.mkv [1080p, keep] | Year.Second.File.1995.720p.mkv [720p, lower]\",\r\n",
 "dupes/versions": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nVersions Pair,2000,tt0000006,7.5,1000,\"Dubbed and original: not redundant, probably on purpose\",\"Versions.Pair.2000.1080p.BluRay.mkv [1080p BluRay, keep] | Versions.Pair.2000.1080p.BluRay.Farsi.Dubbed.mkv [1080p BluRay Farsi dubbed, keep]\",\r\n",
 "dupes/mixed": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nNot Series,2000,tt0000015,7.5,1000,\"The titles differ by a number (Not Series S01E01 / Not Series S01E02): probably different movies matched to one IMDb title, not duplicates\",\"Not.Series.S01E01.1080p.mkv [1080p, keep] | Not.Series.S01E02.720p.mkv [720p, lower]\",\r\nStar Wars,2000,tt0000007,7.5,1000,\"The titles differ by a number (Star Wars 4 / Star Wars 6): probably different movies matched to one IMDb title, not duplicates\",\"Star.Wars.4.1977.1080p.mkv [1080p, keep] | Star.Wars.6.1983.1080p.mkv [1080p, same]\",\r\n",
 "dupes/copies": "﻿Title,Year,IMDb,Rating,Votes,Problem,Files,Ignored\r\nTwo Folders,2000,tt0000017,7.5,1000,The same file is in 3 folders,Two.Folders.2000.1080p.mkv [1080p],\r\nCopies Plus Dup,2000,tt0000018,7.5,1000,The same file is in 2 folders,\"Copies.Plus.Dup.2000.1080p.mkv [1080p, keep] | Copies.Plus.Dup.2000.720p.mkv [720p, lower]\",\r\nSecond Path,2000,tt0000033,7.5,1000,The same file is in 2 folders,Second.Path.2000.1080p.mkv [1080p],\r\n",

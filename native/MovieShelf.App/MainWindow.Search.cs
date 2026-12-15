@@ -235,6 +235,7 @@ public sealed partial class MainWindow
                 tags.Add(($"{k}:{v}", OptionsOf(k).Find(o => o.Key == v) is { } o ? Loc.T(o.Label) : v, null));
         if (F.YMin != null || F.YMax != null) tags.Add(("year", $"{F.YMin?.ToString() ?? "…"}–{F.YMax?.ToString() ?? "…"}", null));
         if (F.RMin != 0) tags.Add(("rMin", $"IMDb ≥ {F.RMin}", null));
+        if (F.RMax != 0) tags.Add(("rMax", $"IMDb ≤ {F.RMax}", null));
         if (F.VMin != 0) tags.Add(("vMin", $"{Loc.T("votes")} ≥ {FmtVotes(Math.Pow(10, F.VMin))}", null));
         if (F.RtMin != 0) tags.Add(("rtMin", $"Rotten Tomatoes ≥ {F.RtMin}%", null));
         if (F.McMin != 0) tags.Add(("mcMin", $"Metacritic ≥ {F.McMin}", null));
@@ -264,7 +265,7 @@ public sealed partial class MainWindow
         var n = new Dictionary<string, int>();
         foreach (var (key, sec) in SectionOf) n[sec] = n.GetValueOrDefault(sec) + F.Set(key).Count;
         n["year"] = n.GetValueOrDefault("year") + (F.YMin != null || F.YMax != null ? 1 : 0);
-        n["scores"] = (F.RMin != 0 ? 1 : 0) + (F.VMin != 0 ? 1 : 0) + (F.RtMin != 0 ? 1 : 0) + (F.McMin != 0 ? 1 : 0);
+        n["scores"] = (F.RMin != 0 ? 1 : 0) + (F.RMax != 0 ? 1 : 0) + (F.VMin != 0 ? 1 : 0) + (F.RtMin != 0 ? 1 : 0) + (F.McMin != 0 ? 1 : 0);
         n["region"] = (F.Country.Length > 0 ? 1 : 0) + (F.Lang.Length > 0 ? 1 : 0);
         foreach (var (box, label) in new[] { (SecLibrary, "Library"), (SecGenre, "Genre"), (SecYear, "Year"), (SecScores, "Ratings"), (SecRuntime, "Runtime"), (SecQuality, "Quality"), (SecType, "Type"), (RegionExpander, "Country & language") })
         {
@@ -290,6 +291,7 @@ public sealed partial class MainWindow
             case "person": F.Person = null; break;
             case "year": F.YMin = F.YMax = null; break;
             case "rMin": F.RMin = 0; break;
+            case "rMax": F.RMax = 0; break;
             case "vMin": F.VMin = 0; break;
             case "rtMin": F.RtMin = 0; break;
             case "mcMin": F.McMin = 0; break;

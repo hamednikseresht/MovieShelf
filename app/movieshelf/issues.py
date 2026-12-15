@@ -17,7 +17,7 @@ from .fatitles import is_latin_only
 from .matcher import UNSURE
 from .parse import EDITION_WORDS, key, norm
 
-KINDS = ['novideo', 'dupes', 'lowq', 'unknownq', 'dubonly', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'namediff', 'nodata', 'samename', 'mismatch']
+KINDS = ['novideo', 'dupes', 'lowq', 'unknownq', 'dubonly', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'namediff', 'origdiff', 'nodata', 'samename', 'mismatch']
 # TV series and mini-series have their own section (Series) and are not problems; these are the rest
 SERIES_TYPES = {'tvSeries', 'tvMiniSeries', 'tvEpisode'}  # several files of these are episodes, not copies
 TV_TYPES = {'tvEpisode': 'TV episode', 'tvSpecial': 'TV special', 'tvShort': 'TV short'}
@@ -88,6 +88,26 @@ def series_reason(fs, t, mk, ignored):
 def _plain(name):
     """A name as the matcher sees it, edition words left out: case, accents, punctuation and '&' do not count."""
     return ''.join(EDITION_WORDS.sub(' ', norm(name)).split())
+
+
+def orig_diff(fs, t):
+    """(file name, IMDb name, original title) of the first file named by the original title while IMDb's usual name is another, or None.
+    A file that matches the usual name, or no name at all (that is Name differs), is not reported. Unsure matches are left to Matching."""
+    usual = t['en_title'] or t['title']
+    orig = t['orig']
+    if not usual or not orig or not _plain(usual) or not _plain(orig):
+        return None
+    known = {_plain(n) for n in (t['en_title'], t['title']) if n}
+    if _plain(orig) in known:
+        return None
+    for f in fs:
+        if f['conf'] in UNSURE and not f['manual']:
+            continue
+        names = [n for n in (f['title'], f['alt_title']) if n and _plain(n)]
+        plain = {_plain(n) for n in names}
+        if _plain(orig) in plain and not plain & known:
+            return next(n for n in names if _plain(n) == _plain(orig)), usual, orig
+    return None
 
 
 def name_diff(fs, t):
@@ -294,6 +314,9 @@ def build(lib, db=None):
             if nd:
                 add('namediff', f'The file name says “{nd[0]}”, IMDb calls it “{nd[1]}”',
                     'close' if nd[2] >= NAME_CLOSE else 'far', sim=nd[2])
+            od = orig_diff(fs, t)
+            if od:
+                add('origdiff', f'The file name says “{od[0]}”, IMDb calls it “{od[1]}”, its original title is “{od[2]}”')
             if t['type'] in TV_TYPES:
                 add('nonfilm', f'IMDb lists this as a {TV_TYPES[t["type"]]}')
             if not t['poster']:
@@ -318,7 +341,7 @@ def build(lib, db=None):
     for k in ('lowq', 'dubonly'):
         out[k].sort(key=by_votes)
     out['dupes'].sort(key=lambda r: (-(r['wasted'] or 0), (r['title'] or '').lower()))
-    for k in ('novideo', 'unknownq', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'nodata', 'samename', 'mismatch'):
+    for k in ('novideo', 'unknownq', 'realq', 'yeardiff', 'nonfilm', 'noposter', 'runtime', 'fatitle', 'origdiff', 'nodata', 'samename', 'mismatch'):
         out[k].sort(key=lambda r: (r['title'] or '').lower())
     out['namediff'].sort(key=lambda r: (r['sim'], (r['title'] or '').lower()))  # the most different names first
     out['ignored'] = len([1 for k in KINDS for r in out[k] if r['ignored']])

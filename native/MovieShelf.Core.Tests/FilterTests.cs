@@ -144,6 +144,14 @@ public class FilterTests
         Assert.False(Pass(F(f => f.YMin = 2000), plain));   // no year: out of a year range
         Assert.True(Pass(F(f => { f.YMin = 1990; f.YMax = 2000; }), M(m => m.Year = 1995)));
         Assert.False(Pass(F(f => f.RMin = 8), M(m => m.Rating = 7.5)));
+        // a rating range: at least RMin and at most RMax (0 = no limit); an unrated movie is out of any range
+        Assert.True(Pass(F(f => { f.RMin = 6; f.RMax = 8; }), M(m => m.Rating = 8)));
+        Assert.True(Pass(F(f => { f.RMin = 6; f.RMax = 8; }), M(m => m.Rating = 6)));
+        Assert.False(Pass(F(f => { f.RMin = 6; f.RMax = 8; }), M(m => m.Rating = 8.1)));
+        Assert.False(Pass(F(f => { f.RMin = 6; f.RMax = 8; }), M(m => m.Rating = 5.9)));
+        Assert.True(Pass(F(f => f.RMax = 5), M(m => m.Rating = 4.2)));
+        Assert.False(Pass(F(f => f.RMax = 5), plain));
+        Assert.True(Pass(F(f => f.RMin = 6), M(m => m.Rating = 9.9)));   // no upper limit
         Assert.False(Pass(F(f => f.VMin = 4), M(m => m.Votes = 9999)));
         Assert.True(Pass(F(f => f.VMin = 4), M(m => m.Votes = 10000)));
         Assert.False(Pass(F(f => f.RtMin = 60), plain));

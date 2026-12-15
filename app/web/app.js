@@ -95,7 +95,7 @@ const inKind = m => KIND === 'all' || (KIND === 'series') === isSeries(m);
 const yearSpan = m => !m.year ? '' : isSeries(m) && m.endyear && m.endyear !== m.year ? `${m.year}–${m.endyear}` : String(m.year);
 const COLLAPSED = new Set();  // 'group:label' of collapsed group headers
 const SET_KEYS = ['status', 'genre', 'decade', 'runtime', 'res', 'src', 'tech', 'type'];
-const F = { q: '', status: new Set(), genre: new Set(), decade: new Set(), yMin: null, yMax: null, rMin: 0, vMin: 0, rtMin: 0, mcMin: 0, runtime: new Set(), res: new Set(), src: new Set(), tech: new Set(), type: new Set(), country: '', lang: '', person: null };
+const F = { q: '', status: new Set(), genre: new Set(), decade: new Set(), yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, rtMin: 0, mcMin: 0, runtime: new Set(), res: new Set(), src: new Set(), tech: new Set(), type: new Set(), country: '', lang: '', person: null };
 
 // ---------------- data ----------------
 async function load(keepScroll) {
@@ -179,9 +179,10 @@ function restoreFilters() {
 }
 function applyFilterObject(o) {
   for (const k of SET_KEYS) if (Array.isArray(o[k])) F[k] = new Set(o[k].map(String));
-  for (const k of ['yMin', 'yMax', 'rMin', 'vMin', 'rtMin', 'mcMin', 'country', 'lang', 'person']) if (k in o) F[k] = o[k];
+  for (const k of ['yMin', 'yMax', 'rMin', 'rMax', 'vMin', 'rtMin', 'mcMin', 'country', 'lang', 'person']) if (k in o) F[k] = o[k];
   $('#yMin').value = F.yMin || ''; $('#yMax').value = F.yMax || '';
   $('#rMin').value = F.rMin; $('#rMinLbl').textContent = F.rMin || tr('any');
+  $('#rMax').value = F.rMax || 10; $('#rMaxLbl').textContent = F.rMax || tr('any');
   $('#vMin').value = F.vMin; $('#vMinLbl').textContent = F.vMin ? fmtVotes(Math.pow(10, F.vMin)) : tr('any');
   $('#rtMin').value = F.rtMin; $('#rtMinLbl').textContent = F.rtMin ? F.rtMin + '%' : tr('any');
   $('#mcMin').value = F.mcMin; $('#mcMinLbl').textContent = F.mcMin || tr('any');
@@ -209,6 +210,7 @@ function apply(keep = 0) {
     if (F.yMin && !(m.year >= F.yMin)) return false;
     if (F.yMax && !(m.year <= F.yMax)) return false;
     if (F.rMin && !(m.rating >= F.rMin)) return false;
+    if (F.rMax && !(m.rating <= F.rMax)) return false;
     if (F.vMin && !(m.votes >= Math.pow(10, F.vMin))) return false;
     if (F.rtMin && !(m.rt >= F.rtMin)) return false;
     if (F.mcMin && !(m.mc >= F.mcMin)) return false;
@@ -351,6 +353,7 @@ function renderActive() {
   for (const k of ['status', 'genre', 'decade', 'runtime', 'res', 'src', 'tech', 'type']) F[k].forEach(v => tags.push([k + ':' + v, chipText(k, v) || v]));
   if (F.yMin || F.yMax) tags.push(['year', `${F.yMin || '…'}–${F.yMax || '…'}`]);
   if (F.rMin) tags.push(['rMin', `IMDb ≥ ${F.rMin}`]);
+  if (F.rMax) tags.push(['rMax', `IMDb ≤ ${F.rMax}`]);
   if (F.vMin) tags.push(['vMin', `votes ≥ ${fmtVotes(Math.pow(10, F.vMin))}`]);
   if (F.rtMin) tags.push(['rtMin', `Rotten Tomatoes ≥ ${F.rtMin}%`]);
   if (F.mcMin) tags.push(['mcMin', `Metacritic ≥ ${F.mcMin}`]);
@@ -360,7 +363,7 @@ function renderActive() {
   const cnt = {};
   const bump = (sec, n = 1) => n && (cnt[sec] = (cnt[sec] || 0) + n);
   for (const [k, sec] of Object.entries({ status: 'library', genre: 'genre', decade: 'year', runtime: 'runtime', res: 'quality', src: 'quality', tech: 'quality', type: 'type' })) bump(sec, F[k].size);
-  bump('year', +!!(F.yMin || F.yMax)); bump('scores', +!!F.rMin + +!!F.vMin + +!!F.rtMin + +!!F.mcMin); bump('region', +!!F.country + +!!F.lang);
+  bump('year', +!!(F.yMin || F.yMax)); bump('scores', +!!F.rMin + +!!F.rMax + +!!F.vMin + +!!F.rtMin + +!!F.mcMin); bump('region', +!!F.country + +!!F.lang);
   $$('.n[data-n]').forEach(el => { el.textContent = cnt[el.dataset.n] || ''; });
   $('#active').innerHTML = tags.map(([k, l, ic]) => `<span class="tag">${ic || ''}${esc(l)}<button type="button" data-rm="${esc(k)}" aria-label="Remove filter ${esc(l)}">${I('x', 'sm')}</button></span>`).join('');
 }
@@ -1372,7 +1375,7 @@ const PR_AREAS = [['match', 'Matching'], ['dupes', 'Duplicates'], ['quality', 'Q
 const PR_SUBS = {
   dupes: [['all', 'All'], ['same', 'Same quality'], ['lower', 'Lower copy'], ['versions', 'Dubbed + original'], ['mixed', 'Different movies?'], ['copies', 'Same file twice'], ['series', 'Series']],
   quality: [['lowq', 'Low quality'], ['unknownq', 'Unknown quality'], ['realq', 'Name vs picture'], ['dubonly', 'Dubbed only']],
-  other: [['mismatch', 'Serious mismatch'], ['novideo', 'No video file'], ['namediff', 'Name differs'], ['yeardiff', 'Year differs'], ['runtime', 'Length differs'], ['fatitle', 'Persian title'], ['nonfilm', 'TV, not a film'], ['noposter', 'No poster'], ['nodata', 'Missing data'], ['samename', 'Same name and year']],
+  other: [['mismatch', 'Serious mismatch'], ['novideo', 'No video file'], ['namediff', 'Name differs'], ['origdiff', 'Original name'], ['yeardiff', 'Year differs'], ['runtime', 'Length differs'], ['fatitle', 'Persian title'], ['nonfilm', 'TV, not a film'], ['noposter', 'No poster'], ['nodata', 'Missing data'], ['samename', 'Same name and year']],
 };
 const PR_HELP = {
   all: 'Movies you have more than once. Each copy is marked Keep, Lower quality or Same quality. The app never deletes files: copy the names of the extra copies and remove them yourself, or ignore the movie if you want to keep both. If the copies are really different movies (Vol. 1 and Vol. 2, for example), use Fix match on the file that is the wrong movie.',
@@ -1387,6 +1390,7 @@ const PR_HELP = {
   dubonly: 'Movies where every copy is Farsi-dubbed. Useful if you also want the original audio.',
   yeardiff: 'The year in the file name is two or more years from IMDb’s year. The match may be a different movie.',
   namediff: 'The name of the file is not the real name of the film on IMDb: a typo, a missing word, a word that is not part of the name, or another language. The most different names come first. Fix the file name, or use Fix match if it is the wrong film. Files already in Matching (unsure matches) are not repeated here.',
+  origdiff: 'The file is named by the film’s original title, not by the name IMDb uses (usually the English one). Nothing is wrong with the match: rename the file if you want its usual name, or ignore the row. Name differs lists files that match neither name.',
   nonfilm: 'IMDb lists these as TV specials or TV shorts, not films. TV series and mini-series are not problems: they are in the Series section of the main list.',
   realq: 'The file name says one resolution but ffprobe sees a smaller picture: a mislabelled or upscaled file. Needs ffprobe (Settings → General → Movie folders).',
   runtime: 'The length of the file is far from IMDb\u2019s runtime: a cut-short download, a different cut, or the wrong movie. Needs ffprobe.',
@@ -1403,7 +1407,7 @@ const prOpen = kind => (PR.iss?.[kind] || []).filter(r => !r.ignored);
 const prDupes = () => prOpen('dupes').filter(r => r.sub !== 'series');  // series are listed in their own tab, not counted
 const prCount = a => a === 'match' ? PR.rows.length : a === 'dupes' ? prDupes().length
   : a === 'quality' ? prOpen('lowq').length + prOpen('unknownq').length + prOpen('realq').length
-  : prOpen('novideo').length + prOpen('namediff').length + prOpen('yeardiff').length + prOpen('runtime').length + prOpen('fatitle').length + prOpen('nonfilm').length + prOpen('noposter').length + prOpen('nodata').length + prOpen('samename').length + prOpen('mismatch').length;
+  : prOpen('novideo').length + prOpen('namediff').length + prOpen('origdiff').length + prOpen('yeardiff').length + prOpen('runtime').length + prOpen('fatitle').length + prOpen('nonfilm').length + prOpen('noposter').length + prOpen('nodata').length + prOpen('samename').length + prOpen('mismatch').length;
 function prIssueRows() {
   const sub = prSub(), kind = PR.area === 'dupes' ? 'dupes' : sub;
   let rows = PR.iss?.[kind] || [];
@@ -1425,7 +1429,7 @@ async function openProblems() {
 
 // Fix match is offered on a row when its match may be wrong. With several files the user picks which file is the wrong one
 // (the app cannot know: Keep / Lower quality only compares quality), so each file gets its own button and box.
-const issueCanFix = r => (PR.area === 'other' && ['namediff', 'yeardiff', 'runtime', 'samename', 'mismatch'].includes(PR.sub.other)) || (PR.area === 'dupes' && r.sub !== 'versions' && r.sub !== 'copies');
+const issueCanFix = r => (PR.area === 'other' && ['namediff', 'origdiff', 'yeardiff', 'runtime', 'samename', 'mismatch'].includes(PR.sub.other)) || (PR.area === 'dupes' && r.sub !== 'versions' && r.sub !== 'copies');
 // The actions of a problem row, in one line under it: the row's fix first as the primary button, then the other actions,
 // Ignore (subtle), and Remove from list (destructive) last.
 function issueButtons(r) {
@@ -1635,16 +1639,25 @@ try { if (localStorage.getItem('sideOff')) { $('.layout').classList.add('side-of
 $('#scrim').addEventListener('click', () => toggleSide(false));
 $('#yMin').addEventListener('change', e => { F.yMin = +e.target.value || null; apply(); });
 $('#yMax').addEventListener('change', e => { F.yMax = +e.target.value || null; apply(); });
-$('#rMin').addEventListener('input', e => { F.rMin = +e.target.value; $('#rMinLbl').textContent = F.rMin ? F.rMin : tr('any'); apply(); });
+// the highest rating cannot be below the lowest: the slider that was not moved follows; all the way right = no limit
+function ratingRange(moved) {
+  let lo = +$('#rMin').value, hi = +$('#rMax').value;
+  if (hi < lo) { if (moved === 'rMax') { lo = hi; $('#rMin').value = lo; } else { hi = lo; $('#rMax').value = hi; } }
+  F.rMin = lo; F.rMax = hi >= 10 ? 0 : hi;
+  $('#rMinLbl').textContent = F.rMin ? F.rMin : tr('any'); $('#rMaxLbl').textContent = F.rMax ? F.rMax : tr('any');
+  apply();
+}
+$('#rMin').addEventListener('input', () => ratingRange('rMin'));
+$('#rMax').addEventListener('input', () => ratingRange('rMax'));
 $('#vMin').addEventListener('input', e => { F.vMin = +e.target.value; $('#vMinLbl').textContent = F.vMin ? fmtVotes(Math.pow(10, F.vMin)) : tr('any'); apply(); });
 for (const k of ['rtMin', 'mcMin']) $('#' + k).addEventListener('input', e => { F[k] = +e.target.value; $(`#${k}Lbl`).textContent = F[k] ? F[k] + (k === 'rtMin' ? '%' : '') : tr('any'); apply(); });
 $('#f-country').addEventListener('change', e => { F.country = e.target.value; apply(); });
 $('#f-lang').addEventListener('change', e => { F.lang = e.target.value; apply(); });
 function resetFilters() {
   for (const k of ['status', 'genre', 'decade', 'runtime', 'res', 'src', 'tech', 'type']) F[k].clear();
-  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, vMin: 0, rtMin: 0, mcMin: 0, country: '', lang: '', person: null });
-  $('#q').value = ''; $('#yMin').value = ''; $('#yMax').value = ''; $('#rMin').value = 0; $('#vMin').value = 0; $('#rtMin').value = 0; $('#mcMin').value = 0;
-  $$('#rMinLbl, #vMinLbl, #rtMinLbl, #mcMinLbl').forEach(e => e.textContent = tr('any'));
+  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, rtMin: 0, mcMin: 0, country: '', lang: '', person: null });
+  $('#q').value = ''; $('#yMin').value = ''; $('#yMax').value = ''; $('#rMin').value = 0; $('#rMax').value = 10; $('#vMin').value = 0; $('#rtMin').value = 0; $('#mcMin').value = 0;
+  $$('#rMinLbl, #rMaxLbl, #vMinLbl, #rtMinLbl, #mcMinLbl').forEach(e => e.textContent = tr('any'));
   buildFacets(); apply();
 }
 $('#reset').addEventListener('click', resetFilters);
@@ -1668,6 +1681,7 @@ $('#active').addEventListener('click', e => {
   if (k === 'person') F.person = null;
   else if (k === 'year') { F.yMin = F.yMax = null; $('#yMin').value = $('#yMax').value = ''; }
   else if (k === 'rMin') { F.rMin = 0; $('#rMin').value = 0; $('#rMinLbl').textContent = tr('any'); }
+  else if (k === 'rMax') { F.rMax = 0; $('#rMax').value = 10; $('#rMaxLbl').textContent = tr('any'); }
   else if (k === 'vMin') { F.vMin = 0; $('#vMin').value = 0; $('#vMinLbl').textContent = tr('any'); }
   else if (k === 'rtMin' || k === 'mcMin') { F[k] = 0; $('#' + k).value = 0; $(`#${k}Lbl`).textContent = tr('any'); }
   else if (k === 'country' || k === 'lang') F[k] = '';
@@ -2463,7 +2477,7 @@ function renderViews() {
 function applyView(v) {
   const s = v.state;
   for (const k of SET_KEYS) F[k].clear();
-  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, vMin: 0, rtMin: 0, mcMin: 0, country: '', lang: '', person: null });
+  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, rtMin: 0, mcMin: 0, country: '', lang: '', person: null });
   applyFilterObject({ ...s.F, q: s.F?.q || '' });
   F.q = s.F?.q || ''; $('#q').value = F.q;
   if (s.sort && [...$('#sort').options].some(o => o.value === s.sort)) $('#sort').value = s.sort;

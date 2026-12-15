@@ -646,8 +646,18 @@ public sealed partial class MainWindow : Window
     void OnSliderChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (restoring || McLabel == null || McMin == null) return;
-        if (F.RMin == RatingMin.Value && F.VMin == VotesMin.Value && F.RtMin == RtMin.Value && F.McMin == McMin.Value) return;
+        if (RatingMax == null) return;
+        // the highest rating cannot be below the lowest: the slider that was not moved follows
+        if (RatingMax.Value < RatingMin.Value)
+        {
+            restoring = true;
+            try { if (ReferenceEquals(sender, RatingMax)) RatingMin.Value = RatingMax.Value; else RatingMax.Value = RatingMin.Value; }
+            finally { restoring = false; }
+        }
+        double max = RatingMax.Value >= RatingMax.Maximum ? 0 : RatingMax.Value;   // all the way right = no limit
+        if (F.RMin == RatingMin.Value && F.RMax == max && F.VMin == VotesMin.Value && F.RtMin == RtMin.Value && F.McMin == McMin.Value) return;
         F.RMin = RatingMin.Value;
+        F.RMax = max;
         F.VMin = VotesMin.Value;
         F.RtMin = RtMin.Value;
         F.McMin = McMin.Value;
@@ -658,7 +668,7 @@ public sealed partial class MainWindow : Window
     void UpdateRangeLabels()
     {
         string any = Loc.T("any");
-        RatingLabel.Text = Loc.T("IMDb rating") + ": " + (F.RMin > 0 ? $"≥ {F.RMin:0.0}" : any);
+        RatingLabel.Text = Loc.T("IMDb rating") + ": " + (F.RMin > 0 && F.RMax > 0 ? $"{F.RMin:0.0} – {F.RMax:0.0}" : F.RMin > 0 ? $"≥ {F.RMin:0.0}" : F.RMax > 0 ? $"≤ {F.RMax:0.0}" : any);
         VotesLabel.Text = Loc.T("Votes") + ": " + (F.VMin > 0 ? "≥ " + FmtVotes(Math.Pow(10, F.VMin)) : any);
         RtLabel.Text = Loc.T("Rotten Tomatoes") + ": " + (F.RtMin > 0 ? $"≥ {F.RtMin:0}%" : any);
         McLabel.Text = Loc.T("Metacritic") + ": " + (F.McMin > 0 ? $"≥ {F.McMin:0}" : any);
@@ -682,6 +692,7 @@ public sealed partial class MainWindow : Window
         YearMin.Value = F.YMin ?? double.NaN;
         YearMax.Value = F.YMax ?? double.NaN;
         RatingMin.Value = F.RMin;
+        RatingMax.Value = F.RMax > 0 ? F.RMax : RatingMax.Maximum;
         VotesMin.Value = F.VMin;
         RtMin.Value = F.RtMin;
         McMin.Value = F.McMin;

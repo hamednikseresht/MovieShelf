@@ -143,6 +143,21 @@ class Issues(TempLibrary):
         self.assertEqual(by['Alien']['sub'], 'far')
         self.assertEqual(out[0]['title'], 'Alien')  # the most different name first
 
+    def test_file_named_by_the_original_title(self):
+        self.title(1, 'Circle of Love', 1950)
+        self.lib.db.execute("UPDATE titles SET orig='La ronde' WHERE tconst=1")
+        self.file('La.Ronde.1950.1080p', 1)
+        self.title(2, 'Spirited Away', 2001)   # named by the usual name: nothing to say
+        self.lib.db.execute("UPDATE titles SET orig='Sen to Chihiro' WHERE tconst=2")
+        self.file('Spirited.Away.2001.1080p', 2)
+        self.title(3, 'Same Name', 2002)       # original title is the usual one
+        self.lib.db.execute("UPDATE titles SET orig='Same Name' WHERE tconst=3")
+        self.file('Same.Name.2002.1080p', 3)
+        out = issues.build(self.lib)
+        self.assertEqual([r['title'] for r in out['origdiff']], ['Circle of Love'])
+        self.assertIn('its original title is “La ronde”', out['origdiff'][0]['note'])
+        self.assertNotIn('Circle of Love', [r['title'] for r in out['namediff']])  # that list is for names matching neither
+
     def test_sizes_decide_equal_quality_and_waste(self):
         self.title(1, 'Same', 2000)
         self.file('Same.2000.1080p.A', 1)

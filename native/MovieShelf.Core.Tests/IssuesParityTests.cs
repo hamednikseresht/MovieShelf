@@ -141,7 +141,7 @@ public class IssuesParity : IDisposable
     {
         var r = Issues.Build(lib);
         Assert.Equal(r.OpenCount("lowq") + r.OpenCount("unknownq") + r.OpenCount("realq"), r.AreaCount("quality"));
-        Assert.Equal(new[] { "novideo", "namediff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename", "mismatch" }.Sum(r.OpenCount), r.AreaCount("other"));
+        Assert.Equal(new[] { "novideo", "namediff", "origdiff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename", "mismatch" }.Sum(r.OpenCount), r.AreaCount("other"));
         Assert.Equal(r.OpenDupes().Count, r.SubCount("dupes", "all"));
         Assert.True(r.SubCount("dupes", "series") > 0);
         Assert.DoesNotContain(r.Rows("dupes", "all"), x => x.Sub == "series");

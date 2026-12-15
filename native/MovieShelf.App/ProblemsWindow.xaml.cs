@@ -226,7 +226,7 @@ public sealed class IssueVm : INotifyPropertyChanged
     public Visibility WishVis => U2.Vis(area == "quality" && sub == "lowq");
     public string FixLabel => Loc.T(area == "dupes" ? "Not the same movie? Fix match" : "Wrong movie? Fix match");
     /// <summary>Fix match is offered when the match may be wrong. With several files the user picks which one is wrong (the app cannot know), so each file has its own button.</summary>
-    public bool CanFix => (area == "other" && sub is "namediff" or "yeardiff" or "runtime" or "samename" or "mismatch") || (area == "dupes" && R.Sub is not ("versions" or "copies"));
+    public bool CanFix => (area == "other" && sub is "namediff" or "origdiff" or "yeardiff" or "runtime" or "samename" or "mismatch") || (area == "dupes" && R.Sub is not ("versions" or "copies"));
     public Visibility FixVis => U2.Vis(CanFix && R.Files.Count <= 1);
     /// <summary>The row's fix action leads the button row as the primary button: Use the other title, Add a poster…, Add to wishlist, or else Fix match.</summary>
     bool OtherFix => (R.Better != null && !used) || PosterVis == Visibility.Visible || WishVis == Visibility.Visible;
@@ -266,7 +266,7 @@ public sealed partial class ProblemsWindow : ShellPage
         ["quality"] = new[] { ("lowq", "Low quality"), ("unknownq", "Unknown quality"), ("realq", "Name vs picture"), ("dubonly", "Dubbed only") },
         ["other"] = new[]
         {
-            ("mismatch", "Serious mismatch"), ("novideo", "No video file"), ("namediff", "Name differs"), ("yeardiff", "Year differs"), ("runtime", "Length differs"), ("fatitle", "Persian title"), ("nonfilm", "TV, not a film"), ("noposter", "No poster"), ("nodata", "Missing data"), ("samename", "Same name and year"),
+            ("mismatch", "Serious mismatch"), ("novideo", "No video file"), ("namediff", "Name differs"), ("origdiff", "Original name"), ("yeardiff", "Year differs"), ("runtime", "Length differs"), ("fatitle", "Persian title"), ("nonfilm", "TV, not a film"), ("noposter", "No poster"), ("nodata", "Missing data"), ("samename", "Same name and year"),
         },
     };
     static readonly Dictionary<string, string> Help = new()
@@ -283,6 +283,7 @@ public sealed partial class ProblemsWindow : ShellPage
         ["dubonly"] = "Movies where every copy is Farsi-dubbed. Useful if you also want the original audio.",
         ["yeardiff"] = "The year in the file name is two or more years from IMDb’s year. The match may be a different movie.",
         ["namediff"] = "The name of the file is not the real name of the film on IMDb: a typo, a missing word, a word that is not part of the name, or another language. The most different names come first. Fix the file name, or use Fix match if it is the wrong film. Files already in Matching (unsure matches) are not repeated here.",
+        ["origdiff"] = "The file is named by the film’s original title, not by the name IMDb uses (usually the English one). Nothing is wrong with the match: rename the file if you want its usual name, or ignore the row. Name differs lists files that match neither name.",
         ["nonfilm"] = "IMDb lists these as TV specials or TV shorts, not films. TV series and mini-series are not problems: they are in the Series section of the main list.",
         ["realq"] = "The file name says one resolution but ffprobe sees a smaller picture: a mislabelled or upscaled file. Needs ffprobe (Settings → General → Movie folders).",
         ["runtime"] = "The length of the file is far from IMDb’s runtime: a cut-short download, a different cut, or the wrong movie. Needs ffprobe.",

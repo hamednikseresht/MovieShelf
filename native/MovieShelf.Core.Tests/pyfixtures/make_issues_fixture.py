@@ -172,6 +172,12 @@ t = title('Seventy Case', en='abcdefghij'); file('Seventy.Case.2000.1080p.mkv', 
 t = title('Thirty', en='abcdefghijklmnopqrstuvwxyzabcd'); file('Thirty.Case.2000.1080p.mkv', t, title='abcdefghijklmnopqrstuXXXXXXXXX')
 t = title('Worst File', en='Worst File'); file('Worst.File.2000.1080p.mkv', t, title='Worst Filez'); file('Worst.File.2000.720p.mkv', t, title='Quite Another Thing')
 t = title('Emoji 😀 Film'); file('Emoji.Film.2000.1080p.mkv', t, title='Emoji Film X')
+# original title: a file named by the original title is reported, one named by the usual name or by both is not
+t = title('Circle of Love', orig='La ronde'); file('La.Ronde.2000.1080p.mkv', t, title='La ronde')
+t = title('Spirit Run', orig='Kaze no tani'); file('Spirit.Run.2000.1080p.mkv', t, title='Spirit Run', alt_title='Kaze no tani')
+t = title('Moon Door', orig='Moon Door'); file('Moon.Door.2000.1080p.mkv', t, title='Moon Door')
+t = title('Blue Hour', en='The Blue Hour', orig='Heure bleue'); file('Heure.Bleue.2000.1080p.mkv', t, title='Heure bleue', conf='fuzzy')
+t = title('Iron Gate', orig='Porte de fer'); file('Porte.De.Fer.2000.1080p.mkv', t, title='Porte de fer', conf='fuzzy', manual=1)
 t = title('Fa Name', fa='فیلم'); file('Fa.Name.2000.1080p.mkv', t, title='فلم')
 t = title('', en=None, orig='Only Orig'); file('Empty.Title.2000.1080p.mkv', t, title='Blank Title')
 t = title('İstanbul Hatırası'); file('Istanbul.2000.1080p.mkv', t, title='Istanbul')

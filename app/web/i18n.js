@@ -289,7 +289,7 @@ const FA = {
   'Library': 'کتابخانه', 'Genre': 'ژانر', 'Year': 'سال', 'Ratings': 'امتیازها', 'Runtime': 'مدت فیلم', 'Quality': 'کیفیت',
   'Type': 'نوع', 'Country & language': 'کشور و زبان', 'Country': 'کشور',
   'Any': 'همه', 'any': 'همه', 'From': 'از', 'To': 'تا', 'Year from': 'سال از', 'Year to': 'سال تا',
-  'IMDb rating': 'امتیاز IMDb', 'Votes': 'تعداد رأی',
+  'IMDb rating': 'امتیاز IMDb', 'IMDb rating up to': 'حداکثر امتیاز IMDb', 'Votes': 'تعداد رأی',
   'Favorites': 'علاقه‌مندی‌ها', 'Watched': 'دیده‌شده', 'Unwatched': 'ندیده', 'Needs review': 'نیازمند بررسی',
   'Multiple files': 'چند فایل', 'No poster': 'بدون پوستر', 'Top rated 8+': 'امتیاز بالای 8',
   'Farsi dubbed': 'دوبله فارسی', 'Dual audio': 'دو زبانه', 'Softsub': 'زیرنویس نرم', '10-bit': '10 بیت',

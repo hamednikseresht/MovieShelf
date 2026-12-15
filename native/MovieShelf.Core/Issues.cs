@@ -78,7 +78,7 @@ public sealed class IssueReport
     {
         "dupes" => OpenDupes().Count,
         "quality" => new[] { "lowq", "unknownq", "realq" }.Sum(OpenCount),
-        "other" => new[] { "novideo", "namediff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename", "mismatch" }.Sum(OpenCount),
+        "other" => new[] { "novideo", "namediff", "origdiff", "yeardiff", "runtime", "fatitle", "nonfilm", "noposter", "nodata", "samename", "mismatch" }.Sum(OpenCount),
         _ => 0,
     };
 
@@ -100,7 +100,7 @@ public sealed class IssueReport
 /// the bigger one, the same file in two folders is reported, and wasted space is added up.</summary>
 public static class Issues
 {
-    public static readonly string[] Kinds = { "novideo", "dupes", "lowq", "unknownq", "dubonly", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "namediff", "nodata", "samename", "mismatch" };
+    public static readonly string[] Kinds = { "novideo", "dupes", "lowq", "unknownq", "dubonly", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "namediff", "origdiff", "nodata", "samename", "mismatch" };
 
     /// <summary>Serious mismatch: another IMDb title with the same name and year is very likely the film the file really is when it has at least
     /// this many votes and this many times the votes of the match (as in movieshelf/issues.py).</summary>
@@ -309,6 +309,25 @@ public static class Issues
         return worst;
     }
 
+    /// <summary>(file name, IMDb name, original title) of the first file named by the original title while IMDb's usual name is another, or null.
+    /// A file that matches the usual name, or no name at all (that is Name differs), is not reported. Unsure matches are left to Matching.</summary>
+    static (string File, string Usual, string Orig)? OrigDiff(List<F> fs, T t)
+    {
+        string? usual = Or(t.EnTitle, t.Title), orig = t.Orig;
+        if (string.IsNullOrEmpty(usual) || string.IsNullOrEmpty(orig) || Plain(usual).Length == 0 || Plain(orig).Length == 0) return null;
+        var known = new[] { t.EnTitle, t.Title }.Where(n => !string.IsNullOrEmpty(n)).Select(n => Plain(n!)).ToHashSet();
+        string po = Plain(orig);
+        if (known.Contains(po)) return null;
+        foreach (var f in fs)
+        {
+            if (f.Conf != null && Matcher.Unsure.Contains(f.Conf) && !f.Manual) continue;
+            var names = new[] { f.Title, f.AltTitle }.Where(n => !string.IsNullOrEmpty(n) && Plain(n).Length > 0).Select(n => n!).ToList();
+            var plain = names.Select(Plain).ToHashSet();
+            if (plain.Contains(po) && !plain.Overlaps(known)) return (names.First(n => Plain(n) == po), usual, orig);
+        }
+        return null;
+    }
+
     public static IssueReport Build(Library lib)
     {
         using var db = lib.Reader();
@@ -498,6 +517,9 @@ public static class Issues
                 var nd = NameDiff(fs, t);
                 if (nd != null)
                     Add(Row("namediff", Say("The file name says “{0}”, IMDb calls it “{1}”", nd.Value.File, nd.Value.Real), nd.Value.Sim >= NameClose ? "close" : "far", sim: nd.Value.Sim));
+                var od = OrigDiff(fs, t);
+                if (od != null)
+                    Add(Row("origdiff", Say("The file name says “{0}”, IMDb calls it “{1}”, its original title is “{2}”", od.Value.File, od.Value.Usual, od.Value.Orig)));
                 if (t.Type != null && TvTypes.TryGetValue(t.Type, out var tvName)) Add(Row("nonfilm", Say("IMDb lists this as a " + tvName)));
                 if (!t.Poster) Add(Row("noposter", Say("No poster found")));
                 var lacking = new List<string>();
@@ -530,7 +552,7 @@ public static class Issues
         foreach (var k in new[] { "lowq", "dubonly" })
             report.Kinds[k] = report.Kinds[k].OrderByDescending(r => r.Votes ?? 0).ThenBy(r => r.Title, StringComparer.Ordinal).ToList();
         report.Kinds["dupes"] = report.Kinds["dupes"].OrderByDescending(r => r.Wasted).ThenBy(r => PyLower(r.Title), StringComparer.Ordinal).ToList();
-        foreach (var k in new[] { "novideo", "unknownq", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "nodata", "samename", "mismatch" })
+        foreach (var k in new[] { "novideo", "unknownq", "realq", "yeardiff", "nonfilm", "noposter", "runtime", "fatitle", "origdiff", "nodata", "samename", "mismatch" })
             report.Kinds[k] = report.Kinds[k].OrderBy(r => PyLower(r.Title), StringComparer.Ordinal).ToList();
         report.Kinds["namediff"] = report.Kinds["namediff"].OrderBy(r => r.Sim).ThenBy(r => PyLower(r.Title), StringComparer.Ordinal).ToList(); // the most different names first
         report.Ignored = Kinds.Sum(k => report.Kinds[k].Count(r => r.Ignored));

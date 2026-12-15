@@ -352,6 +352,8 @@
                                 <TextBlock x:Name="RatingLabel" Style="{StaticResource CaptionTextBlockStyle}" />
                                 <Slider x:Name="RatingMin" Minimum="0" Maximum="9" StepFrequency="0.5" SmallChange="0.5" Value="0"
                                         ValueChanged="OnSliderChanged" />
+                                <Slider x:Name="RatingMax" Minimum="1" Maximum="10" StepFrequency="0.5" SmallChange="0.5" Value="10"
+                                        ValueChanged="OnSliderChanged" />
                                 <TextBlock x:Name="VotesLabel" Style="{StaticResource CaptionTextBlockStyle}" />
                                 <Slider x:Name="VotesMin" Minimum="0" Maximum="6" StepFrequency="1" SmallChange="1" Value="0"
                                         ValueChanged="OnSliderChanged" />
