@@ -19,7 +19,7 @@ public sealed class LibraryFilter
     public int? YMin, YMax;
     public double RMin, VMin, RtMin, McMin;
     /// <summary>The highest IMDb rating shown; 0 = no limit (RMin is the lowest).</summary>
-    public double RMax;
+    public double RMax, VMax, RtMax, McMax;   // the highest of each: 0 = no limit (the VMin and VMax of votes are powers of ten)
     public string Country = "", Lang = "";
     public (int Id, string Name)? Person;
 
@@ -34,7 +34,7 @@ public sealed class LibraryFilter
         foreach (var k in SetKeys) Set(k).Clear();
         Q = Country = Lang = "";
         YMin = YMax = null;
-        RMin = RMax = VMin = RtMin = McMin = 0;
+        RMin = RMax = VMin = VMax = RtMin = RtMax = McMin = McMax = 0;
         Person = null;
     }
 
@@ -52,8 +52,11 @@ public sealed class LibraryFilter
         o["rMin"] = RMin;
         if (RMax != 0) o["rMax"] = RMax;   // only when set, so a view without a limit is the same object as before
         o["vMin"] = VMin;
+        if (VMax != 0) o["vMax"] = VMax;
         o["rtMin"] = RtMin;
+        if (RtMax != 0) o["rtMax"] = RtMax;
         o["mcMin"] = McMin;
+        if (McMax != 0) o["mcMax"] = McMax;
         o["runtime"] = Strings(Runtime);
         o["res"] = Strings(Res);
         o["src"] = Strings(Src);
@@ -84,8 +87,11 @@ public sealed class LibraryFilter
         if (j.ContainsKey("rMin")) RMin = Num(j["rMin"]);
         if (j.ContainsKey("rMax")) RMax = Num(j["rMax"]);
         if (j.ContainsKey("vMin")) VMin = Num(j["vMin"]);
+        if (j.ContainsKey("vMax")) VMax = Num(j["vMax"]);
         if (j.ContainsKey("rtMin")) RtMin = Num(j["rtMin"]);
+        if (j.ContainsKey("rtMax")) RtMax = Num(j["rtMax"]);
         if (j.ContainsKey("mcMin")) McMin = Num(j["mcMin"]);
+        if (j.ContainsKey("mcMax")) McMax = Num(j["mcMax"]);
         if (j.ContainsKey("country")) Country = Text(j["country"]) ?? "";
         if (j.ContainsKey("lang")) Lang = Text(j["lang"]) ?? "";
         if (j.ContainsKey("person")) Person = PersonOf(j["person"]);
@@ -160,7 +166,7 @@ public sealed class LibraryFilter
         readonly Func<MovieFile, bool>[] tech;
         readonly int yMin, yMax, personId;
         readonly string personText;
-        readonly double rMin, rMax, votes, rtMin, mcMin;
+        readonly double rMin, rMax, votes, votesMax, rtMin, rtMax, mcMin, mcMax;
         readonly string country, lang;
 
         internal Pass(LibraryFilter f)
@@ -184,8 +190,11 @@ public sealed class LibraryFilter
             rMin = f.RMin;
             rMax = f.RMax;
             votes = f.VMin != 0 ? Math.Pow(10, f.VMin) : 0;
+            votesMax = f.VMax != 0 ? Math.Pow(10, f.VMax) : 0;
             rtMin = f.RtMin;
+            rtMax = f.RtMax;
             mcMin = f.McMin;
+            mcMax = f.McMax;
             country = f.Country;
             lang = f.Lang;
             personId = f.Person?.Id ?? 0;
@@ -218,8 +227,11 @@ public sealed class LibraryFilter
             if (rMin != 0 && !(m.Rating >= rMin)) return false;
             if (rMax != 0 && !(m.Rating <= rMax)) return false;
             if (votes != 0 && !(m.Votes >= votes)) return false;
+            if (votesMax != 0 && !(m.Votes <= votesMax)) return false;
             if (rtMin != 0 && !(m.Rt >= rtMin)) return false;
+            if (rtMax != 0 && !(m.Rt <= rtMax)) return false;
             if (mcMin != 0 && !(m.Mc >= mcMin)) return false;
+            if (mcMax != 0 && !(m.Mc <= mcMax)) return false;
             if (runtimes.Length > 0)
             {
                 bool ok = false;

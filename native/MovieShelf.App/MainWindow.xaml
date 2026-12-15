@@ -350,19 +350,13 @@
                         <Expander x:Name="SecScores" Tag="scores" Header="Ratings" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <StackPanel Spacing="2">
                                 <TextBlock x:Name="RatingLabel" Style="{StaticResource CaptionTextBlockStyle}" />
-                                <Slider x:Name="RatingMin" Minimum="0" Maximum="9" StepFrequency="0.5" SmallChange="0.5" Value="0"
-                                        ValueChanged="OnSliderChanged" />
-                                <Slider x:Name="RatingMax" Minimum="1" Maximum="10" StepFrequency="0.5" SmallChange="0.5" Value="10"
-                                        ValueChanged="OnSliderChanged" />
+                                <local:RangeSlider x:Name="RatingRange" Minimum="0" Maximum="10" Step="0.5" Changed="OnRatingRangeChanged" />
                                 <TextBlock x:Name="VotesLabel" Style="{StaticResource CaptionTextBlockStyle}" />
-                                <Slider x:Name="VotesMin" Minimum="0" Maximum="6" StepFrequency="1" SmallChange="1" Value="0"
-                                        ValueChanged="OnSliderChanged" />
+                                <local:RangeSlider x:Name="VotesRange" Minimum="0" Maximum="6" Step="1" Changed="OnRatingRangeChanged" />
                                 <TextBlock x:Name="RtLabel" Style="{StaticResource CaptionTextBlockStyle}" />
-                                <Slider x:Name="RtMin" Minimum="0" Maximum="100" StepFrequency="5" SmallChange="5" Value="0"
-                                        ValueChanged="OnSliderChanged" />
+                                <local:RangeSlider x:Name="RtRange" Minimum="0" Maximum="100" Step="5" Changed="OnRatingRangeChanged" />
                                 <TextBlock x:Name="McLabel" Style="{StaticResource CaptionTextBlockStyle}" />
-                                <Slider x:Name="McMin" Minimum="0" Maximum="100" StepFrequency="5" SmallChange="5" Value="0"
-                                        ValueChanged="OnSliderChanged" />
+                                <local:RangeSlider x:Name="McRange" Minimum="0" Maximum="100" Step="5" Changed="OnRatingRangeChanged" />
                             </StackPanel>
                         </Expander>
                         <Expander x:Name="SecRuntime" Tag="runtime" Header="Runtime" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">

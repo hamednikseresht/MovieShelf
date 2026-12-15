@@ -643,35 +643,37 @@ public sealed partial class MainWindow : Window
         Apply();
     }
 
-    void OnSliderChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    // the four score filters are each one track with two thumbs: the lowest on the left, the highest on the right (all the way right = no upper limit)
+    void OnRatingRangeChanged(object? sender, EventArgs e)
     {
-        if (restoring || McLabel == null || McMin == null) return;
-        if (RatingMax == null) return;
-        // the highest rating cannot be below the lowest: the slider that was not moved follows
-        if (RatingMax.Value < RatingMin.Value)
-        {
-            restoring = true;
-            try { if (ReferenceEquals(sender, RatingMax)) RatingMin.Value = RatingMax.Value; else RatingMax.Value = RatingMin.Value; }
-            finally { restoring = false; }
-        }
-        double max = RatingMax.Value >= RatingMax.Maximum ? 0 : RatingMax.Value;   // all the way right = no limit
-        if (F.RMin == RatingMin.Value && F.RMax == max && F.VMin == VotesMin.Value && F.RtMin == RtMin.Value && F.McMin == McMin.Value) return;
-        F.RMin = RatingMin.Value;
-        F.RMax = max;
-        F.VMin = VotesMin.Value;
-        F.RtMin = RtMin.Value;
-        F.McMin = McMin.Value;
+        if (restoring || McRange == null) return;
+        static double Top(RangeSlider r) => r.High >= r.Maximum ? 0 : r.High;
+        if (F.RMin == RatingRange.Low && F.RMax == Top(RatingRange) && F.VMin == VotesRange.Low && F.VMax == Top(VotesRange)
+            && F.RtMin == RtRange.Low && F.RtMax == Top(RtRange) && F.McMin == McRange.Low && F.McMax == Top(McRange)) return;
+        F.RMin = RatingRange.Low; F.RMax = Top(RatingRange);
+        F.VMin = VotesRange.Low; F.VMax = Top(VotesRange);
+        F.RtMin = RtRange.Low; F.RtMax = Top(RtRange);
+        F.McMin = McRange.Low; F.McMax = Top(McRange);
         UpdateRangeLabels();
         Apply();
     }
 
+    /// <summary>"6.0 – 8.0", "≥ 6.0", "≤ 8.0" or "any".</summary>
+    static string Span(double lo, double hi, Func<double, string> show, string any) =>
+        lo > 0 && hi > 0 ? $"{show(lo)} – {show(hi)}" : lo > 0 ? "≥ " + show(lo) : hi > 0 ? "≤ " + show(hi) : any;
+
     void UpdateRangeLabels()
     {
         string any = Loc.T("any");
-        RatingLabel.Text = Loc.T("IMDb rating") + ": " + (F.RMin > 0 && F.RMax > 0 ? $"{F.RMin:0.0} – {F.RMax:0.0}" : F.RMin > 0 ? $"≥ {F.RMin:0.0}" : F.RMax > 0 ? $"≤ {F.RMax:0.0}" : any);
-        VotesLabel.Text = Loc.T("Votes") + ": " + (F.VMin > 0 ? "≥ " + FmtVotes(Math.Pow(10, F.VMin)) : any);
-        RtLabel.Text = Loc.T("Rotten Tomatoes") + ": " + (F.RtMin > 0 ? $"≥ {F.RtMin:0}%" : any);
-        McLabel.Text = Loc.T("Metacritic") + ": " + (F.McMin > 0 ? $"≥ {F.McMin:0}" : any);
+        RatingLabel.Text = Loc.T("IMDb rating") + ": " + Span(F.RMin, F.RMax, v => $"{v:0.0}", any);
+        VotesLabel.Text = Loc.T("Votes") + ": " + Span(F.VMin, F.VMax, v => FmtVotes(Math.Pow(10, v)), any);
+        RtLabel.Text = Loc.T("Rotten Tomatoes") + ": " + Span(F.RtMin, F.RtMax, v => $"{v:0}%", any);
+        McLabel.Text = Loc.T("Metacritic") + ": " + Span(F.McMin, F.McMax, v => $"{v:0}", any);
+        foreach (var (r, what) in new[] { (RatingRange, "IMDb rating"), (VotesRange, "Votes"), (RtRange, "Rotten Tomatoes"), (McRange, "Metacritic") })
+        {
+            r.LowName = Loc.T("lowest") + " " + Loc.T(what);
+            r.HighName = Loc.T("highest") + " " + Loc.T(what);
+        }
     }
 
     void OnRegionChanged(object sender, SelectionChangedEventArgs e)
@@ -691,11 +693,10 @@ public sealed partial class MainWindow : Window
         restoring = true;
         YearMin.Value = F.YMin ?? double.NaN;
         YearMax.Value = F.YMax ?? double.NaN;
-        RatingMin.Value = F.RMin;
-        RatingMax.Value = F.RMax > 0 ? F.RMax : RatingMax.Maximum;
-        VotesMin.Value = F.VMin;
-        RtMin.Value = F.RtMin;
-        McMin.Value = F.McMin;
+        RatingRange.Set(F.RMin, F.RMax > 0 ? F.RMax : RatingRange.Maximum);
+        VotesRange.Set(F.VMin, F.VMax > 0 ? F.VMax : VotesRange.Maximum);
+        RtRange.Set(F.RtMin, F.RtMax > 0 ? F.RtMax : RtRange.Maximum);
+        McRange.Set(F.McMin, F.McMax > 0 ? F.McMax : McRange.Maximum);
         restoring = was;
         UpdateRangeLabels();
     }

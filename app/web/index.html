@@ -135,11 +135,10 @@
     </details>
     <details class="sec" data-sec="scores" open>
       <summary><span data-i18n>Ratings</span><span class="n" data-n="scores"></span></summary>
-      <div class="slider"><label for="rMin" data-i18n>IMDb rating</label><output id="rMinLbl" for="rMin" data-i18n>any</output><input id="rMin" type="range" min="0" max="9" step="0.5" value="0"></div>
-      <div class="slider"><label for="rMax" data-i18n>IMDb rating up to</label><output id="rMaxLbl" for="rMax" data-i18n>any</output><input id="rMax" type="range" min="1" max="10" step="0.5" value="10"></div>
-      <div class="slider"><label for="vMin" data-i18n>Votes</label><output id="vMinLbl" for="vMin" data-i18n>any</output><input id="vMin" type="range" min="0" max="6" step="1" value="0"></div>
-      <div class="slider"><label for="rtMin"><span data-ico="rt"></span> Rotten Tomatoes</label><output id="rtMinLbl" for="rtMin" data-i18n>any</output><input id="rtMin" type="range" min="0" max="100" step="5" value="0"></div>
-      <div class="slider"><label for="mcMin"><span data-ico="mc"></span> Metacritic</label><output id="mcMinLbl" for="mcMin" data-i18n>any</output><input id="mcMin" type="range" min="0" max="100" step="5" value="0"></div>
+      <div class="slider range"><label for="rMin" data-i18n>IMDb rating</label><output id="rLbl" for="rMin rMax" data-i18n>any</output><span class="rr" id="rr-r"><input id="rMin" type="range" min="0" max="10" step="0.5" value="0" aria-label="Lowest"><input id="rMax" type="range" min="0" max="10" step="0.5" value="10" aria-label="Highest"></span></div>
+      <div class="slider range"><label for="vMin" data-i18n>Votes</label><output id="vLbl" for="vMin vMax" data-i18n>any</output><span class="rr" id="rr-v"><input id="vMin" type="range" min="0" max="6" step="1" value="0" aria-label="Lowest"><input id="vMax" type="range" min="0" max="6" step="1" value="6" aria-label="Highest"></span></div>
+      <div class="slider range"><label for="rtMin"><span data-ico="rt"></span> Rotten Tomatoes</label><output id="rtLbl" for="rtMin rtMax" data-i18n>any</output><span class="rr" id="rr-rt"><input id="rtMin" type="range" min="0" max="100" step="5" value="0" aria-label="Lowest"><input id="rtMax" type="range" min="0" max="100" step="5" value="100" aria-label="Highest"></span></div>
+      <div class="slider range"><label for="mcMin"><span data-ico="mc"></span> Metacritic</label><output id="mcLbl" for="mcMin mcMax" data-i18n>any</output><span class="rr" id="rr-mc"><input id="mcMin" type="range" min="0" max="100" step="5" value="0" aria-label="Lowest"><input id="mcMax" type="range" min="0" max="100" step="5" value="100" aria-label="Highest"></span></div>
     </details>
     <details class="sec" data-sec="runtime">
       <summary><span data-i18n>Runtime</span><span class="n" data-n="runtime"></span></summary>

@@ -212,6 +212,17 @@ body.firstrun > *:not(#modal):not(#cfm):not(#toasts):not(#alerts):not(script) { 
 .slider label { font-size: 13px; }
 .slider output { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .slider input { grid-column: 1 / -1; width: 100%; }
+/* one track with two thumbs (the rating filter): two range inputs on top of each other, only the thumbs take the mouse */
+.slider .rr { grid-column: 1 / -1; position: relative; height: 22px; --lo: 0%; --hi: 100%; }
+.slider .rr::before { content: ""; position: absolute; left: 8px; right: 8px; top: 9px; height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--input) var(--lo), var(--primary) var(--lo), var(--primary) var(--hi), var(--input) var(--hi)); }
+.slider .rr input { position: absolute; left: 0; top: 0; margin: 0; height: 22px; background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.slider .rr input::-webkit-slider-runnable-track { background: transparent; height: 22px; }
+.slider .rr input::-moz-range-track { background: transparent; }
+.slider .rr input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%;
+  background: var(--background); border: 2px solid var(--primary); cursor: pointer; }
+.slider .rr input::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--background); border: 2px solid var(--primary); cursor: pointer; }
+.slider .rr input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--ring); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip { border: 1px solid var(--input); background: var(--background); color: var(--foreground); border-radius: var(--radius-sm); padding: 0 10px; min-height: 30px; font-size: 13px; cursor: pointer; user-select: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s, border-color .15s; }
 .chip:hover { background: var(--accent); }

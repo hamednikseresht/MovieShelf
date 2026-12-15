@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.19 (2026-12-15)
+
+- The IMDb rating, Votes, Rotten Tomatoes and Metacritic filters are now a range: one line with two thumbs, the lowest on the left and the
+  highest on the right, instead of "at least" only. All the way right means no upper limit. Both apps; saved views keep both limits.
+
 ## 1.0.18 (2026-12-15)
 
 - New in Problems → Other: **Original name**. It lists movies whose file name matches the film's original title but not the name IMDb uses

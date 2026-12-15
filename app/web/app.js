@@ -95,7 +95,9 @@ const inKind = m => KIND === 'all' || (KIND === 'series') === isSeries(m);
 const yearSpan = m => !m.year ? '' : isSeries(m) && m.endyear && m.endyear !== m.year ? `${m.year}–${m.endyear}` : String(m.year);
 const COLLAPSED = new Set();  // 'group:label' of collapsed group headers
 const SET_KEYS = ['status', 'genre', 'decade', 'runtime', 'res', 'src', 'tech', 'type'];
-const F = { q: '', status: new Set(), genre: new Set(), decade: new Set(), yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, rtMin: 0, mcMin: 0, runtime: new Set(), res: new Set(), src: new Set(), tech: new Set(), type: new Set(), country: '', lang: '', person: null };
+const F = { q: '', status: new Set(), genre: new Set(), decade: new Set(), yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, vMax: 0, rtMin: 0, rtMax: 0, mcMin: 0, mcMax: 0, runtime: new Set(), res: new Set(), src: new Set(), tech: new Set(), type: new Set(), country: '', lang: '', person: null };
+// the four score filters, each one track with two thumbs: [key, lowest, highest, top of the track, how a value is shown]; all the way right = no upper limit
+const RANGES = [['r', 'rMin', 'rMax', 10, v => v], ['v', 'vMin', 'vMax', 6, v => fmtVotes(Math.pow(10, v))], ['rt', 'rtMin', 'rtMax', 100, v => v + '%'], ['mc', 'mcMin', 'mcMax', 100, v => v]];
 
 // ---------------- data ----------------
 async function load(keepScroll) {
@@ -179,13 +181,9 @@ function restoreFilters() {
 }
 function applyFilterObject(o) {
   for (const k of SET_KEYS) if (Array.isArray(o[k])) F[k] = new Set(o[k].map(String));
-  for (const k of ['yMin', 'yMax', 'rMin', 'rMax', 'vMin', 'rtMin', 'mcMin', 'country', 'lang', 'person']) if (k in o) F[k] = o[k];
+  for (const k of ['yMin', 'yMax', 'rMin', 'rMax', 'vMin', 'vMax', 'rtMin', 'rtMax', 'mcMin', 'mcMax', 'country', 'lang', 'person']) if (k in o) F[k] = o[k];
   $('#yMin').value = F.yMin || ''; $('#yMax').value = F.yMax || '';
-  $('#rMin').value = F.rMin; $('#rMinLbl').textContent = F.rMin || tr('any');
-  $('#rMax').value = F.rMax || 10; $('#rMaxLbl').textContent = F.rMax || tr('any');
-  $('#vMin').value = F.vMin; $('#vMinLbl').textContent = F.vMin ? fmtVotes(Math.pow(10, F.vMin)) : tr('any');
-  $('#rtMin').value = F.rtMin; $('#rtMinLbl').textContent = F.rtMin ? F.rtMin + '%' : tr('any');
-  $('#mcMin').value = F.mcMin; $('#mcMinLbl').textContent = F.mcMin || tr('any');
+  rangesSync();
 }
 
 function apply(keep = 0) {
@@ -212,8 +210,11 @@ function apply(keep = 0) {
     if (F.rMin && !(m.rating >= F.rMin)) return false;
     if (F.rMax && !(m.rating <= F.rMax)) return false;
     if (F.vMin && !(m.votes >= Math.pow(10, F.vMin))) return false;
+    if (F.vMax && !(m.votes <= Math.pow(10, F.vMax))) return false;
     if (F.rtMin && !(m.rt >= F.rtMin)) return false;
+    if (F.rtMax && !(m.rt <= F.rtMax)) return false;
     if (F.mcMin && !(m.mc >= F.mcMin)) return false;
+    if (F.mcMax && !(m.mc <= F.mcMax)) return false;
     if (F.runtime.size && !runtimeOk(m)) return false;
     if (F.res.size && !m.files.some(f => F.res.has(f.res))) return false;
     if (F.src.size && !m.files.some(f => F.src.has(String(f.src)))) return false;
@@ -355,15 +356,18 @@ function renderActive() {
   if (F.rMin) tags.push(['rMin', `IMDb ≥ ${F.rMin}`]);
   if (F.rMax) tags.push(['rMax', `IMDb ≤ ${F.rMax}`]);
   if (F.vMin) tags.push(['vMin', `votes ≥ ${fmtVotes(Math.pow(10, F.vMin))}`]);
+  if (F.vMax) tags.push(['vMax', `votes ≤ ${fmtVotes(Math.pow(10, F.vMax))}`]);
   if (F.rtMin) tags.push(['rtMin', `Rotten Tomatoes ≥ ${F.rtMin}%`]);
+  if (F.rtMax) tags.push(['rtMax', `Rotten Tomatoes ≤ ${F.rtMax}%`]);
   if (F.mcMin) tags.push(['mcMin', `Metacritic ≥ ${F.mcMin}`]);
+  if (F.mcMax) tags.push(['mcMax', `Metacritic ≤ ${F.mcMax}`]);
   if (F.country) tags.push(['country', F.country]);
   if (F.lang) tags.push(['lang', F.lang]);
   ACTIVE_LABELS = tags.map(t => t[1]);
   const cnt = {};
   const bump = (sec, n = 1) => n && (cnt[sec] = (cnt[sec] || 0) + n);
   for (const [k, sec] of Object.entries({ status: 'library', genre: 'genre', decade: 'year', runtime: 'runtime', res: 'quality', src: 'quality', tech: 'quality', type: 'type' })) bump(sec, F[k].size);
-  bump('year', +!!(F.yMin || F.yMax)); bump('scores', +!!F.rMin + +!!F.rMax + +!!F.vMin + +!!F.rtMin + +!!F.mcMin); bump('region', +!!F.country + +!!F.lang);
+  bump('year', +!!(F.yMin || F.yMax)); bump('scores', +!!F.rMin + +!!F.rMax + +!!F.vMin + +!!F.vMax + +!!F.rtMin + +!!F.rtMax + +!!F.mcMin + +!!F.mcMax); bump('region', +!!F.country + +!!F.lang);
   $$('.n[data-n]').forEach(el => { el.textContent = cnt[el.dataset.n] || ''; });
   $('#active').innerHTML = tags.map(([k, l, ic]) => `<span class="tag">${ic || ''}${esc(l)}<button type="button" data-rm="${esc(k)}" aria-label="Remove filter ${esc(l)}">${I('x', 'sm')}</button></span>`).join('');
 }
@@ -1639,25 +1643,33 @@ try { if (localStorage.getItem('sideOff')) { $('.layout').classList.add('side-of
 $('#scrim').addEventListener('click', () => toggleSide(false));
 $('#yMin').addEventListener('change', e => { F.yMin = +e.target.value || null; apply(); });
 $('#yMax').addEventListener('change', e => { F.yMax = +e.target.value || null; apply(); });
-// the highest rating cannot be below the lowest: the slider that was not moved follows; all the way right = no limit
-function ratingRange(moved) {
-  let lo = +$('#rMin').value, hi = +$('#rMax').value;
-  if (hi < lo) { if (moved === 'rMax') { lo = hi; $('#rMin').value = lo; } else { hi = lo; $('#rMax').value = hi; } }
-  F.rMin = lo; F.rMax = hi >= 10 ? 0 : hi;
-  $('#rMinLbl').textContent = F.rMin ? F.rMin : tr('any'); $('#rMaxLbl').textContent = F.rMax ? F.rMax : tr('any');
+// the label and the filled part of a track with two thumbs
+function rangeLbl([k, lo, hi, top, show]) {
+  const a = F[lo], z = F[hi];
+  $('#' + k + 'Lbl').textContent = a && z ? `${show(a)} – ${show(z)}` : a ? `≥ ${show(a)}` : z ? `≤ ${show(z)}` : tr('any');
+  const rr = $('#rr-' + k);
+  rr.style.setProperty('--lo', (+$('#' + lo).value / top * 100) + '%'); rr.style.setProperty('--hi', (+$('#' + hi).value / top * 100) + '%');
+}
+// the thumbs and labels show F (a restored view, a reset, a removed tag)
+function rangesSync() {
+  for (const r of RANGES) { $('#' + r[1]).value = F[r[1]]; $('#' + r[2]).value = F[r[2]] || r[3]; rangeLbl(r); }
+}
+// the highest cannot be below the lowest: the thumb that was not moved follows
+function rangeMoved(r, moved) {
+  const [, lo, hi, top] = r;
+  let a = +$('#' + lo).value, z = +$('#' + hi).value;
+  if (z < a) { if (moved === hi) { a = z; $('#' + lo).value = a; } else { z = a; $('#' + hi).value = z; } }
+  F[lo] = a; F[hi] = z >= top ? 0 : z;
+  rangeLbl(r);
   apply();
 }
-$('#rMin').addEventListener('input', () => ratingRange('rMin'));
-$('#rMax').addEventListener('input', () => ratingRange('rMax'));
-$('#vMin').addEventListener('input', e => { F.vMin = +e.target.value; $('#vMinLbl').textContent = F.vMin ? fmtVotes(Math.pow(10, F.vMin)) : tr('any'); apply(); });
-for (const k of ['rtMin', 'mcMin']) $('#' + k).addEventListener('input', e => { F[k] = +e.target.value; $(`#${k}Lbl`).textContent = F[k] ? F[k] + (k === 'rtMin' ? '%' : '') : tr('any'); apply(); });
+for (const r of RANGES) for (const id of [r[1], r[2]]) $('#' + id).addEventListener('input', () => rangeMoved(r, id));
 $('#f-country').addEventListener('change', e => { F.country = e.target.value; apply(); });
 $('#f-lang').addEventListener('change', e => { F.lang = e.target.value; apply(); });
 function resetFilters() {
   for (const k of ['status', 'genre', 'decade', 'runtime', 'res', 'src', 'tech', 'type']) F[k].clear();
-  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, rtMin: 0, mcMin: 0, country: '', lang: '', person: null });
-  $('#q').value = ''; $('#yMin').value = ''; $('#yMax').value = ''; $('#rMin').value = 0; $('#rMax').value = 10; $('#vMin').value = 0; $('#rtMin').value = 0; $('#mcMin').value = 0;
-  $$('#rMinLbl, #rMaxLbl, #vMinLbl, #rtMinLbl, #mcMinLbl').forEach(e => e.textContent = tr('any'));
+  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, vMax: 0, rtMin: 0, rtMax: 0, mcMin: 0, mcMax: 0, country: '', lang: '', person: null });
+  $('#q').value = ''; $('#yMin').value = ''; $('#yMax').value = ''; rangesSync();
   buildFacets(); apply();
 }
 $('#reset').addEventListener('click', resetFilters);
@@ -1680,10 +1692,7 @@ $('#active').addEventListener('click', e => {
   if (k.startsWith('q:')) { F.q = F.q.replace(k.slice(2), '').replace(/\s+/g, ' ').trim(); $('#q').value = F.q; return apply(); }
   if (k === 'person') F.person = null;
   else if (k === 'year') { F.yMin = F.yMax = null; $('#yMin').value = $('#yMax').value = ''; }
-  else if (k === 'rMin') { F.rMin = 0; $('#rMin').value = 0; $('#rMinLbl').textContent = tr('any'); }
-  else if (k === 'rMax') { F.rMax = 0; $('#rMax').value = 10; $('#rMaxLbl').textContent = tr('any'); }
-  else if (k === 'vMin') { F.vMin = 0; $('#vMin').value = 0; $('#vMinLbl').textContent = tr('any'); }
-  else if (k === 'rtMin' || k === 'mcMin') { F[k] = 0; $('#' + k).value = 0; $(`#${k}Lbl`).textContent = tr('any'); }
+  else if (RANGES.some(r => r[1] === k || r[2] === k)) { F[k] = 0; rangesSync(); }
   else if (k === 'country' || k === 'lang') F[k] = '';
   else { const [kk, ...v] = k.split(':'); F[kk].delete(v.join(':')); }
   buildFacets(); apply();
@@ -2477,7 +2486,7 @@ function renderViews() {
 function applyView(v) {
   const s = v.state;
   for (const k of SET_KEYS) F[k].clear();
-  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, rtMin: 0, mcMin: 0, country: '', lang: '', person: null });
+  Object.assign(F, { q: '', yMin: null, yMax: null, rMin: 0, rMax: 0, vMin: 0, vMax: 0, rtMin: 0, rtMax: 0, mcMin: 0, mcMax: 0, country: '', lang: '', person: null });
   applyFilterObject({ ...s.F, q: s.F?.q || '' });
   F.q = s.F?.q || ''; $('#q').value = F.q;
   if (s.sort && [...$('#sort').options].some(o => o.value === s.sort)) $('#sort').value = s.sort;

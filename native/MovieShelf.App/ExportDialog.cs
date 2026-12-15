@@ -51,10 +51,14 @@ public sealed partial class MainWindow
         l.AddRange(On(type, o => Loc.T(o.Label)));
         double yMin = double.IsNaN(YearMin.Value) ? 0 : YearMin.Value, yMax = double.IsNaN(YearMax.Value) ? 0 : YearMax.Value;
         if (yMin != 0 || yMax != 0) l.Add($"{(yMin != 0 ? Trim(yMin) : "…")}–{(yMax != 0 ? Trim(yMax) : "…")}");
-        if (RatingMin.Value > 0) l.Add($"IMDb ≥ {Trim(RatingMin.Value)}");
-        if (VotesMin.Value > 0) l.Add($"votes ≥ {FmtVotes(Math.Pow(10, VotesMin.Value))}");
-        if (RtMin.Value > 0) l.Add($"Rotten Tomatoes ≥ {Trim(RtMin.Value)}%");
-        if (McMin.Value > 0) l.Add($"Metacritic ≥ {Trim(McMin.Value)}");
+        if (RatingRange.Low > 0) l.Add($"IMDb ≥ {Trim(RatingRange.Low)}");
+        if (RatingRange.High < RatingRange.Maximum) l.Add($"IMDb ≤ {Trim(RatingRange.High)}");
+        if (VotesRange.Low > 0) l.Add($"votes ≥ {FmtVotes(Math.Pow(10, VotesRange.Low))}");
+        if (VotesRange.High < VotesRange.Maximum) l.Add($"votes ≤ {FmtVotes(Math.Pow(10, VotesRange.High))}");
+        if (RtRange.Low > 0) l.Add($"Rotten Tomatoes ≥ {Trim(RtRange.Low)}%");
+        if (RtRange.High < RtRange.Maximum) l.Add($"Rotten Tomatoes ≤ {Trim(RtRange.High)}%");
+        if (McRange.Low > 0) l.Add($"Metacritic ≥ {Trim(McRange.Low)}");
+        if (McRange.High < McRange.Maximum) l.Add($"Metacritic ≤ {Trim(McRange.High)}");
         if (country.Length > 0) l.Add(country);
         if (language.Length > 0) l.Add(language);
         return l;

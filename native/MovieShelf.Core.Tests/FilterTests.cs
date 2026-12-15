@@ -152,6 +152,16 @@ public class FilterTests
         Assert.True(Pass(F(f => f.RMax = 5), M(m => m.Rating = 4.2)));
         Assert.False(Pass(F(f => f.RMax = 5), plain));
         Assert.True(Pass(F(f => f.RMin = 6), M(m => m.Rating = 9.9)));   // no upper limit
+        // the same for votes (a power of ten), Rotten Tomatoes and Metacritic
+        Assert.True(Pass(F(f => { f.VMin = 3; f.VMax = 5; }), M(m => m.Votes = 50000)));
+        Assert.False(Pass(F(f => { f.VMin = 3; f.VMax = 5; }), M(m => m.Votes = 100001)));
+        Assert.False(Pass(F(f => { f.VMin = 3; f.VMax = 5; }), M(m => m.Votes = 999)));
+        Assert.True(Pass(F(f => { f.RtMin = 40; f.RtMax = 80; }), M(m => m.Rt = 80)));
+        Assert.False(Pass(F(f => { f.RtMin = 40; f.RtMax = 80; }), M(m => m.Rt = 85)));
+        Assert.False(Pass(F(f => f.RtMax = 80), plain));
+        Assert.True(Pass(F(f => { f.McMin = 50; f.McMax = 70; }), M(m => m.Mc = 60)));
+        Assert.False(Pass(F(f => { f.McMin = 50; f.McMax = 70; }), M(m => m.Mc = 71)));
+        Assert.True(Pass(F(f => f.McMin = 50), M(m => m.Mc = 99)));   // no upper limit
         Assert.False(Pass(F(f => f.VMin = 4), M(m => m.Votes = 9999)));
         Assert.True(Pass(F(f => f.VMin = 4), M(m => m.Votes = 10000)));
         Assert.False(Pass(F(f => f.RtMin = 60), plain));

@@ -237,8 +237,11 @@ public sealed partial class MainWindow
         if (F.RMin != 0) tags.Add(("rMin", $"IMDb ≥ {F.RMin}", null));
         if (F.RMax != 0) tags.Add(("rMax", $"IMDb ≤ {F.RMax}", null));
         if (F.VMin != 0) tags.Add(("vMin", $"{Loc.T("votes")} ≥ {FmtVotes(Math.Pow(10, F.VMin))}", null));
+        if (F.VMax != 0) tags.Add(("vMax", $"{Loc.T("votes")} ≤ {FmtVotes(Math.Pow(10, F.VMax))}", null));
         if (F.RtMin != 0) tags.Add(("rtMin", $"Rotten Tomatoes ≥ {F.RtMin}%", null));
+        if (F.RtMax != 0) tags.Add(("rtMax", $"Rotten Tomatoes ≤ {F.RtMax}%", null));
         if (F.McMin != 0) tags.Add(("mcMin", $"Metacritic ≥ {F.McMin}", null));
+        if (F.McMax != 0) tags.Add(("mcMax", $"Metacritic ≤ {F.McMax}", null));
         if (F.Country.Length > 0) tags.Add(("country", F.Country, null));
         if (F.Lang.Length > 0) tags.Add(("lang", F.Lang, null));
 
@@ -265,7 +268,7 @@ public sealed partial class MainWindow
         var n = new Dictionary<string, int>();
         foreach (var (key, sec) in SectionOf) n[sec] = n.GetValueOrDefault(sec) + F.Set(key).Count;
         n["year"] = n.GetValueOrDefault("year") + (F.YMin != null || F.YMax != null ? 1 : 0);
-        n["scores"] = (F.RMin != 0 ? 1 : 0) + (F.RMax != 0 ? 1 : 0) + (F.VMin != 0 ? 1 : 0) + (F.RtMin != 0 ? 1 : 0) + (F.McMin != 0 ? 1 : 0);
+        n["scores"] = (F.RMin != 0 ? 1 : 0) + (F.RMax != 0 ? 1 : 0) + (F.VMin != 0 ? 1 : 0) + (F.VMax != 0 ? 1 : 0) + (F.RtMin != 0 ? 1 : 0) + (F.RtMax != 0 ? 1 : 0) + (F.McMin != 0 ? 1 : 0) + (F.McMax != 0 ? 1 : 0);
         n["region"] = (F.Country.Length > 0 ? 1 : 0) + (F.Lang.Length > 0 ? 1 : 0);
         foreach (var (box, label) in new[] { (SecLibrary, "Library"), (SecGenre, "Genre"), (SecYear, "Year"), (SecScores, "Ratings"), (SecRuntime, "Runtime"), (SecQuality, "Quality"), (SecType, "Type"), (RegionExpander, "Country & language") })
         {
@@ -293,8 +296,11 @@ public sealed partial class MainWindow
             case "rMin": F.RMin = 0; break;
             case "rMax": F.RMax = 0; break;
             case "vMin": F.VMin = 0; break;
+            case "vMax": F.VMax = 0; break;
             case "rtMin": F.RtMin = 0; break;
+            case "rtMax": F.RtMax = 0; break;
             case "mcMin": F.McMin = 0; break;
+            case "mcMax": F.McMax = 0; break;
             case "country": F.Country = ""; break;
             case "lang": F.Lang = ""; break;
             default:

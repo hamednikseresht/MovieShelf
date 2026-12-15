@@ -265,7 +265,7 @@ public sealed partial class MainWindow
         Check("view: sets", F.Status.Contains("unwatched") && F.Genre.Contains("Drama") && F.Decade.Contains("1990") && F.Runtime.Contains("120") && F.Res.Contains("1080p") && F.Type.Contains("movie"));
         Check("view: checks shown", status.Find(o => o.Key == "unwatched")!.IsChecked && genre.Find(o => o.Key == "Drama")!.IsChecked);
         Check("view: year boxes", YearMin.Value == 1990 && YearMax.Value == 2005, $"{YearMin.Value} {YearMax.Value}");
-        Check("view: sliders", RatingMin.Value == 7.5 && VotesMin.Value == 4 && RtMin.Value == 60, $"{RatingMin.Value} {VotesMin.Value} {RtMin.Value}");
+        Check("view: sliders", RatingRange.Low == 7.5 && VotesRange.Low == 4 && RtRange.Low == 60, $"{RatingRange.Low} {VotesRange.Low} {RtRange.Low}");
         Check("view: labels", RatingLabel.Text.Contains("7.5") && VotesLabel.Text.Contains("10k"), RatingLabel.Text + " / " + VotesLabel.Text);
         Check("view: sort", sortKey == "votes" && reverse && ((ComboBoxItem)SortBox.SelectedItem).Tag as string == "votes" && ReverseBtn.IsChecked == true);
         Check("view: group", groupKey == "decade" && ((ComboBoxItem)GroupBox.SelectedItem).Tag as string == "decade");
@@ -430,7 +430,7 @@ public sealed partial class MainWindow
         await Shot(dir, "m-tags", Root);
         foreach (var k in new[] { "person", "rMin", "vMin", "rtMin", "mcMin", "year", "status:top" }) RemoveTag(k);
         await Task.Delay(300);
-        Check("tags: remove", F.Person == null && F.RMin == 0 && RatingMin.Value == 0 && F.YMin == null && double.IsNaN(YearMin.Value) && F.Status.Count == 0, Texts(ActiveTags));
+        Check("tags: remove", F.Person == null && F.RMin == 0 && RatingRange.Low == 0 && F.YMin == null && double.IsNaN(YearMin.Value) && F.Status.Count == 0, Texts(ActiveTags));
         RemoveTag("genre:Comedy");
         await Task.Delay(300);
         Check("tags: gone", ActiveTags.Children.Count == 0 && (string)SecGenre.Header == "Genre");
@@ -960,7 +960,7 @@ public sealed partial class MainWindow
     void CheckPrefsRead()
     {
         Check("restart: filters back", F.Genre.Contains("Drama") && F.Decade.Contains("1990") && F.YMin == 1991 && F.RMin == 7 && F.Lang == "English", F.ToJson().ToJsonString());
-        Check("restart: controls show them", YearMin.Value == 1991 && RatingMin.Value == 7 && genre.Find(o => o.Key == "Drama")?.IsChecked == true);
+        Check("restart: controls show them", YearMin.Value == 1991 && RatingRange.Low == 7 && genre.Find(o => o.Key == "Drama")?.IsChecked == true);
         Check("restart: tags show them", Texts(ActiveTags).Contains("Drama") && Texts(ActiveTags).Contains("IMDb ≥ 7"), Texts(ActiveTags));
         Check("restart: search text not kept", F.Q.Length == 0 && SearchBox.Text.Length == 0);
         Check("restart: results filtered", view.Count > 0 && view.All(m => m.Genres.Contains("Drama") && m.Decade == 1990), view.Count.ToString());
