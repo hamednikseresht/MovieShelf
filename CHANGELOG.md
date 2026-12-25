@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.22 (2026-12-25)
+
+- **Screen readers** now say the title and year of a movie card or table row, and the name of the icon buttons (search tips, AI search,
+  language, theme, poster grid, table, reverse order), in English and Persian. Windows app.
+- **Setup:** "Full (recommended)" is no longer cut off, and the "Close MovieShelf" button has more room.
+
 ## 1.0.21 (2026-12-25)
 
 - **Ask before large downloads.** The app now asks before it downloads the IMDb data or ffprobe, shows the size, and says to wait if the

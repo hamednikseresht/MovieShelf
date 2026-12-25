@@ -214,8 +214,8 @@ class SystemPage : Page
         runRow = Row(L.T("MovieShelf running", "اجرای MovieShelf"), 5);
         libRow = Row(L.T("Existing library", "کتابخانه موجود"), 6);
         pyRow = Row(L.T("Older MovieShelf (Python)", "نسخه قدیمی MovieShelf (پایتون)"), 7);
-        runRow.Reserve = Ui.S(128);
-        closeBtn = Add(new FlatBtn { Text = L.T("Close &MovieShelf", "بستن MovieShelf"), Visible = false }, AreaW - 120, 5 * 42 + 4, 120, 32);
+        runRow.Reserve = Ui.S(148);
+        closeBtn = Add(new FlatBtn { Text = L.T("Close &MovieShelf", "بستن MovieShelf"), Visible = false }, AreaW - 140, 5 * 42 + 4, 140, 32);
         closeBtn.Click += (o, e) => CloseApp();
         var again = Add(new FlatBtn { Text = L.T("Check &again", "بررسی دوباره") }, 0, 8 * 42 + 4, 130, 32);
         again.Click += (o, e) => Run();
@@ -484,10 +484,10 @@ class ComponentsPage : Page
 
     public override void Build()
     {
-        Type("full", L.T("Full (recommended)", "کامل (پیشنهادی)"), 0, 178);
-        Type("typical", L.T("Typical", "معمولی"), 186, 118);
-        Type("minimal", L.T("Minimal", "حداقلی"), 312, 118);
-        Type("custom", L.T("Custom", "سفارشی"), 438, 122);
+        Type("full", L.T("Full (recommended)", "کامل (پیشنهادی)"), 0, 198);
+        Type("typical", L.T("Typical", "معمولی"), 205, 113);
+        Type("minimal", L.T("Minimal", "حداقلی"), 325, 113);
+        Type("custom", L.T("Custom", "سفارشی"), 445, 115);
 
         int y = 56;
         Row("app", L.T("MovieShelf application", "برنامه MovieShelf"), L.T("The program itself. Always installed.", "خود برنامه. همیشه نصب می‌شود."), y, true);

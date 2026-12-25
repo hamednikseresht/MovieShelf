@@ -40,6 +40,8 @@ public sealed class MovieItem : INotifyPropertyChanged
     public double CardW => CardWidth;
     public double CardH => CardWidth * 1.5;
     public string Title => M.TitleIn(TitleLang);
+    /// <summary>What a screen reader says for the card or row (without this it reads the class name).</summary>
+    public override string ToString() => M.Year != null ? $"{Title}, {M.Year}" : Title;
     // under a translated title, the title it replaces
     public string Sub => Title != M.Display ? M.Display : M.Orig != null && Movie.Fold(M.Orig) != Movie.Fold(M.Display) ? M.Orig : M.PersianTitle ?? "";
     public string? SubTip => Sub.Length > 0 ? Sub : null;

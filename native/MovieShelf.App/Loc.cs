@@ -101,6 +101,11 @@ public static partial class Loc
         {
             var tip = ToolTipService.GetToolTip(fe);
             if (tip is string ts && ts.Length > 0) ToolTipService.SetToolTip(fe, Pick(fe, "Tip", ts));
+            // a button that shows only an icon (or "FA") is named after its tooltip, for screen readers
+            if (fe is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase button && (button.Content is not string text || text.Length <= 2)
+                && fe is not AppBarButton and not AppBarToggleButton
+                && ToolTipService.GetToolTip(fe) is string name && name.Length > 0)
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(fe, name);
         }
         switch (root)
         {
