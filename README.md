@@ -2,11 +2,9 @@
 
 <img src="docs/images/banner.png" alt="MovieShelf" width="100%">
 
-# 🎬 MovieShelf
+### Turn a folder of movie files into a library you can search, sort and trust.
 
-### Your whole movie collection in one fast, offline window.
-
-Posters ⭐ IMDb ratings 🔎 instant search 🧹 duplicate and quality checks 🗂️ collections 🌍 English + فارسی
+Posters · IMDb ratings · instant search · duplicate and quality checks · English and فارسی · works offline
 
 [![Release](https://img.shields.io/github/v/release/hamednikseresht/MovieShelf?style=for-the-badge&color=ffbd1f)](https://github.com/hamednikseresht/MovieShelf/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/hamednikseresht/MovieShelf/total?style=for-the-badge&color=2ea44f)](https://github.com/hamednikseresht/MovieShelf/releases)
@@ -20,11 +18,34 @@ Posters ⭐ IMDb ratings 🔎 instant search 🧹 duplicate and quality checks �
 **[📖 Full guide](docs/GUIDE.md)** ·
 **[💬 Ask a question](https://github.com/hamednikseresht/MovieShelf/issues)**
 
-<img src="docs/images/demo.gif" alt="MovieShelf install and first start" width="720">
+<img src="docs/images/demo.gif" alt="MovieShelf: browsing, searching, movie details, duplicates, renaming, statistics, Persian and dark theme" width="100%">
 
 </div>
 
 ---
+
+## 📸 A closer look
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/screens/library.jpg" alt="Poster library with filters"><br><b>Your library</b>: posters, ratings, quality badges, filters</td>
+<td width="50%"><img src="docs/images/screens/movie.jpg" alt="Movie details"><br><b>Movie details</b>: plot, cast, your stars and notes</td>
+</tr>
+<tr>
+<td><img src="docs/images/screens/search.jpg" alt="Search by year and rating"><br><b>Search language</b>: <code>year:1920-1929 rating:&gt;8</code></td>
+<td><img src="docs/images/screens/duplicates.jpg" alt="Duplicate movies"><br><b>Duplicates</b>: see which copy to keep</td>
+</tr>
+<tr>
+<td><img src="docs/images/screens/rename.jpg" alt="Rename plan"><br><b>Rename</b>: preview old and new names, undo after</td>
+<td><img src="docs/images/screens/statistics.jpg" alt="Statistics"><br><b>Statistics</b>: decades, genres, directors, quality</td>
+</tr>
+<tr>
+<td><img src="docs/images/screens/persian.jpg" alt="Persian right-to-left layout"><br><b>فارسی</b>: full right-to-left layout</td>
+<td><img src="docs/images/screens/dark.jpg" alt="Dark theme"><br><b>Dark theme</b></td>
+</tr>
+</table>
+
+<sub>The screenshots use a sample library of classic films with public-domain posters from Wikimedia.</sub>
 
 ## ✨ What is MovieShelf?
 
@@ -117,13 +138,11 @@ The first run creates a private Python environment (no changes to your system Py
 - **Translate** plots into Persian or any language
 - Works with **Anthropic (Claude), OpenAI, DeepSeek, Google (Gemini)** or **Ollama** on your own PC. Set it up in **Settings → AI** ([guide](docs/GUIDE.md#ai-features-optional))
 
-## 📸 Screenshots
+## 🧙 Setup and first start
 
-| First start | Load list |
-|:--:|:--:|
-| <img src="docs/images/first-run.png" width="360"> | <img src="docs/images/load-list-choose.png" width="360"> |
-| **Install wizard** | **Install options** |
-| <img src="docs/images/setup-welcome.png" width="360"> | <img src="docs/images/setup-components.png" width="360"> |
+| Install wizard | Install options | First start |
+|:--:|:--:|:--:|
+| <img src="docs/images/setup-welcome.png" alt="Setup welcome page"> | <img src="docs/images/setup-components.png" alt="Setup components page"> | <img src="docs/images/first-run.png" alt="First start wizard"> |
 
 ## ❓ Quick answers
 
@@ -183,7 +202,7 @@ MovieShelf/
 ├─ native/         🪟 Windows app (C#, .NET 10, WinUI 3) and its setup wizard
 │  ├─ MovieShelf.Core/        engine: matcher, IMDb index, backups, export, search
 │  ├─ MovieShelf.App/         the windows and dialogs
-│  ├─ MovieShelf.Core.Tests/  349 tests, including parity checks against the Python app
+│  ├─ MovieShelf.Core.Tests/  368 tests, including parity checks against the Python app
 │  └─ Installer/              the one-file setup and uninstall wizard
 ├─ docs/           📖 guides and images
 ├─ tests/          ✅ Python and search tests
