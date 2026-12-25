@@ -381,6 +381,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
         if (files.Length == 0 && !UseFolders())
             throw new InvalidOperationException($"No .txt list found in {s.ListDir} and no movie folder can be read. Add a movie folder in " +
                 "Settings → General, or bring a list in with the Load list button.");
+        var renamedTo = RenamedNames();
         var seen = new HashSet<string>();
         var srcOf = new Dictionary<string, string>();
         int added = 0;
@@ -400,6 +401,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
                 foreach (var line in FolderUtil.SplitLines(Checker.ReadText(path)))   // UTF-8, UTF-16 (Notepad 'Unicode') or Windows-1256
                 {
                     string raw = line.Trim();
+                    if (renamedTo.TryGetValue(raw, out var now)) raw = now;   // renamed by the app: the list file keeps the old name
                     if (raw.Length == 0 || seen.Contains(raw) || removed.Contains(raw) || Checker.IsSideFile(raw)) continue;
                     seen.Add(raw);
                     srcOf[raw] = Path.GetFileName(path);

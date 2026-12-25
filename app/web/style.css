@@ -881,3 +881,6 @@ html[lang=fa] .ri[aria-current=page]::before { left: auto; right: 0; }
 @media (max-width: 640px) { .isbtn-sp { display: none; } }
 /* Settings -> AI: the key and the server address get room for a full address */
 #s-aik, #s-aiu { width: min(560px, 100%); }
+
+.pr-pick { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: middle; }
+#rn-folder { width: 100%; }

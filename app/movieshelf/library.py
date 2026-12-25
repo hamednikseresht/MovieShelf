@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS fa_titles(tconst INTEGER PRIMARY KEY, title TEXT, sou
 CREATE TABLE IF NOT EXISTS persons(nconst INTEGER PRIMARY KEY, tmdb_id INT, data TEXT, photo INT DEFAULT 0, fetched TEXT);
 CREATE TABLE IF NOT EXISTS unlisted(path TEXT PRIMARY KEY, raw TEXT, size INT, mtime REAL);
 CREATE TABLE IF NOT EXISTS removed(raw TEXT PRIMARY KEY, tconst INT, title TEXT, removed TEXT);
+CREATE TABLE IF NOT EXISTS renamed(old TEXT PRIMARY KEY, new TEXT);
 CREATE TABLE IF NOT EXISTS novideo(path TEXT PRIMARY KEY, raw TEXT, nfiles INT, size INT, names TEXT);
 CREATE TABLE IF NOT EXISTS ai_text(tconst INTEGER, lang TEXT, title TEXT, plot TEXT, tagline TEXT, made TEXT, PRIMARY KEY(tconst, lang));
 -- translations sent with a provider's batch API and not collected yet: work = [[request id, 'title' | 'plot', [tconst, ...]], ...]
@@ -109,6 +110,19 @@ FOLDER_SRC = '(movie folders)'  # files.list_file of a movie that comes from a m
 
 class Cancelled(BaseException):
     """Raised inside a running job when the user presses Stop. A BaseException, so no 'except Exception' swallows it."""
+
+
+def _move(kind, src, dst):
+    """Rename one file or folder without ever overwriting; None, or why it could not be done."""
+    try:
+        if not (os.path.isdir(src) if kind == 'folder' else os.path.isfile(src)):
+            return 'it is not there any more'
+        if os.path.exists(dst):
+            return 'that name is already taken'
+        os.rename(src, dst)
+        return None
+    except OSError as e:
+        return str(e)
 
 
 class Library:
@@ -611,9 +625,11 @@ class Library:
         with self.lock:
             existing = {r['raw']: r['id'] for r in self.db.execute('SELECT id, raw FROM files')}
             removed = {r[0] for r in self.db.execute('SELECT raw FROM removed')}  # taken out of the list by the user
+            renamed = self._renamed_names()
             for path in files:
                 lines = [l.strip() for l in checker.read_text(path).splitlines()]  # UTF-8, UTF-16 (Notepad 'Unicode') or Windows-1256
                 for raw in lines:
+                    raw = renamed.get(raw, raw)  # renamed by the app: the list file keeps the old name
                     if not raw or raw in seen or raw in removed or checker.is_side_file(raw):
                         continue
                     seen.add(raw)
@@ -646,6 +662,129 @@ class Library:
         gone = self.db.execute('SELECT count(*) FROM files WHERE present=0').fetchone()[0]
         self.log(f'Scanned {len(seen)} entries: {new} new, {gone} no longer in list')
 
+    # ---------- rename on disk ----------
+    def _renamed_names(self):
+        return dict(self.db.execute('SELECT old, new FROM renamed').fetchall())
+
+    def _rename_journal(self):
+        return os.path.join(self.data, 'rename-undo.json')  # the same file and shape as the Windows app
+
+    def can_undo_rename(self):
+        return os.path.isfile(self._rename_journal())
+
+    def _save_journal(self, journal):
+        with open(self._rename_journal(), 'w', encoding='utf-8') as f:
+            json.dump(journal, f)
+
+    def apply_renames(self, rows):
+        """Rename the files and folders of a plan on disk. Never overwrites: a taken name, a missing or a locked file is
+        reported and left alone. Videos first, then their side files (only if the video worked), then folders, innermost
+        first. Every step is written to the journal at once. Returns (done, failed lines)."""
+        if self.job['running']:
+            raise ValueError('An update is running. Wait for it to finish, then rename.')
+        todo = [r for r in rows if not r['same'] and not r['conflict']]
+        ordered = ([r for r in todo if r['kind'] == 'file'] + [r for r in todo if r['kind'] == 'side'] +
+                   sorted((r for r in todo if r['kind'] == 'folder'), key=lambda r: -len(os.path.normpath(r['path']).split(os.sep))))
+        journal, failed, bad = {'Ops': [], 'Names': []}, [], set()
+        for r in ordered:
+            if r['kind'] == 'side' and (r['k'], r['new_stem']) in bad:
+                continue
+            why = _move(r['kind'], r['path'], r['target'])
+            if why:
+                failed.append(f'{r["path"]}: {why}')
+                if r['kind'] == 'file':
+                    bad.add((r['k'], r['new_stem']))
+                continue
+            journal['Ops'].append({'Kind': r['kind'], 'From': r['path'], 'To': r['target']})
+            self._save_journal(journal)
+        if journal['Ops']:
+            self._follow_renames(journal['Ops'], journal['Names'])
+            self._save_journal(journal)
+        return len(journal['Ops']), failed
+
+    def undo_renames(self):
+        """Give the last apply's files their old names back, newest first. What cannot go back stays in the journal."""
+        if self.job['running']:
+            raise ValueError('An update is running. Wait for it to finish, then rename.')
+        if not self.can_undo_rename():
+            return 0, []
+        with open(self._rename_journal(), encoding='utf-8') as f:
+            journal = json.load(f)
+        back, left, failed = [], [], []
+        for op in reversed(journal['Ops']):
+            why = _move(op['Kind'], op['To'], op['From'])
+            if why:
+                failed.append(f'{op["To"]}: {why}')
+                left.insert(0, op)
+            else:
+                back.append({'Kind': op['Kind'], 'From': op['To'], 'To': op['From']})
+        if back:
+            self._follow_renames(back, None, journal['Names'])
+        if left:
+            self._save_journal({'Ops': left, 'Names': journal['Names']})
+        else:
+            os.remove(self._rename_journal())
+        return len(back), failed
+
+    def _follow_renames(self, ops, made, revert=None):
+        """Move the stored paths to the new places and rename the list entries named after a file or folder. The list
+        files are not touched: the 'renamed' table tells a later scan what an old line is called now."""
+        def after(path):
+            for op in ops:
+                src = op['From'].rstrip('\\/')
+                if path.lower() == op['From'].lower():
+                    path = op['To']
+                elif op['Kind'] == 'folder' and path.lower().startswith(src.lower() + os.sep):
+                    path = op['To'] + path[len(src):]
+            return path
+
+        with self.lock:
+            db = self.db
+            for table in ('fileinfo', 'unlisted'):
+                for path, raw in db.execute(f'SELECT path, raw FROM {table}').fetchall():
+                    now_path = after(path)
+                    if now_path == path:
+                        continue
+                    db.execute(f'UPDATE OR REPLACE {table} SET path=? WHERE path=?', (now_path, path))
+                    if table == 'fileinfo':
+                        db.execute('UPDATE OR REPLACE mediainfo SET path=? WHERE path=?', (now_path, path))
+                        if made is not None:
+                            self._rename_entry(path, now_path, raw or '', made)
+            for n in reversed(revert or []):
+                db.execute('DELETE FROM renamed WHERE old=?', (n['Old'],))
+                if not db.execute('SELECT 1 FROM files WHERE raw=? AND id<>?', (n['Old'], n['Id'])).fetchone():
+                    db.execute('UPDATE files SET raw=? WHERE id=?', (n['Old'], n['Id']))
+                else:
+                    db.execute('UPDATE files SET present=1 WHERE id=?', (n['Id'],))
+                db.execute('UPDATE fileinfo SET raw=? WHERE raw=?', (n['Old'], n['New']))
+            db.commit()
+        self.version += 1
+
+    def _rename_entry(self, old_path, new_path, raw, made):
+        def stem(p):
+            return os.path.splitext(os.path.basename(p))[0]
+
+        def parent(p):
+            return os.path.basename(os.path.dirname(p))
+
+        new = (stem(new_path) if raw.lower() == stem(old_path).lower() else
+               parent(new_path) if raw.lower() == parent(old_path).lower() else None) if raw else None
+        if new is None or new == raw:
+            return
+        db = self.db
+        row = db.execute('SELECT id FROM files WHERE raw=?', (raw,)).fetchone()
+        if row:
+            # another entry already has the new name (a second copy): this one steps back, that one holds both files
+            if not db.execute('SELECT 1 FROM files WHERE raw=?', (new,)).fetchone():
+                db.execute('UPDATE files SET raw=?, matched=1 WHERE id=?', (new, row[0]))
+            else:
+                db.execute('UPDATE files SET present=0 WHERE id=?', (row[0],))
+            made.append({'Old': raw, 'New': new, 'Id': row[0]})
+        db.execute('UPDATE OR REPLACE renamed SET new=? WHERE new=?', (new, raw))  # renamed before: the first name leads on
+        db.execute('INSERT OR REPLACE INTO renamed(old, new) VALUES (?,?)', (raw, new))
+        db.execute('DELETE FROM renamed WHERE old=new')
+        db.execute('UPDATE fileinfo SET raw=? WHERE raw=? AND path=?', (new, raw, new_path))
+
     def use_folders(self):
         """Can the movie folders be read now? They are always a source of movies."""
         return any(d and os.path.isdir(d) for d in self.settings().get('media_dirs') or [])
@@ -658,6 +797,9 @@ class Library:
             self.log('The movie folders cannot be read now (is the drive connected?)')
             return
         wanted = {r['raw'].lower(): r['raw'] for r in self.db.execute('SELECT raw FROM files WHERE present=1')}
+        for old, new in self._renamed_names().items():  # a copy that still has the old name belongs to the renamed entry
+            if new.lower() in wanted:
+                wanted.setdefault(old.lower(), new)
         removed = {r[0].lower() for r in self.db.execute('SELECT raw FROM removed')}
         found, unlisted, n = [], [], 0
         real_raws = set()    # list entries that have a real video file

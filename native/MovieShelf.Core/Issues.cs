@@ -51,6 +51,13 @@ public sealed class IssueRow
     /// <summary>The list entries Remove from list takes away: only those with the empty folder when there are any, else all.</summary>
     public IReadOnlyList<int> RemoveIds => JunkIds ?? Files.Select(f => f.Id).ToList();
 
+    /// <summary>Duplicates: the entries a batch removal takes out of the list: the lower-quality copies, and with <paramref name="alsoSame"/> the
+    /// extra same-quality ones. The copy marked Keep and copies that cannot be compared stay. Nothing for different movies, dubbed + original,
+    /// series or one file in two folders.</summary>
+    public IReadOnlyList<int> ExtraIds(bool alsoSame) => Sub is "same" or "lower" && Files.Any(f => f.Verdict == "keep")
+        ? Files.Where(f => f.Verdict == "lower" || alsoSame && f.Verdict == "same").Select(f => f.Id).ToList()
+        : new List<int>();
+
     public bool HasCopiesToRemove => Sub is not ("mixed" or "copies") && Files.Any(f => f.Verdict is "lower" or "same");
     public bool RemovalsHavePaths => Files.Any(f => f.Paths.Count > 0);
 

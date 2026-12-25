@@ -508,7 +508,7 @@ document.addEventListener('pointerdown', e => { if ($('#rail').classList.contain
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#rail').classList.contains('open')) { railOpen(false); $('#railBtn').focus(); e.stopImmediatePropagation(); } }, true);
 $('#navLib').addEventListener('click', () => { if (!$('#modal').classList.contains('hidden')) closeModal(); });
 $('#navWatch').addEventListener('click', () => { if (!$('#modal').classList.contains('hidden')) closeModal(); openWatchNext(); });
-$('#navRename').addEventListener('click', () => openRename());
+$('#navRename').addEventListener('click', () => { RN.keys = null; openRename(); });
 $('#navBackups').addEventListener('click', () => openSettings('maintenance'));
 // typing a search from a page shows the library
 $('#q').addEventListener('input', () => { if ($('#modal').classList.contains('page')) closeModal(); });
@@ -1458,7 +1458,7 @@ function issueButtons(r) {
 }
 const issueHtml = r => `<div class="ck iss${r.ignored ? ' done' : ''}" data-ik="${esc(r.ikey)}">
   <div style="min-width:0">
-    <div class="im"><b>${esc(r.title)}</b> ${r.year || ''} <small>${[r.rating ? 'IMDb ' + r.rating : '', r.votes ? fmtVotes(r.votes) + ' votes' : ''].filter(Boolean).join(' · ')}</small>
+    <div class="im">${pickBox(r.ikey, r.title)} <b>${esc(r.title)}</b> ${r.year || ''} <small>${[r.rating ? 'IMDb ' + r.rating : '', r.votes ? fmtVotes(r.votes) + ' votes' : ''].filter(Boolean).join(' · ')}</small>
       ${r.tt ? `<a class="iconlink" href="${ttUrl(r.tt)}" target="_blank" aria-label="Open ${esc(r.title)} on IMDb">${I('ext', 'sm')}</a>` : ''}${googleLink(r.title, r.year)}</div>
     <div class="why${r.sub === 'versions' ? ' calm' : ''}">${r.sub === 'versions' ? '' : I('alert', 'sm') + ' '}${esc(r.note)}</div>
     ${(r.junk || []).map(j => `<div class="ifile" style="margin-top:6px"><span class="q bad">${j.nfiles ? `${j.nfiles} ${j.nfiles === 1 ? 'file' : 'files'}, no video` : 'Empty folder'}</span>${j.size ? `<span class="q">${fmtSize(j.size)}</span>` : ''}<code>${esc(j.path)}</code><button type="button" class="link" data-reveal="${esc(j.path)}">Open folder</button>${j.names.length ? `<span class="dim" dir="auto">${esc(j.names.join(', '))}</span>` : ''}</div>`).join('')}
@@ -1477,9 +1477,10 @@ function probMatching() {
       <a class="btn ghost" href="${ttUrl(pad7(c.tconst))}" target="_blank">View</a><button type="button" class="btn" data-use="${c.tconst}" data-f="${fid}">Use this</button></div>`;
   return `<p class="pr-help">These names could not be matched for sure: a different name on IMDb, a wrong year, or several movies with the same title. Confirm the current match, pick another, or search.</p>
     <div class="tabs" role="group" aria-label="Show">${PR_TABS.filter(([k]) => k === 'all' || n(k)).map(([k, l]) => `<button type="button" class="chip${PR.tab === k ? ' on' : ''}" aria-pressed="${PR.tab === k}" data-ptab="${k}">${l}<small>${n(k)}</small></button>`).join('')}</div>
+    ${batchBar()}
     <div class="ck-list">${rows.map(r => `<div class="ck${PR.done[r.id] ? ' done' : ''}" style="grid-template-columns:1fr auto" data-prow="${r.id}">
       <div style="min-width:0">
-        <div class="nm">${esc(r.raw)} ${googleLink(r.title || r.raw, r.year)}</div>
+        <div class="nm">${PR.done[r.id] ? '' : pickBox('m' + r.id, r.raw) + ' '}${esc(r.raw)} ${googleLink(r.title || r.raw, r.year)}</div>
         ${showInFolder(r.paths) ? `<div class="ifile" style="margin-top:4px">${showInFolder(r.paths)}</div>` : ''}
         <div class="why">${I('alert', 'sm')} ${esc(r.reason)}</div>
         ${PR.done[r.id] ? `<div class="im" style="color:var(--good)">${esc(PR.done[r.id])}</div>` : `
@@ -1500,15 +1501,98 @@ function probIssues() {
     ${PR.area === 'dupes' && PR.iss.wasted ? `<p class="pr-help"><b>${fmtSize(PR.iss.wasted)}</b> of disk space is taken by redundant copies (from your movie folders).</p>` : ''}
     <div class="tabs" role="group" aria-label="Show">${PR_SUBS[PR.area].map(([k, l]) => `<button type="button" class="chip${sub === k ? ' on' : ''}" aria-pressed="${sub === k}" data-psub="${k}">${l}<small>${subCount(k).toLocaleString()}</small></button>`).join('')}</div>
     ${hidden || PR.showIgnored ? `<label class="check prign"><input type="checkbox" id="pr-ign-toggle"${PR.showIgnored ? ' checked' : ''}><span>Show ignored (${hidden})</span></label>` : ''}
-    ${kind === 'novideo' && rows.length ? `<div class="btns" style="margin-bottom:10px"><button type="button" class="btn danger" id="pr-rmall">Remove all ${rows.length.toLocaleString()} from list</button></div>` : ''}
+    ${kind === 'novideo' && rows.length ? `<div class="btns" style="margin-bottom:10px"><button type="button" class="btn danger" id="pr-rmall">${prPicked().length ? `Remove selected from list (${prPicked().length.toLocaleString()})` : `Remove all ${rows.length.toLocaleString()} from list`}</button></div>` : ''}
     ${kind === 'noposter' && rows.length ? `<div class="btns" style="margin-bottom:10px"><button type="button" class="btn" id="pr-posters">${I('download', 'sm')}Retry missing posters</button></div>` : ''}
+    ${batchBar()}
     <div class="ck-list">${rows.slice(0, PR.shown).map(issueHtml).join('') || `<div style="color:var(--good)">${all.length ? 'Everything here is ignored.' : 'Nothing here. All good.'}</div>`}</div>
     ${rows.length > PR.shown ? `<div style="margin-top:10px"><button type="button" class="btn ghost" id="pr-more">Show more (${(rows.length - PR.shown).toLocaleString()} left)</button></div>` : ''}`;
+}
+
+// ---- batch actions: tick rows (or none, for all rows of the tab) and do the same to all of them ----
+const prMatchRows = () => PR.rows.filter(r => PR.tab === 'all' || r.conf === PR.tab);
+const prShownKeys = () => PR.area === 'match' ? prMatchRows().filter(r => !PR.done[r.id]).map(r => 'm' + r.id) : prIssueRows().rows.map(r => r.ikey);
+const prPicked = () => prIssueRows().rows.filter(r => PR.picked.has(r.ikey));
+const prTargets = () => { const p = prPicked(); return p.length ? p : prIssueRows().rows; };
+const pickBox = (key, label) => `<input type="checkbox" class="pr-pick" data-pick="${esc(key)}" aria-label="Select ${esc(label)}"${PR.picked?.has(key) ? ' checked' : ''}>`;
+// duplicates: the entries a batch removal takes out. The copy marked Keep and copies that cannot be compared stay.
+const extraIds = (r, alsoSame) => (r.sub === 'same' || r.sub === 'lower') && r.files.some(f => f.verdict === 'keep')
+  ? r.files.filter(f => f.verdict === 'lower' || (alsoSame && f.verdict === 'same')).map(f => f.id) : [];
+const copyNames = r => r.sub === 'copies' ? r.files.filter(f => f.paths?.length > 1).flatMap(f => f.paths.slice(1))
+  : r.sub !== 'mixed' ? r.files.filter(f => f.verdict === 'lower' || f.verdict === 'same').flatMap(f => f.paths?.length ? f.paths : [f.raw]) : [];
+function batchData() {
+  const area = PR.area, sub = prSub(), out = [];
+  const add = (act, label, list, cls = 'btn outline') => { if (list.length) out.push({ act, label: `${label} (${list.length.toLocaleString()})`, list, cls }); };
+  if (area === 'match') {
+    add('accept', 'Looks right', prMatchRows().filter(r => PR.picked.has('m' + r.id) && !PR.done[r.id] && r.current), 'btn');
+    return out;
+  }
+  const targets = prTargets();
+  if (area === 'dupes') {
+    const same = sub === 'same';
+    add('extra', same ? 'Remove extra copies from list' : 'Remove lower-quality copies from list', targets.flatMap(r => extraIds(r, same)), 'btn danger');
+    add('names', 'Copy names to remove', [...new Set(targets.flatMap(copyNames))]);
+  }
+  if (area === 'quality' && sub === 'lowq') add('wish', 'Add to wishlist', targets, 'btn');
+  add('better', 'Use the other title', targets.filter(r => r.better), 'btn');
+  add('ignore', 'Ignore', targets.filter(r => !r.ignored), 'btn ghost');
+  add('restore', 'Restore', targets.filter(r => r.ignored), 'btn ghost');
+  if (sub !== 'novideo') add('remove', 'Remove selected from list', prPicked().flatMap(r => r.junk_ids || r.files.map(f => f.id)), 'btn danger-soft');
+  return out;
+}
+function batchInner() {
+  const keys = prShownKeys(), n = keys.filter(k => PR.picked.has(k)).length;
+  if (!keys.length) return '';
+  return `<label class="check"><input type="checkbox" id="pr-all"${n === keys.length ? ' checked' : ''}><span>${n ? `${n.toLocaleString()} selected` : 'Select all'}</span></label>
+    ${batchData().map(b => `<button type="button" class="${b.cls} small" data-batch="${b.act}">${b.label}</button>`).join('')}`;
+}
+const batchBar = () => `<div class="btns pr-batch" style="margin-bottom:10px;align-items:center;flex-wrap:wrap">${batchInner()}</div>`;
+// a tick changes only the bar and the boxes, so the list stays where it is
+function batchRefresh() {
+  const bar = $('.pr-batch'); if (bar) bar.innerHTML = batchInner();
+  $$('[data-pick]').forEach(c => { c.checked = PR.picked.has(c.dataset.pick); });
+  const all = $('#pr-rmall'), p = prPicked().length;
+  if (all) all.textContent = p ? `Remove selected from list (${p.toLocaleString()})` : `Remove all ${prIssueRows().rows.length.toLocaleString()} from list`;
+}
+async function reloadProblems() {
+  [PR.iss, PR.rows] = await Promise.all([api('/api/issues'), api('/api/problems')]);
+  if ($('#dlg').dataset.mode === 'problems') probList();
+  poll();
+}
+async function batchRun(act) {
+  const b = batchData().find(x => x.act === act); if (!b) return;
+  const n = b.list.length.toLocaleString();
+  if (act === 'names') return toast(await copyText(b.list.join('\n')) ? `Copied ${n} file names` : 'Could not copy', 'ok');
+  if (act === 'wish') return wishAdd(b.list.map(r => ({ title: r.title, year: r.year, tconst: r.tt ? +r.tt.slice(2) : null, source: 'Upgrade', note: r.note })));
+  if (act === 'extra' || act === 'remove') {
+    const ids = [...new Set(b.list)];
+    await removeFromList(ids, () => { reloadProblems(); }, () => { prDropFiles(ids); probList(); });
+    return;
+  }
+  const ask = {
+    accept: [`Confirm the current match of ${n} files?`, 'Their matches are kept as yours and updates do not change them.', 'Looks right'],
+    better: [`Change the match of ${n} movies?`, 'Each one gets the other IMDb title shown in its row, and its details are fetched.', 'Use the other title'],
+    ignore: [`Ignore ${n} rows?`, 'They leave this list until their files change. Show ignored brings them back.', 'Ignore'],
+    restore: [`Restore ${n} rows?`, 'They show in this list again.', 'Restore'],
+  }[act];
+  if (!await confirmBox({ title: ask[0], text: ask[1], ok: ask[2] })) return;
+  $$('.pr-batch button').forEach(x => { x.disabled = true; });
+  try {
+    for (const r of b.list) {
+      if (act === 'accept') { await api('/api/accept/' + r.id, {}); PR.done[r.id] = 'Confirmed'; }
+      else if (act === 'better') await api('/api/revise', { ids: r.files.map(f => f.id), imdb: r.better });
+      else await api('/api/issue/dismiss', { ikey: r.ikey, undo: act === 'restore' });
+    }
+    PR.picked.clear();
+  } catch (e) { toast(String(e.message || e), 'err'); }
+  await reloadProblems();
+  if (act === 'better' || act === 'accept') load(true);
 }
 
 function probList() {
   const top = $('#dlg').scrollTop;
   const area = PR.area;
+  const tab = area + '/' + (area === 'match' ? PR.tab : prSub());
+  if (PR.pickedFor !== tab) { PR.picked = new Set(); PR.pickedFor = tab; }  // another tab: nothing stays ticked
   $('#dlg').innerHTML = `${closeBtn}<div class="pad">
     <h2 id="dlg-title" dir="auto">${tr('Problems')}</h2>
     <div class="stabs" role="tablist" aria-label="Kinds of problems">${PR_AREAS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${area === k}" tabindex="${area === k ? 0 : -1}" data-parea="${k}">${tr(l)}<span class="n" aria-label="${prCount(k)} items">${prCount(k).toLocaleString()}</span></button>`).join('')}</div>
@@ -1876,9 +1960,25 @@ const DIALOG_CLICKS = {
 
   async rename(t) {
     if (t.dataset.rnadd) { const i = $('#rn-pattern'); i.value = i.value + t.dataset.rnadd; return i.focus(); }
-    if (t.dataset.rnpreview !== undefined) return openRename($('#rn-pattern').value.trim());
+    const pattern = $('#rn-pattern')?.value.trim(), box = $('#rn-folder');
+    if (t.dataset.rnall !== undefined) { RN.folder = ''; RN.keys = null; return openRename(pattern); }
+    if (box) RN.folder = box.value.trim();
+    if (t.dataset.rnpreview !== undefined) return openRename(pattern);
+    const report = (r, what) => r.error ? r.error : `${r.done.toLocaleString()} ${what}${r.failed.length ? `. ${r.failed.length} could not be renamed:\n${r.failed.slice(0, 5).join('\n')}` : ''}`;
+    if (t.dataset.rnapply !== undefined) {
+      if (!await confirmBox({ title: `Rename ${RN.todo.toLocaleString()} items on your disk?`, text: 'The files and folders get the new names shown in the list. A name that is already taken is skipped. You can undo it afterwards.', ok: 'Rename' })) return;
+      const r = await api('/api/rename-plan/apply', rnBody({ pattern, expect: RN.todo }));
+      await load(true);
+      return openRename(pattern, report(r, 'renamed'));
+    }
+    if (t.dataset.rnundo !== undefined) {
+      if (!await confirmBox({ title: 'Undo the last rename?', text: 'The files and folders get their old names back.', ok: 'Undo rename' })) return;
+      const r = await api('/api/rename-plan/undo', {});
+      await load(true);
+      return openRename(pattern, report(r, 'got their old names back'));
+    }
     if (t.dataset.rnreset !== undefined) return openRename('{title} ({year}) [{res} {src}]');
-    if (t.dataset.rplan) { const r = await api('/api/rename-plan/file', { kind: t.dataset.rplan, pattern: $('#rn-pattern')?.value.trim() }); return deliver(r); }
+    if (t.dataset.rplan) { const r = await api('/api/rename-plan/file', rnBody({ kind: t.dataset.rplan, pattern })); return deliver(r); }
   },
 
   async export(t) {
@@ -1893,7 +1993,7 @@ const DIALOG_CLICKS = {
     if (t.id === 's-media-add') { const p = await pickNative('folder'); if (p) { const a = $('#s-media'); a.value = (a.value.trim() ? a.value.trim() + '\n' : '') + p; return saveFolders(); } else if (p === undefined) $('#s-media').focus(); return; }
     if (t.id === 's-probe-now') { await api('/api/probe/start', {}); toast('Reading the files with ffprobe…', 'info'); return poll(); }
     if (t.dataset.act === 'peoplescan') { const r = await api('/api/people/scan', { scope: $('#s-pscope').value }); toast(r.started ? 'Scanning people… progress shows at the top.' : 'Queued: it runs after the current job.', 'info'); return poll(); }
-    if (t.dataset.act === 'renameplan') return openRename();
+    if (t.dataset.act === 'renameplan') { RN.keys = null; return openRename(); }
     if (t.dataset.act === 'fullsave') return openFullSave();
     if (t.dataset.act === 'fullload') return openFullLoad();
     if (t.dataset.act === 'backup') return deliver(await api('/api/backup/make', {}));
@@ -1963,6 +2063,7 @@ const DIALOG_CLICKS = {
   },
 
   async problems(t) {
+    if (t.dataset.batch) return batchRun(t.dataset.batch);
     if (t.dataset.parea) { PR.area = t.dataset.parea; PR.shown = 100; return probList(); }
     if (t.dataset.psub) { PR.sub[PR.area] = t.dataset.psub; PR.shown = 100; return probList(); }
     if (t.dataset.ptab) { PR.tab = t.dataset.ptab; return probList(); }
@@ -1987,7 +2088,7 @@ const DIALOG_CLICKS = {
     }
     if (t.dataset.rmrow || t.dataset.rmfile || t.dataset.rmmatch || t.id === 'pr-rmall') {
       const ids = t.dataset.rmfile ? [+t.dataset.rmfile] : t.dataset.rmmatch ? [+t.dataset.rmmatch]
-        : prIssueRows().rows.filter(r => t.id === 'pr-rmall' ? r.junk_ids : r.ikey === t.dataset.rmrow).flatMap(r => r.junk_ids || r.files.map(f => f.id));
+        : (t.id === 'pr-rmall' ? prTargets().filter(r => r.junk_ids) : prIssueRows().rows.filter(r => r.ikey === t.dataset.rmrow)).flatMap(r => r.junk_ids || r.files.map(f => f.id));
       await removeFromList(ids, () => {
         // the server's lists follow in the background; the page already shows the result
         Promise.all([api('/api/issues'), api('/api/problems')]).then(([iss, rows]) => {
@@ -2070,6 +2171,8 @@ $('#modal').addEventListener('change', async e => {
     return data ? posterSave(tc, { data }, POSTER_DONE) : posterMsg(tc, 'The image could not be read.', true);
   }
   if (e.target.id === 's-import' && e.target.files[0]) { importBackup(e.target.files[0]); e.target.value = ''; }
+  if (e.target.dataset.pick !== undefined) { e.target.checked ? PR.picked.add(e.target.dataset.pick) : PR.picked.delete(e.target.dataset.pick); return batchRefresh(); }
+  if (e.target.id === 'pr-all') { for (const k of prShownKeys()) e.target.checked ? PR.picked.add(k) : PR.picked.delete(k); return batchRefresh(); }
   if (e.target.id === 'pr-ign-toggle') { PR.showIgnored = e.target.checked; PR.shown = 100; probList(); }
   if (e.target.dataset.cksel !== undefined) { const i = +e.target.dataset.cksel; e.target.checked ? CK.sel.add(i) : CK.sel.delete(i); ckCount(); }
   if (e.target.dataset.ckc !== undefined) CK.choice[+e.target.dataset.ckc] = e.target.value;
@@ -2583,8 +2686,12 @@ function collView() {
 }
 
 // ---------------- rename plan ----------------
-async function openRename(pattern) {
-  const r = await api('/api/rename-plan' + (pattern ? '?pattern=' + encodeURIComponent(pattern) : ''));
+// what the rename window works on: all movies, one folder, or the chosen movies (keys)
+const RN = { folder: '', keys: null, todo: 0 };
+const rnBody = extra => ({ folder: RN.folder, keys: RN.keys, ...extra });
+async function openRename(pattern, note) {
+  const r = await api('/api/rename-plan', rnBody({ pattern }));
+  RN.todo = r.todo || 0;
   $('#dlg').classList.add('wide');
   $('#dlg').dataset.mode = 'rename';
   const none = !r.error && !r.total;
@@ -2592,18 +2699,21 @@ async function openRename(pattern) {
   const kind = x => x.kind === 'folder' ? 'Folder' : x.kind === 'side' ? 'Subtitle' : 'File';
   $('#dlg').innerHTML = `${closeBtn}<div class="pad">
     <h2 id="dlg-title" dir="auto">${tr('Rename plan')}</h2>
-    <p class="pr-help">A tidy name for every movie file, its subtitles, and the folder of the movie. You choose the pattern. The app does not rename anything. It writes a script (or a list) that you read first and run yourself.</p>
+    <p class="pr-help">A tidy name for every movie file, its subtitles, and the folder of the movie. You choose the pattern and what to rename. Nothing is renamed until you press Rename; a name that is already taken is never renamed over, and the last rename can be undone.</p>
+    <div class="setrow"><label for="rn-folder">What to rename<small>All movies, or only the ones in one folder.</small></label>
+      <div>${RN.keys ? `<b>${RN.keys.length.toLocaleString()} selected movies</b>` : `<input type="text" id="rn-folder" dir="ltr" value="${esc(RN.folder)}" placeholder="Folder path (empty = all movies)" spellcheck="false">`}
+      <div class="btns" style="margin-top:6px">${RN.keys ? '' : '<button type="button" class="btn small" data-rnpreview>Show this folder</button>'}${RN.keys || RN.folder ? '<button type="button" class="btn ghost small" data-rnall>All movies</button>' : ''}${r.canUndo ? '<button type="button" class="btn ghost small" data-rnundo>Undo last rename</button>' : ''}</div></div></div>
+    ${note ? `<div class="err-box" role="status" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn);white-space:pre-line">${esc(note)}</div>` : ''}
     <div class="setrow"><label for="rn-pattern">Name pattern<small>Type your own pattern, or press a field to add it. Empty fields vanish with their brackets. The pattern is kept.</small></label>
       <div><input type="text" id="rn-pattern" dir="ltr" value="${esc(r.pattern)}" spellcheck="false">
       <div class="btns" style="margin-top:6px">${chips}</div>
       <div class="btns" style="margin-top:6px"><button type="button" class="btn small" data-rnpreview>Preview</button><button type="button" class="btn ghost small" data-rnreset>Default pattern</button></div></div></div>
     ${r.error ? `<div class="err-box" role="alert">${esc(r.error)}</div>` : ''}
-    ${none ? `<div class="err-box" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn)">The app does not know where your movies are. Add your movie folders in Settings → General first.</div>` : r.error ? '' : `
+    ${none ? `<div class="err-box" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn)">${RN.keys || RN.folder ? 'No movie files here. Choose another folder or All movies.' : 'The app does not know where your movies are. Add your movie folders in Settings → General first.'}</div>` : r.error ? '' : `
     <div class="statgrid"><div class="stat"><b>${r.todo.toLocaleString()}</b><span>to rename${r.folders ? ` (${r.folders.toLocaleString()} folders)` : ''}</span></div><div class="stat"><b>${r.same.toLocaleString()}</b><span>already named like this</span></div><div class="stat"><b>${r.conflicts.toLocaleString()}</b><span>skipped: name taken</span></div></div>
     <div class="ck-list">${r.sample.slice(0, 40).map(x => `<div class="ck iss"><div style="min-width:0"><div class="nm"><small class="dim">${kind(x)}</small> ${esc(x.old)}</div><div class="im">${I('chev', 'sm')} <b>${esc(x.new)}</b></div></div></div>`).join('')}</div>
     ${r.todo > 40 ? `<p class="hint">Showing 40 of ${r.todo.toLocaleString()}. The files contain all of them.</p>` : ''}
-    <p class="hint">After renaming, put the new names in your list (the “new names” text file has them, use Load list). The app finds movies by name, so the old names will not match any more.</p>
-    <div class="bar-actions"><span class="grow"></span><button type="button" class="btn ghost" data-rplan="list">New names (.txt)</button><button type="button" class="btn ghost" data-rplan="csv">Plan (.csv)</button><button type="button" class="btn" data-rplan="bat">${I('download', 'sm')}Rename script (.bat)</button></div>`}
+    <div class="bar-actions"><span class="grow"></span><button type="button" class="btn ghost" data-rplan="list">New names (.txt)</button><button type="button" class="btn ghost" data-rplan="csv">Plan (.csv)</button><button type="button" class="btn ghost" data-rplan="bat">${I('download', 'sm')}Rename script (.bat)</button><button type="button" class="btn" data-rnapply${r.todo ? '' : ' disabled'}>Rename ${r.todo.toLocaleString()}</button></div>`}
   </div>`;
   showModal('dlg-title');
 }
@@ -2668,6 +2778,7 @@ $('#bulk').addEventListener('click', async e => {
   if (a === 'wish') return wishAdd(ALL.filter(m => SEL.has(m.k)).map(m => ({ title: m.en || m.title, year: m.year, tconst: m.tt ? +m.tt.slice(2) : null, source: 'Selection' })));
   if (a === 'export') return openExport();
   if (a === 'copy') return openCopy([...SEL]);
+  if (a === 'rename') { RN.folder = ''; RN.keys = [...SEL]; return openRename(); }
   if (a === 'remove') {
     const ok = await removeFromList(ALL.filter(m => SEL.has(m.k)).flatMap(m => m.files.map(f => f.id)));
     if (ok) { SEL.clear(); paintSel(); }
@@ -2890,7 +3001,7 @@ $('#modal').addEventListener('click', async e => {
   }
 });
 $('#modal').addEventListener('change', e => { if (e.target.closest?.('#fb')) fbSum(); });
-$('#modal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fb-path') fbCheck(); if (e.key === 'Enter' && e.target.id === 'rn-pattern') openRename(e.target.value.trim()); });
+$('#modal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fb-path') fbCheck(); if (e.key === 'Enter' && (e.target.id === 'rn-pattern' || e.target.id === 'rn-folder')) { RN.folder = $('#rn-folder')?.value.trim() ?? RN.folder; openRename($('#rn-pattern').value.trim()); } });
 
 // ---------------- first run ----------------
 // Setup only installs the program. The first start asks how to begin: load a backup, or start fresh (downloads IMDb data

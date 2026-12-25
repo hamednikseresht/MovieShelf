@@ -28,7 +28,7 @@ Posters ⭐ IMDb ratings 🔎 instant search 🧹 duplicate and quality checks �
 
 ## ✨ What is MovieShelf?
 
-You have a pile of movie files (or just a list of names). MovieShelf turns them into a **beautiful, searchable library** with posters, ratings, cast, quality info and more. It works **offline** after the first update, keeps your data **on your own PC**, and never renames or deletes your files.
+You have a pile of movie files (or just a list of names). MovieShelf turns them into a **beautiful, searchable library** with posters, ratings, cast, quality info and more. It works **offline** after the first update, keeps your data **on your own PC**, never deletes your files, and renames them only when you ask.
 
 > 🧠 **How it finds your movies:** point it at a **movie folder**, or **load a list** (a `.txt` or `.csv` with one name per line), or both. It matches every name against the IMDb dataset on your computer.
 
@@ -41,11 +41,11 @@ You have a pile of movie files (or just a list of names). MovieShelf turns them 
 | **Needs** | Nothing else | Python 3.9 or newer (set up for you) |
 | **Look** | Native WinUI 3 window, very fast | Web page in its own window or your browser |
 | **Same library?** | ✅ Both read the same data format | ✅ |
-| **Get it** | [**MovieShelf-Setup-1.0.19.exe**](https://github.com/hamednikseresht/MovieShelf/releases/latest) | [**MovieShelf-Python-1.0.19.zip**](https://github.com/hamednikseresht/MovieShelf/releases/latest) or clone this repo |
+| **Get it** | [**MovieShelf-Setup-1.0.20.exe**](https://github.com/hamednikseresht/MovieShelf/releases/latest) | [**MovieShelf-Python-1.0.20.zip**](https://github.com/hamednikseresht/MovieShelf/releases/latest) or clone this repo |
 
 ## 🪟 Windows: install in 3 steps
 
-1. ⬇️ Download **`MovieShelf-Setup-1.0.19.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest).
+1. ⬇️ Download **`MovieShelf-Setup-1.0.20.exe`** from the [latest release](https://github.com/hamednikseresht/MovieShelf/releases/latest).
 2. ▶️ Run it and follow the wizard (English or فارسی). Windows may show a blue *SmartScreen* box: choose **More info → Run anyway** (the app is not code-signed, see [Security](#-security-and-privacy)).
 3. 🎉 Start **MovieShelf** from the Start menu. On the first start, give it your **movie folder** and/or a **list file**, press **Start**, and wait 10 to 20 minutes while it downloads the IMDb data (about 2 GB, once).
 
@@ -55,7 +55,7 @@ You have a pile of movie files (or just a list of names). MovieShelf turns them 
 <summary>🤫 Silent install (for IT or scripts)</summary>
 
 ```bat
-MovieShelf-Setup-1.0.19.exe /S /D=C:\Tools /NODESKTOP
+MovieShelf-Setup-1.0.20.exe /S /D=C:\Tools /NODESKTOP
 "C:\Tools\MovieShelf\uninstall.exe" /S
 ```
 All options: [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md#-silent-install).
@@ -99,7 +99,8 @@ The first run creates a private Python environment (no changes to your system Py
 
 ### 🧹 Keep it clean
 - 🚩 **Problems window:** wrong matches, **duplicates**, low quality, name differs, year differs, no poster, empty folders, dubbed only, with one-click **Fix match**
-- ✏️ **Rename plan:** write a tidy-name script for your files, subtitles and folders with your own pattern, for example `{title} ({year}) [{res} {src}]`. MovieShelf never renames anything itself: you read the script and run it
+- ✏️ **Rename:** tidy names for your files, subtitles and folders with your own pattern, for example `{title} ({year}) [{res} {src}]`. Rename all movies, one folder or the movies you picked, after a preview, with Undo; or save a script and run it yourself
+- ✅ **Batch actions in Problems:** remove the lower-quality copies of many movies at once (the best copy stays), confirm matches, ignore or add to the wishlist in one step
 - 🎯 **ffprobe** support reads real resolution, codec, audio and subtitle languages
 
 ### 🗂️ Collections and extras
@@ -141,7 +142,7 @@ No. **TMDB** and **OMDb** keys are optional (Settings). Without them you still g
 <details>
 <summary>🗑️ Will it touch my movie files?</summary>
 
-**Never.** It only reads folders. The rename plan writes a script you read and run yourself.
+**Only when you ask.** It reads your folders. The one thing that changes names is **Rename** in the rename plan: it shows old and new names, asks, never writes over an existing name, and can be undone. It never deletes a movie file.
 </details>
 
 <details>

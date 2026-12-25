@@ -138,13 +138,14 @@ def _name(pattern, m, f, title):
     return _clean(s)[:150].strip(' .')
 
 
-def rename_plan(movies, roots=(), pattern=DEFAULT_PATTERN):
+def rename_plan(movies, roots=(), pattern=DEFAULT_PATTERN, under=''):
     """Proposed names (the user's pattern, by default `Title (Year) [1080p BluRay]`) for every movie whose location is known: the video file, the
     subtitle / nfo files that sit beside it with the same name, and the movie's own folder (a folder named like the
     movie that holds that one movie; never a movie folder you listed itself, never a disc folder).
     Rows: {kind 'file'|'side'|'folder', k, path, old, new, new_stem, target, same, conflict, why}.
     A name is a conflict when two things would get the same new path, or the new name is already taken on disk."""
     roots = {_low(r) for r in roots or [] if r}
+    scope = _low(under.strip()).rstrip(os.sep) + os.sep if (under or '').strip() else ''  # '' = everywhere
     rows, cache = [], {}
     folders = {}  # folder path -> its row, so a folder is planned once
     for m in movies:
@@ -155,6 +156,8 @@ def rename_plan(movies, roots=(), pattern=DEFAULT_PATTERN):
             for path in f.get('paths') or []:
                 folder, base = os.path.split(path)
                 stem, ext = os.path.splitext(base)
+                if scope and not _low(path).startswith(scope):
+                    continue
                 if any(x.lower() in checker.DISC_DIRS for x in re.split(r'[\\/]', folder)):
                     continue  # a DVD / Blu-ray structure: its files must keep their names
                 new = _name(pattern, m, f, title)

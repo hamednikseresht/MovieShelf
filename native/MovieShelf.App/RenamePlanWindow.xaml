@@ -41,6 +41,12 @@
         <InfoBar x:Name="Msg" Grid.Row="1" IsOpen="False" IsClosable="True" Margin="16,0,16,6" />
 
         <StackPanel x:Name="PatternPanel" Grid.Row="2" Margin="16,0,16,8" Spacing="6">
+            <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
+                <TextBlock x:Name="ScopeText" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" TextReadingOrder="UseFlowDirection" />
+                <Button x:Name="FolderBtn" Click="OnChooseFolder" />
+                <Button x:Name="AllBtn" Click="OnAllMovies" Visibility="Collapsed" />
+                <Button x:Name="UndoBtn" Click="OnUndo" Visibility="Collapsed" />
+            </local:WrapPanel>
             <TextBlock x:Name="PatternLabel" FontWeight="SemiBold" />
             <TextBlock x:Name="PatternHelp" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <TextBox x:Name="PatternBox" FlowDirection="LeftToRight" IsSpellCheckEnabled="False" KeyDown="OnPatternKey" />
@@ -62,8 +68,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <InfoBar x:Name="Explain" Severity="Informational" IsOpen="True" IsClosable="False" Margin="16,0,16,8"
-                         Title="Nothing is renamed by this app"
-                         Message="MovieShelf only proposes new names. Save the script, read it, and run it yourself if you agree. A name that is already taken is never renamed over." />
+                         Title="Check the names first"
+                         Message="Nothing is renamed until you press Rename. A name that is already taken is never renamed over, and the last rename can be undone." />
                 <local:WrapPanel x:Name="Tiles" Grid.Row="1" Margin="16,0,16,8" HorizontalSpacing="8" VerticalSpacing="8" />
                 <ScrollViewer Grid.Row="2" Padding="16,0,16,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                               HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
@@ -79,7 +85,8 @@
                     <StackPanel Spacing="8">
                         <TextBlock x:Name="More" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
-                            <Button x:Name="BatBtn" Click="OnSaveBat" Style="{StaticResource RolePrimaryButtonStyle}">
+                            <Button x:Name="ApplyBtn" Click="OnApply" Style="{StaticResource RolePrimaryButtonStyle}" />
+                            <Button x:Name="BatBtn" Click="OnSaveBat">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE74E;" FontSize="14" />
                                     <TextBlock Text="Save rename script (.bat)" />
@@ -94,8 +101,8 @@
             </Grid>
             <StackPanel x:Name="Empty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="520" Padding="24">
                 <FontIcon Glyph="&#xE8B7;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock Text="MovieShelf does not know where your movie files are yet." TextWrapping="Wrap" TextAlignment="Center" FontWeight="SemiBold" />
-                <TextBlock Text="The plan needs the location of each file. Add your movie folders in Settings → General first, then plan again." TextWrapping="Wrap" TextAlignment="Center"
+                <TextBlock x:Name="EmptyTitle" Text="MovieShelf does not know where your movie files are yet." TextWrapping="Wrap" TextAlignment="Center" FontWeight="SemiBold" />
+                <TextBlock x:Name="EmptyHelp" Text="The plan needs the location of each file. Add your movie folders in Settings → General first, then plan again." TextWrapping="Wrap" TextAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Button Content="Plan again" Click="OnReload" HorizontalAlignment="Center" />
             </StackPanel>

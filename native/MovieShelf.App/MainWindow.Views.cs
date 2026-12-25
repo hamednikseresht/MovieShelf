@@ -168,7 +168,11 @@ public sealed partial class MainWindow
         catch (Exception ex) when (ex is InvalidOperationException or IOException) { Toast(ex.Message, "err"); }
     }
 
-    void OnRenamePlan(object sender, RoutedEventArgs e) => RenamePlanWindow.Open();
+    void OnRenamePlan(object sender, RoutedEventArgs e) => OpenRename();
+
+    /// <summary>The Rename window, for all movies or only the chosen ones. After a rename the library is read again.</summary>
+    void OpenRename(IReadOnlyCollection<string>? keys = null) =>
+        RenamePlanWindow.Open(keys, () => DispatcherQueue.TryEnqueue(async () => await LoadAsync()));
 
     void OnBackups(object sender, RoutedEventArgs e) => OpenBackups();
 

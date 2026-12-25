@@ -321,7 +321,7 @@ const FA = {
   'Maintenance': 'نگهداری', 'Activity log': 'گزارش فعالیت',
   'Matching': 'تطبیق', 'Duplicates': 'تکراری‌ها', 'Other': 'سایر',
   'Collection statistics': 'آمار مجموعه', 'Export movies': 'خروجی فیلم‌ها', 'Watch next': 'چه ببینیم؟',
-  'Rename plan': 'طرح تغییر نام', 'Check a list against your library': 'مقایسه فهرست با کتابخانه',
+  'Rename plan': 'طرح تغییر نام', 'Rename…': 'تغییر نام…', 'Check a list against your library': 'مقایسه فهرست با کتابخانه',
   'Recently watched': 'اخیراً دیده‌شده',
   // help window
   'Contents': 'فهرست مطالب', 'Search the help': 'جستجو در راهنما', 'Open as a page': 'باز کردن به‌صورت صفحه',

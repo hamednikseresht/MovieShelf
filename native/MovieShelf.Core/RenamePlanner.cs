@@ -67,6 +67,9 @@ public static class RenamePlanner
         return System.IO.Path.TrimEndingDirectorySeparator(s).ToLowerInvariant();
     }
 
+    static bool IsUnder(string path, string folder) =>
+        path.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.Ordinal);
+
     /// <summary>"" when the pattern is usable, else what is wrong with it (shown to the user).</summary>
     public static string PatternProblem(string? pattern)
     {
@@ -120,8 +123,9 @@ public static class RenamePlanner
     /// <summary>Rows for every movie of the loaded movies (Library.LoadMovies()) whose location is known: the video file, the subtitle / nfo files
     /// beside it with the same name, and the movie's own folder (a folder named like the movie that holds that one movie; never a movie folder
     /// the user listed, never a disc folder). <paramref name="roots"/>: the movie folders of the settings.</summary>
-    public static List<RenameRow> Plan(IEnumerable<Movie> movies, IEnumerable<string>? roots = null, string pattern = DefaultPattern)
+    public static List<RenameRow> Plan(IEnumerable<Movie> movies, IEnumerable<string>? roots = null, string pattern = DefaultPattern, string? under = null)
     {
+        string scope = Low((under ?? "").Trim());   // "" = everywhere; else only what is at or under this folder
         var rootSet = (roots ?? Array.Empty<string>()).Where(r => r.Length > 0).Select(Low).ToHashSet();
         var rows = new List<RenameRow>();
         var cache = new Dictionary<string, (List<string>, List<string>)?>();
@@ -135,6 +139,7 @@ public static class RenamePlanner
                 {
                     string folder = FolderUtil.DirName(path), bname = FolderUtil.BaseName(path);
                     var (stem, ext) = FolderUtil.SplitExt(bname);
+                    if (scope.Length > 0 && !IsUnder(Low(path), scope)) continue;
                     if (folder.Split('\\', '/').Any(x => Checker.DiscDirs.Contains(x.ToLowerInvariant()))) continue;   // a DVD / Blu-ray structure keeps its names
                     string nw = NameOf(pattern, m, f, title);
                     if (nw.Length == 0) continue;

@@ -33,6 +33,8 @@ public sealed partial class Library
         using (var c = Cmd(rd, "SELECT raw FROM files WHERE present=1", Array.Empty<object?>()))
         using (var r = c.ExecuteReader())
             while (r.Read()) wanted[r.GetString(0).ToLowerInvariant()] = r.GetString(0);
+        foreach (var (old, now) in RenamedNames())   // a copy that still has the old name belongs to the renamed entry
+            if (wanted.ContainsKey(now.ToLowerInvariant())) wanted.TryAdd(old.ToLowerInvariant(), now);
         var removed = new HashSet<string>();
         using (var rd = Reader())
         using (var c = Cmd(rd, "SELECT raw FROM removed", Array.Empty<object?>()))

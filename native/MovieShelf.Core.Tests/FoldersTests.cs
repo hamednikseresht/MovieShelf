@@ -274,6 +274,70 @@ INSERT INTO keys VALUES ('thegodfather', 1, 0), ('godfather', 1, 0), ('heat', 2,
     }
 
     [Fact]
+    public void RenameAppliesOnDiskFollowsTheLibraryAndUndoes()
+    {
+        using var lib = NewLibrary(true, "Heat.1995.720p");
+        lib.Scan();
+        lib.MatchAll();
+        Touch(@"Heat.1995.720p\Heat.1995.720p.mkv", 1000);
+        Touch(@"Heat.1995.720p\Heat.1995.720p.en.srt");
+        Touch(@"loose\The.Godfather.1972.1080p.mkv", 31_000_000);   // only in the folders, outside the chosen folder
+        lib.ScanMedia();
+        lib.MatchAll();
+        var heatKey = lib.LoadMovies().Single(m => m.PTitle == "Heat").K;
+
+        // only what is under the chosen folder is planned
+        var plan = RenamePlanner.Plan(lib.LoadMovies(), new[] { Movies }, "{title} ({year})", Path.Combine(Movies, "Heat.1995.720p"));
+        Assert.Equal(new[] { "file", "folder", "side" }, plan.Select(r => r.Kind).OrderBy(x => x).ToArray());
+
+        var res = lib.ApplyRenames(plan);
+        Assert.Empty(res.Failed);
+        Assert.Equal(3, res.Done);
+        string video = Path.Combine(Movies, "Heat (1995)", "Heat (1995).mkv");
+        Assert.True(File.Exists(video));
+        Assert.True(File.Exists(Path.Combine(Movies, "Heat (1995)", "Heat (1995).en.srt")));
+
+        // the list file still has the old line: a new scan must not bring the old name back
+        for (int i = 0; i < 2; i++) { lib.Scan(); lib.ScanMedia(); }
+        var heat = lib.LoadMovies().Where(m => m.PTitle == "Heat").ToList();
+        Assert.Single(heat);
+        Assert.Equal(heatKey, heat[0].K);
+        Assert.Equal("Heat (1995)", Assert.Single(heat[0].Files).Raw);
+        Assert.Equal(video, Assert.Single(heat[0].Files[0].Paths));
+        Assert.Equal("Heat.1995.720p", File.ReadAllLines(Path.Combine(Lists, "a.txt"))[0]);
+
+        Assert.True(lib.CanUndoRename);
+        var undo = lib.UndoRenames();
+        Assert.Empty(undo.Failed);
+        Assert.Equal(3, undo.Done);
+        Assert.False(lib.CanUndoRename);
+        lib.Scan();
+        lib.ScanMedia();
+        var back = Assert.Single(lib.LoadMovies().Where(m => m.PTitle == "Heat"));
+        Assert.Equal("Heat.1995.720p", Assert.Single(back.Files).Raw);
+        Assert.Equal(Path.Combine(Movies, "Heat.1995.720p", "Heat.1995.720p.mkv"), Assert.Single(back.Files[0].Paths));
+    }
+
+    [Fact]
+    public void RenameNeverOverwritesAndReportsWhatFailed()
+    {
+        using var lib = NewLibrary(true, "Heat.1995.720p");
+        lib.Scan();
+        lib.MatchAll();
+        Touch("Heat.1995.720p.mkv", 1000);
+        Touch("Heat.1995.720p.en.srt");
+        lib.ScanMedia();
+        var plan = RenamePlanner.Plan(lib.LoadMovies(), new[] { Movies }, "{title} ({year})");
+        Touch("Heat (1995).mkv", 5);   // appears after the preview
+        var res = lib.ApplyRenames(plan);
+        Assert.Equal(0, res.Done);
+        Assert.Single(res.Failed);
+        Assert.True(File.Exists(Path.Combine(Movies, "Heat.1995.720p.mkv")));
+        Assert.True(File.Exists(Path.Combine(Movies, "Heat.1995.720p.en.srt")));   // stays with its video
+        Assert.False(lib.CanUndoRename);
+    }
+
+    [Fact]
     public void ScanMediaLinksFilesAndFindsUnlisted()
     {
         using var lib = NewLibrary(false, "Heat.1995.720p", "Other Movie 2001", "Alien.1979.1080p");

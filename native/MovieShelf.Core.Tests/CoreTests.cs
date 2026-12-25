@@ -220,3 +220,23 @@ INSERT INTO akas VALUES (1, 'Der Pate', 'DE', 'de', NULL);";
         Assert.NotNull(zip.GetEntry("xl/worksheets/sheet1.xml"));
     }
 }
+
+public class BatchRemovalTests
+{
+    static IssueRow Row(string sub, params string[] verdicts) => new()
+    {
+        Sub = sub,
+        Files = verdicts.Select((v, i) => new IssueFile { Id = i + 1, Verdict = v }).ToList(),
+    };
+
+    [Fact]
+    public void BatchRemovalNeverTakesTheKeptOrAnUnsureCopy()
+    {
+        Assert.Equal(new[] { 2 }, Row("lower", "keep", "lower").ExtraIds(false));
+        Assert.Equal(new[] { 3 }, Row("same", "keep", "same", "lower", "unsure").ExtraIds(false));
+        Assert.Equal(new[] { 2, 3 }, Row("same", "keep", "same", "lower", "unsure").ExtraIds(true));
+        Assert.Empty(Row("mixed", "keep", "lower").ExtraIds(true));
+        Assert.Empty(Row("versions", "keep", "lower").ExtraIds(true));
+        Assert.Empty(Row("lower", "lower", "lower").ExtraIds(true));   // no kept copy: nothing goes
+    }
+}

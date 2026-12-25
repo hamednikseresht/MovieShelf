@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.20 (2026-12-25)
+
+- **Batch actions in Problems.** Tick rows, or none for every row of the tab: remove the lower-quality copies of many movies at once (the best
+  copy stays), copy the names of the files to delete, confirm matches, use the other title, add to the wishlist, ignore or restore. Each change
+  asks first. Removing only hides an entry in the library; no file is deleted. Both apps.
+- **Rename in the app.** The rename plan can now do the renaming: all movies, one folder, or the movies you ticked in the library. It shows old
+  and new names, asks, never writes over an existing name, and can be undone. The library follows the new names. The script, table and name list
+  are still there. Another list that uses the same folders does not follow a rename. Both apps.
+
 ## 1.0.19 (2026-12-15)
 
 - The IMDb rating, Votes, Rotten Tomatoes and Metacritic filters are now a range: one line with two thumbs, the lowest on the left and the

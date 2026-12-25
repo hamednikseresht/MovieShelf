@@ -661,6 +661,7 @@
                                 <Button Content="Wishlist" Tag="wish" Click="OnBulk" />
                                 <Button Content="Export" Tag="export" Click="OnBulk" />
                                 <Button Content="Copy files…" Tag="copy" Click="OnBulk" />
+                                <Button Content="Rename…" Tag="rename" Click="OnBulk" />
                                 <Button Content="Remove from list" Tag="remove" Click="OnBulk" />
                                 <HyperlinkButton Content="Select all results" Tag="all" Click="OnBulk" />
                                 <HyperlinkButton Content="Clear" Tag="none" Click="OnBulk" />

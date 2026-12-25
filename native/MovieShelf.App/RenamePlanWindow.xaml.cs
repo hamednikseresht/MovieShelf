@@ -23,8 +23,8 @@ public sealed class RenameRowVm
         : U2.Res("CardBackgroundFillColorDefaultBrush");
 }
 
-/// <summary>Shows the proposed file renames (old name to new name) and saves them as a .bat, a .csv and a list of new names.
-/// Nothing is renamed by the app: the user reads and runs the .bat.</summary>
+/// <summary>Shows the proposed file renames (old name to new name) for all movies, one folder or chosen movies; renames them after a confirm
+/// (with Undo), or saves them as a .bat, a .csv and a list of new names.</summary>
 public sealed partial class RenamePlanWindow : ShellPage
 {
     public override string? NavKey => "rename";
@@ -41,16 +41,26 @@ public sealed partial class RenamePlanWindow : ShellPage
     int generation;
 
     /// <summary>Opens the window (or brings the open one forward) and plans the renames of the current library.</summary>
-    public static void Open()
+    public static void Open(IReadOnlyCollection<string>? keys = null, Action? changed = null)
     {
-        if (current != null)
+        bool was = current != null;
+        current ??= new RenamePlanWindow();
+        current.changed = changed ?? current.changed;
+        if (keys != null)
         {
-            current.Activate();
-            return;
+            current.keys = keys.ToHashSet();
+            current.folder = "";
         }
-        current = new RenamePlanWindow();
         current.Activate();
+        if (was && keys == null) return;
+        current.ShowScope();
+        _ = current.LoadAsync();
     }
+
+    HashSet<string>? keys;   // only these movies; null = all
+    string folder = "";      // only what is in this folder; "" = everywhere
+    Action? changed;
+    bool working;
 
     RenamePlanWindow()
     {
@@ -60,15 +70,86 @@ public sealed partial class RenamePlanWindow : ShellPage
         PatternBox.Text = pattern;
         Texts();
         Closed += (_, _) => current = null;
+    }
+
+    void ShowScope()
+    {
+        ScopeText.Text = keys != null ? U2.Fmt("{0} selected movies", keys.Count.ToString("N0"))
+            : folder.Length > 0 ? Loc.T("Folder") + ": " + "\u2066" + folder + "\u2069" : Loc.T("All movies");
+        AllBtn.Visibility = U2.Vis(keys != null || folder.Length > 0);
+        UndoBtn.Visibility = U2.Vis(lib.CanUndoRename);
+        FolderBtn.IsEnabled = AllBtn.IsEnabled = UndoBtn.IsEnabled = !working;
+    }
+
+    async void OnChooseFolder(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picker = new FolderPicker();
+            picker.FileTypeFilter.Add("*");
+            U2.InitPicker(picker, this);
+            if (await picker.PickSingleFolderAsync() is not { } f) return;
+            folder = f.Path;
+            keys = null;
+            ShowScope();
+            await LoadAsync();
+        }
+        catch (System.Runtime.InteropServices.COMException ex) { Message(InfoBarSeverity.Error, ex.Message); }
+    }
+
+    void OnAllMovies(object sender, RoutedEventArgs e)
+    {
+        keys = null;
+        folder = "";
+        ShowScope();
         _ = LoadAsync();
+    }
+
+    async void OnApply(object sender, RoutedEventArgs e)
+    {
+        if (working || summary.Todo == 0) return;
+        if (!await WinKit.Confirm(Root.XamlRoot, U2.Fmt("Rename {0} items on your disk?", summary.Todo.ToString("N0")),
+                "The files and folders get the new names shown in the list. A name that is already taken is skipped. You can undo it afterwards.", "Rename")) return;
+        var plan = rows;
+        await RunAsync(() => lib.ApplyRenames(plan), "{0} renamed");
+    }
+
+    async void OnUndo(object sender, RoutedEventArgs e)
+    {
+        if (working) return;
+        if (!await WinKit.Confirm(Root.XamlRoot, "Undo the last rename?", "The files and folders get their old names back.", "Undo rename")) return;
+        await RunAsync(lib.UndoRenames, "{0} got their old names back");
+    }
+
+    async Task RunAsync(Func<RenameResult> job, string doneText)
+    {
+        working = true;
+        ApplyBtn.IsEnabled = false;
+        ShowScope();
+        RenameResult? res = null;
+        string error = "";
+        try { res = await Task.Run(job); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+            or System.Text.Json.JsonException or Microsoft.Data.Sqlite.SqliteException) { error = ex.Message; }
+        working = false;
+        changed?.Invoke();
+        ShowScope();
+        await LoadAsync();
+        if (res == null) { Message(InfoBarSeverity.Error, Loc.T("Could not rename."), Loc.T(error)); return; }
+        string failed = string.Join("\n", res.Failed.Take(5)) + (res.Failed.Count > 5 ? "\n…" : "");
+        Message(res.Failed.Count > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success,
+            U2.Fmt(doneText, res.Done.ToString("N0")) + (res.Failed.Count > 0 ? ". " + U2.Fmt("{0} could not be renamed", res.Failed.Count.ToString("N0")) : ""), failed);
     }
 
     void Texts()
     {
         Root.FlowDirection = U2.Flow;
         Loc.Apply(Root);
-        Explain.Title = Loc.T("Nothing is renamed by this app");
-        Explain.Message = Loc.T("MovieShelf only proposes new names. Save the script, read it, and run it yourself if you agree. A name that is already taken is never renamed over.");
+        Explain.Title = Loc.T("Check the names first");
+        Explain.Message = Loc.T("Nothing is renamed until you press Rename. A name that is already taken is never renamed over, and the last rename can be undone.");
+        FolderBtn.Content = Loc.T("Choose a folder…");
+        AllBtn.Content = Loc.T("All movies");
+        UndoBtn.Content = Loc.T("Undo last rename");
         PatternLabel.Text = Loc.T("Name pattern");
         PatternHelp.Text = Loc.T("Type your own pattern, or press a field to add it. Empty fields vanish with their brackets. The pattern is kept.");
         PreviewBtn.Content = Loc.T("Preview");
@@ -116,6 +197,7 @@ public sealed partial class RenamePlanWindow : ShellPage
     void Relocalise()
     {
         Texts();
+        ShowScope();
         Msg.IsOpen = false;
         if (summary.Total > 0) ShowPlan();
     }
@@ -125,7 +207,8 @@ public sealed partial class RenamePlanWindow : ShellPage
     async Task LoadAsync()
     {
         int gen = ++generation;
-        string pat = pattern;
+        string pat = pattern, under = folder;
+        var only = keys;
         Busy.Visibility = Visibility.Visible;
         Body.Visibility = Visibility.Collapsed;
         Empty.Visibility = Visibility.Collapsed;
@@ -134,7 +217,9 @@ public sealed partial class RenamePlanWindow : ShellPage
         {
             var (r, s) = await Task.Run(() =>
             {
-                var plan = RenamePlanner.Plan(lib.LoadMovies(), lib.LoadSettings().MediaDirs, pat);
+                IEnumerable<Movie> movies = lib.LoadMovies();
+                if (only != null) movies = movies.Where(m => only.Contains(m.K));
+                var plan = RenamePlanner.Plan(movies, lib.LoadSettings().MediaDirs, pat, under);
                 return (plan, RenamePlanner.Summary(plan));
             });
             if (gen != generation) return;
@@ -150,6 +235,10 @@ public sealed partial class RenamePlanWindow : ShellPage
         Busy.Visibility = Visibility.Collapsed;
         if (summary.Total == 0)
         {
+            bool scoped = only != null || under.Length > 0;
+            EmptyTitle.Text = Loc.T(scoped ? "No movie files here." : "MovieShelf does not know where your movie files are yet.");
+            EmptyHelp.Text = Loc.T(scoped ? "Choose another folder or All movies. Only files the app found in your movie folders can be renamed."
+                : "The plan needs the location of each file. Add your movie folders in Settings → General first, then plan again.");
             Empty.Visibility = Visibility.Visible;
             return;
         }
@@ -174,6 +263,8 @@ public sealed partial class RenamePlanWindow : ShellPage
         filling = false;
         BatBtn.IsEnabled = CsvBtn.IsEnabled = rows.Count > 0;
         ListBtn.IsEnabled = summary.Todo > 0;
+        ApplyBtn.Content = U2.Fmt("Rename {0}", summary.Todo.ToString("N0"));
+        ApplyBtn.IsEnabled = summary.Todo > 0 && !working;
         Fill();
     }
 

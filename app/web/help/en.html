@@ -18,7 +18,7 @@
 </ol>
 <h3>Two apps, one library</h3>
 <p>MovieShelf comes as a Windows app and as this Python app (for Windows, macOS and Linux). Both look and work almost the same and read the same library, so you can use either one. This help is for the Python app.</p>
-<div class="note"><b>Your files are never changed.</b> MovieShelf never renames, moves or deletes a movie file. Where an action touches the disk (the rename plan), it writes a script for you to read and run yourself.</div>
+<div class="note"><b>Your files are changed only when you ask.</b> MovieShelf never moves or deletes a movie file. The one action that changes names on your disk is <b>Rename</b> in the rename plan: it asks first, never writes over an existing name, and can be undone.</div>
 </section>
 
 <section id="setup">
@@ -138,7 +138,7 @@
 <tr><td>Statistics</td><td>Totals and charts for your collection.</td></tr>
 <tr><td>Problems</td><td>Matching problems, duplicates, quality issues and more. The number counts items that need a look.</td></tr>
 <tr><td>Tools: Check list</td><td>Compare another list or a drive with your library.</td></tr>
-<tr><td>Tools: Rename plan</td><td>Tidy names for your movie files, as a script you run yourself.</td></tr>
+<tr><td>Tools: Rename plan</td><td>Tidy names for your movie files: rename them in the app, or save a script.</td></tr>
 <tr><td>Tools: Backups</td><td>Save and restore backups (the backup part of Settings → Maintenance).</td></tr>
 <tr><td>Help, Settings</td><td>At the foot of the rail: this guide, and all the options.</td></tr>
 </table>
@@ -393,6 +393,7 @@
 <section id="problems">
 <h2>Problems</h2>
 <p>Problems lists everything that may need a look. It has four tabs, each with a count. Many tabs have sub-lists; a short text at the top of each one explains it. Nothing in Problems changes your movie files.</p>
+<p><b>Many rows at once:</b> tick rows, or tick none to act on every row of the tab. The buttons above the list show how many they act on, and ask before they change anything. In Duplicates, <b>Remove lower-quality copies from list</b> drops the lower copies and always keeps the one marked Keep; in Same quality it drops the extra copies. <b>Copy names to remove</b> gives you the list for deleting the files yourself. Other tabs offer Add to wishlist, Use the other title, Ignore and Restore; Matching offers Looks right for the ticked rows.</p>
 <h3>Matching</h3>
 <p>Names that could not be matched to IMDb for sure. Sub-lists: <b>All</b>, <b>Not found</b>, <b>Ambiguous</b> (several movies share the title), <b>Spelling differs</b>, <b>No year</b> and <b>Online match</b> (found only by an online search).</p>
 <ol>
@@ -448,7 +449,7 @@
 <section id="files">
 <h2>Movie folders, ffprobe and the rename plan</h2>
 <h3>Movie folders</h3>
-<p>Set them in <b>Settings → General → Movie folders</b> (see <b>Adding movies</b>). MovieShelf only reads these folders; it never writes to them. They are read again on every update. With movie folders, MovieShelf also knows each file's place and size, so you get “Show in folder”, wasted space in Duplicates, the <i>No video file</i> list and the rename plan.</p>
+<p>Set them in <b>Settings → General → Movie folders</b> (see <b>Adding movies</b>). MovieShelf only reads these folders, except when you press <b>Rename</b> in the rename plan. They are read again on every update. With movie folders, MovieShelf also knows each file's place and size, so you get “Show in folder”, wasted space in Duplicates, the <i>No video file</i> list and the rename plan.</p>
 <h3>Reading the real files (ffprobe)</h3>
 <p>ffprobe is a small free tool that reads what is really inside a video file.</p>
 <ol>
@@ -458,15 +459,15 @@
 </ol>
 <p>Each file is read once, and again only if it changes. You then get audio and subtitle languages in the movie details and in search (<code>audio:persian</code>), and two more problem lists: <i>Name vs picture</i> and <i>Length differs</i>.</p>
 <h3>Rename plan</h3>
-<p>The rename plan proposes a tidy name for every movie file MovieShelf has found, the subtitles beside it, and the folder of the movie. <b>Nothing is renamed by the app.</b></p>
+<p>The rename plan proposes a tidy name for every movie file MovieShelf has found, the subtitles beside it, and the folder of the movie. <b>Nothing is renamed until you press Rename and confirm.</b></p>
 <ol>
-<li>Choose <b>Rename plan</b> in the rail (under Tools).</li>
+<li>Choose <b>Rename plan</b> in the rail (under Tools). To rename only some movies: <b>choose a folder</b> on the page, or tick movies in the library and press <b>Rename…</b> in the selection bar.</li>
 <li>Type a pattern, for example <code>{title} ({year}) [{res} {src}]</code>, or press a field button to add it. Fields you can use: <code>{title} {year} {res} {src} {codec} {dub} {edition} {group} {imdb}</code>. Empty fields vanish with their brackets.</li>
 <li>Press <b>Preview</b> to see examples and counts (to rename, already named like this, skipped because the name is taken). <b>Default pattern</b> brings back the default.</li>
-<li>Save <b>Rename script (.bat)</b>, <b>Plan (.csv)</b> or <b>New names (.txt)</b>.</li>
-<li>Read the script, then run it yourself.</li>
-<li>Bring the new names in with <b>Load list</b> (the new names file has them), because MovieShelf finds movies by name.</li>
+<li>Press <b>Rename N</b> and confirm. The videos, their subtitles and the movie folders get the new names, and the library follows. A name that is already taken is never written over; anything that could not be renamed is listed.</li>
+<li><b>Undo last rename</b> gives the old names back.</li>
 </ol>
+<p>Prefer to do it yourself? Save the <b>rename script (.bat)</b>, the table (.csv) or the new names (.txt) instead, read the script and run it, then bring the new names in with <b>Load list</b>. Another list that uses the same folders does not follow a rename.</p>
 <p>Items that would get the same name, or a name already used on disk, are skipped. Folders you listed yourself and DVD / Blu-ray folders are left alone.</p>
 </section>
 

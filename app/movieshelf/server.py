@@ -100,6 +100,14 @@ def make_handler(lib: Library, web_dir):
             self.end_headers()
             self.wfile.write(body)
 
+        def plan_rows(self, b, pattern):
+            """The rename plan for the page's choice: all movies, one folder ('folder') or chosen movies ('keys')."""
+            movies = self.read_movies()
+            if b.get('keys') is not None:
+                only = set(b.get('keys') or [])
+                movies = [m for m in movies if m['k'] in only]
+            return extras.rename_plan(movies, lib.settings().get('media_dirs'), pattern, str(b.get('folder') or ''))
+
         def read_movies(self):
             db = lib.reader()
             try:
@@ -192,18 +200,6 @@ def make_handler(lib: Library, web_dir):
                 return self.send(200, lib.restore_result or {})
             if path == '/api/backups':
                 return self.send(200, backup.listing(lib))
-            if path == '/api/rename-plan':
-                pattern = (qs.get('pattern', [None])[0] or lib.settings().get('rename_pattern') or extras.DEFAULT_PATTERN).strip()
-                bad = extras.pattern_problem(pattern)
-                if bad:
-                    return self.send(200, {'pattern': pattern, 'error': bad, 'fields': extras.PATTERN_FIELDS})
-                if qs.get('pattern') and pattern != lib.settings().get('rename_pattern'):
-                    lib.save_settings({'rename_pattern': pattern})  # the pattern the user typed is kept
-                rows = extras.rename_plan(self.read_movies(), lib.settings().get('media_dirs'), pattern)
-                todo = [r for r in rows if not r['same'] and not r['conflict']]
-                return self.send(200, {'pattern': pattern, 'fields': extras.PATTERN_FIELDS, 'total': len(rows), 'todo': len(todo),
-                                       'conflicts': sum(r['conflict'] for r in rows), 'same': sum(r['same'] for r in rows),
-                                       'folders': sum(r['kind'] == 'folder' for r in todo), 'sample': todo[:300]})
             if path == '/api/issues':
                 return self.send(200, lib.issues())
             if path == '/api/check':
@@ -352,11 +348,38 @@ def make_handler(lib: Library, web_dir):
                     data = b'\xef\xbb\xbf' + data
                 name = os.path.basename(str(b.get('name') or 'export.txt'))
                 return self.send(200, {'token': exporter.keep(name, b.get('type') or 'text/plain; charset=utf-8', data), 'name': name, 'rows': int(b.get('rows') or 0)})
+            if path in ('/api/rename-plan', '/api/rename-plan/apply'):
+                pattern = str(b.get('pattern') or lib.settings().get('rename_pattern') or extras.DEFAULT_PATTERN).strip()
+                bad = extras.pattern_problem(pattern)
+                if bad:
+                    return self.send(200, {'pattern': pattern, 'error': bad, 'fields': extras.PATTERN_FIELDS, 'canUndo': lib.can_undo_rename()})
+                if b.get('pattern') and pattern != lib.settings().get('rename_pattern'):
+                    lib.save_settings({'rename_pattern': pattern})  # the pattern the user typed is kept
+                rows = self.plan_rows(b, pattern)
+                todo = [r for r in rows if not r['same'] and not r['conflict']]
+                if path == '/api/rename-plan/apply':
+                    if len(todo) != b.get('expect'):  # never rename something the page did not show
+                        return self.send(200, {'error': 'The files changed since the preview. Look at the new list first.'})
+                    try:
+                        done, failed = lib.apply_renames(rows)
+                    except ValueError as e:
+                        return self.send(200, {'error': str(e)})
+                    return self.send(200, {'done': done, 'failed': failed})
+                return self.send(200, {'pattern': pattern, 'fields': extras.PATTERN_FIELDS, 'total': len(rows), 'todo': len(todo),
+                                       'conflicts': sum(r['conflict'] for r in rows), 'same': sum(r['same'] for r in rows),
+                                       'folders': sum(r['kind'] == 'folder' for r in todo), 'sample': todo[:300],
+                                       'canUndo': lib.can_undo_rename()})
+            if path == '/api/rename-plan/undo':
+                try:
+                    done, failed = lib.undo_renames()
+                except (ValueError, OSError, KeyError) as e:
+                    return self.send(200, {'error': str(e)})
+                return self.send(200, {'done': done, 'failed': failed})
             if path == '/api/rename-plan/file':
                 pattern = (b.get('pattern') or lib.settings().get('rename_pattern') or extras.DEFAULT_PATTERN).strip()
                 if extras.pattern_problem(pattern):
                     return self.send(400, {'error': extras.pattern_problem(pattern)})
-                rows = extras.rename_plan(self.read_movies(), lib.settings().get('media_dirs'), pattern)
+                rows = self.plan_rows(b, pattern)
                 kind = b.get('kind')
                 data, name, ctype = {
                     'bat': (extras.plan_bat, 'MovieShelf rename plan.bat', 'application/octet-stream'),

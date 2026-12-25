@@ -991,6 +991,7 @@ public sealed partial class MainWindow : Window
             case "unfav": BulkSet(Loc.T("Removed from favorites"), fav: false); break;
             case "seen": BulkSet(Loc.T("Marked watched"), watched: true); break;
             case "unseen": BulkSet(Loc.T("Marked not watched"), watched: false); break;
+            case "rename": OpenRename(Selected.Select(m => m.K).ToList()); break;
             case "all":
                 foreach (var m in view) sel.Add(m.K);
                 syncingSel = true;

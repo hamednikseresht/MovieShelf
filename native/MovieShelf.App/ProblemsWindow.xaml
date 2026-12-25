@@ -68,6 +68,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="6">
                         <local:WrapPanel HorizontalSpacing="6" VerticalSpacing="0">
+                            <CheckBox IsChecked="{x:Bind IsPicked, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Raw}" Visibility="{x:Bind OpenVis, Mode=OneWay}" />
                             <TextBlock Text="{x:Bind Raw}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" FlowDirection="LeftToRight" VerticalAlignment="Center" />
                             <HyperlinkButton NavigateUri="{x:Bind GoogleUri}" ToolTipService.ToolTip="{x:Bind GoogleTip}" Style="{StaticResource SmallLink}" AutomationProperties.Name="{x:Bind GoogleTip}">
                                 <FontIcon Glyph="&#xE721;" FontSize="12" />
@@ -146,6 +147,7 @@
                 <StackPanel>
                     <StackPanel Spacing="6">
                         <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="0">
+                            <CheckBox IsChecked="{x:Bind IsPicked, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Title}" />
                             <TextBlock Text="{x:Bind Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" FlowDirection="LeftToRight" IsTextSelectionEnabled="True" />
                             <TextBlock Text="{x:Bind Year}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <TextBlock Text="{x:Bind Meta}" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -270,7 +272,8 @@
                 </ScrollViewer>
                 <CheckBox x:Name="ShowIgnored" Grid.Column="1" Click="OnShowIgnored" MinWidth="0" Visibility="Collapsed" />
             </Grid>
-            <StackPanel x:Name="BulkRow" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+            <local:WrapPanel x:Name="BulkRow" HorizontalSpacing="8" VerticalSpacing="6" Visibility="Collapsed">
+                <CheckBox x:Name="SelectAll" Click="OnSelectAll" MinWidth="0" />
                 <Button x:Name="RemoveAllBtn" Click="OnRemoveAll" Style="{StaticResource RoleDangerButtonStyle}" />
                 <Button x:Name="PostersBtn" Click="OnRetryPosters" Style="{StaticResource RolePrimaryButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -278,7 +281,8 @@
                         <TextBlock x:Name="PostersText" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+                <local:WrapPanel x:Name="BatchButtons" HorizontalSpacing="8" VerticalSpacing="6" />
+            </local:WrapPanel>
         </StackPanel>
 
         <Grid Grid.Row="3">

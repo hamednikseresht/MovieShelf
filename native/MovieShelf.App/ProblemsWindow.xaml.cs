@@ -68,6 +68,20 @@ public sealed class MatchVm : INotifyPropertyChanged
 
     public MatchProblem P { get; private set; }
 
+    bool isPicked;
+    public Action? PickChanged;
+    public bool IsPicked
+    {
+        get => isPicked;
+        set
+        {
+            if (isPicked == value) return;
+            isPicked = value;
+            Changed(nameof(IsPicked));
+            PickChanged?.Invoke();
+        }
+    }
+
     public MatchVm(MatchProblem p, string? done)
     {
         P = p;
@@ -186,8 +200,24 @@ public sealed class IssueVm : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public IssueVm(IssueRow r, string area, string sub, bool canOpen)
+    readonly HashSet<string> picks;
+    readonly Action pickChanged;
+
+    public bool IsPicked
     {
+        get => picks.Contains(R.IKey);
+        set
+        {
+            if (value ? !picks.Add(R.IKey) : !picks.Remove(R.IKey)) return;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsPicked)));
+            pickChanged();
+        }
+    }
+
+    public IssueVm(IssueRow r, string area, string sub, bool canOpen, HashSet<string> picks, Action pickChanged)
+    {
+        this.picks = picks;
+        this.pickChanged = pickChanged;
         R = r;
         this.area = area;
         this.sub = sub;
@@ -452,12 +482,19 @@ public sealed partial class ProblemsWindow : ShellPage
         WastedText.Visibility = Visibility.Collapsed;
         RemoveAllBtn.Visibility = PostersBtn.Visibility = Visibility.Collapsed;
         string sub = Sub, empty;
+        if (pickedFor != area + "/" + sub)   // another tab: nothing stays ticked
+        {
+            pickedFor = area + "/" + sub;
+            picked.Clear();
+            foreach (var m in matchVms.Values) m.IsPicked = false;
+        }
         int shown;
         if (isMatch)
         {
             HelpText.Text = Loc.T(MatchHelp);
             FootText.Text = Loc.T("Fixes are saved right away and never overwritten by updates.");
             var rows = matches.Where(p => matchTab == "all" || p.Conf == matchTab).Select(p => matchVms[p.FileId]).ToList();
+            foreach (var vm in rows) vm.PickChanged = OnPick;
             MatchList.ItemsSource = rows;
             shown = rows.Count;
             empty = "Nothing to check. Every title is matched.";
@@ -470,20 +507,18 @@ public sealed partial class ProblemsWindow : ShellPage
             var all = report.Rows(area, sub);
             int hidden = all.Count(r => r.Ignored);
             var rows = showIgnored ? all : all.Where(r => !r.Ignored).ToList();
-            issueRows = new ObservableCollection<IssueVm>(rows.Select(r => new IssueVm(r, area, sub, openMovie != null)));
+            picked.IntersectWith(rows.Select(r => r.IKey));
+            issueRows = new ObservableCollection<IssueVm>(rows.Select(r => new IssueVm(r, area, sub, openMovie != null, picked, OnPick)));
             IssueList.ItemsSource = issueRows;
             shown = rows.Count;
             empty = all.Count > 0 ? "Everything here is ignored." : "Nothing here. All good.";
             UpdateIgnoredBox(hidden);
             ShowWasted();
-            if (sub == "novideo" && rows.Count > 0)
-            {
-                RemoveAllBtn.Content = string.Format(Loc.T("Remove all {0} from list"), rows.Count.ToString("N0"));
-                RemoveAllBtn.Visibility = Visibility.Visible;
-            }
+            if (sub == "novideo" && rows.Count > 0) RemoveAllBtn.Visibility = Visibility.Visible;
             if (sub == "noposter" && rows.Count > 0) PostersBtn.Visibility = Visibility.Visible;
         }
-        BulkRow.Visibility = U2.Vis(RemoveAllBtn.Visibility == Visibility.Visible || PostersBtn.Visibility == Visibility.Visible);
+        BulkRow.Visibility = U2.Vis(shown > 0);
+        FillBatch();
         Empty.Visibility = U2.Vis(shown == 0 && loaded);
         EmptyText.Text = Loc.T(empty);
         if (offset is double top)
@@ -703,7 +738,7 @@ public sealed partial class ProblemsWindow : ShellPage
     }
 
     async void OnRemoveAll(object sender, RoutedEventArgs e) =>
-        await Guard(() => Remove(issueRows.Where(v => v.R.JunkIds != null).SelectMany(v => v.R.JunkIds!).ToList()));
+        await Guard(() => Remove(Targets.Where(v => v.R.JunkIds != null).SelectMany(v => v.R.JunkIds!).ToList()));
 
     // ---------- row actions ----------
     async void OnIgnore(object sender, RoutedEventArgs e)
@@ -718,7 +753,7 @@ public sealed partial class ProblemsWindow : ShellPage
             if (at >= 0)
             {
                 // only this row changes, so the list stays where it is
-                if (showIgnored) issueRows[at] = new IssueVm(v.R, area, Sub, openMovie != null);
+                if (showIgnored) issueRows[at] = new IssueVm(v.R, area, Sub, openMovie != null, picked, OnPick);
                 else issueRows.RemoveAt(at);
             }
             FillChips();
@@ -726,6 +761,8 @@ public sealed partial class ProblemsWindow : ShellPage
                 ((SelectorBarItem)Areas.Items[i]).Text = $"{Loc.T(AreaDefs[i].Label)}  {AreaCount(AreaDefs[i].Key):N0}";
             UpdateIgnoredBox(report.Rows(area, Sub).Count(r => r.Ignored));
             ShowWasted();
+            picked.Remove(v.R.IKey);
+            FillBatch();
             if (issueRows.Count == 0)
             {
                 Empty.Visibility = Visibility.Visible;

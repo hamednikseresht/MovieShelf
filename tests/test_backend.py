@@ -305,6 +305,34 @@ class BackupAndExtras(TempLibrary):
         rows = extras.rename_plan([self.movie('tt1', 'Heat', 1995, 'Heat (1995)', [v])], [os.path.join(self.root, 'Movies')])
         self.assertEqual(rows, [])
 
+    def test_rename_apply_follows_the_library_and_undo(self):
+        movies_dir = os.path.join(self.root, 'Movies')
+        lists = os.path.join(self.root, 'lists')
+        os.makedirs(lists)
+        with open(os.path.join(lists, 'a.txt'), 'w', encoding='utf-8') as f:
+            f.write('Heat.1995.720p\n')
+        self.lib.save_settings({'list_dir': lists, 'media_dirs': [movies_dir]})
+        folder = os.path.dirname(self.disk('Heat.1995.720p', 'Heat.1995.720p.mkv'))
+        self.disk('Heat.1995.720p', 'Heat.1995.720p.en.srt')
+        self.lib.scan()
+        self.lib.scan_media()
+        movies = self.lib.movies(self.lib.db)
+        self.assertEqual(extras.rename_plan(movies, [movies_dir], '{title} ({year})', os.path.join(movies_dir, 'other')), [])
+        rows = extras.rename_plan(movies, [movies_dir], '{title} ({year})', folder)
+        self.assertEqual(self.lib.apply_renames(rows), (3, []))
+        video = os.path.join(movies_dir, 'Heat (1995)', 'Heat (1995).mkv')
+        self.assertTrue(os.path.isfile(video))
+        self.lib.scan()
+        self.lib.scan_media()
+        files = [f for m in self.lib.movies(self.lib.db) for f in m['files']]
+        self.assertEqual([(f['raw'], f['paths']) for f in files], [('Heat (1995)', [video])])
+        self.assertEqual(self.lib.undo_renames(), (3, []))
+        self.assertFalse(self.lib.can_undo_rename())
+        self.lib.scan()
+        self.lib.scan_media()
+        files = [f for m in self.lib.movies(self.lib.db) for f in m['files']]
+        self.assertEqual([f['raw'] for f in files], ['Heat.1995.720p'])
+
     def test_rename_plan_never_overwrites(self):
         v = self.disk('Alpha.2000.mkv')
         self.disk('Alpha (2000) [1080p BluRay].mkv')                    # the new name is already there
