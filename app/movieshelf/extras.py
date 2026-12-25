@@ -7,6 +7,7 @@ import re
 import subprocess
 
 from . import checker, online, shared
+from .matcher import UNSURE
 from .parse import parse
 
 SIDE_EXT = checker.SIDE_EXT | {'.sub'}  # subtitle and side files that travel with a video ('.sub' too: here it is a file ending)
@@ -136,6 +137,60 @@ def _name(pattern, m, f, title):
     s = re.sub(r'\(\s*\)|\[\s*\]', '', s)
     s = re.sub(r'(\s*[-_.]+\s*)+$|^(\s*[-_.]+\s*)+', '', re.sub(r'\s+', ' ', s).strip())
     return _clean(s)[:150].strip(' .')
+
+
+def folder_movies(lib, folder, library):
+    """One throw-away movie per video in the folder that no library movie has a location for, identified by its list
+    name, else by a sure match in the offline IMDb data. Returns (movies, how many videos could not be identified)."""
+    known = {_low(p) for m in library for f in m['files'] for p in f.get('paths') or []}
+    by_name, by_id = {}, {}
+    for m in library:
+        for f in m['files']:
+            by_name.setdefault((f.get('raw') or '').lower(), (m, f))
+        if str(m.get('k', '')).startswith('tt'):
+            by_id.setdefault(int(m['k'][2:]), m)
+    found, unknown, ix = [], 0, None
+
+    def add(k, title, en, year, path, facts):
+        found.append({'k': k, 'title': title, 'en': en, 'year': year, 'files': [dict(facts, paths=[path])]})
+
+    try:
+        for e in checker.entries_from_folder(folder):
+            path = e.get('path')
+            if not path or os.path.isdir(path) or _low(path) in known:  # a disc folder keeps its names
+                continue
+            if e.get('episode'):
+                unknown += 1
+                continue
+            stem = os.path.splitext(os.path.basename(path))[0]
+            hit = by_name.get(stem.lower()) or by_name.get(e['raw'].lower())
+            if hit:
+                m, f = hit
+                add(m['k'], m.get('title'), m.get('en'), m.get('year'), path, f)
+                continue
+            p = parse(e['raw'])
+            tc, conf = None, 'none'
+            if os.path.exists(lib.index_path):
+                ix = ix or lib.matcher.open()
+                tc, conf, _ = lib.matcher.pick(ix, p)
+            if tc is None or conf in UNSURE:  # never rename on a guess
+                unknown += 1
+                continue
+            facts = {'raw': e['raw'], 'res': p.get('resolution'), 'src': p.get('source'), 'codec': p.get('codec'),
+                     'fa': p.get('farsi_dubbed'), 'ed': p.get('edition'), 'grp': p.get('group')}
+            mine = by_id.get(tc)
+            if mine:
+                add(mine['k'], mine.get('title'), mine.get('en'), mine.get('year'), path, facts)
+                continue
+            t = ix.execute('SELECT title, year FROM titles WHERE id=?', (tc,)).fetchone()
+            if t:
+                add(f'tt{tc:07d}', t[0], None, t[1], path, facts)
+            else:
+                unknown += 1
+    finally:
+        if ix is not None:
+            ix.close()
+    return found, unknown
 
 
 def rename_plan(movies, roots=(), pattern=DEFAULT_PATTERN, under=''):

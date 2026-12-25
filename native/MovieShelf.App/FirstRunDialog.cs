@@ -142,9 +142,14 @@ public static partial class Dialogs
                     else
                     {
                         panel.Children.Add(Text("MovieShelf finds your movies in IMDb’s free data: titles, years, ratings, people. It is about 2 GB and takes 10 to 20 minutes to download and prepare, once; every list shares it."));
+                        panel.Children.Add(Text("If your internet is metered or has a data limit, choose Later and download on another connection."));
                         dlBox = new RadioButtons();
-                        dlBox.Items.Add(new RadioButton { Content = new StackPanel { Children = { Text("Download it now (recommended)", true), Small("The library is built as soon as the download ends.") } } });
-                        dlBox.Items.Add(new RadioButton { Content = new StackPanel { Children = { Text("Later", true), Small("Nothing is downloaded now. Press Update when you are ready; until then the library stays empty.") } } });
+                        var nowChoice = new RadioButton { Content = new StackPanel { Children = { Text("Download it now (recommended)", true), Small("The library is built as soon as the download ends.") } } };
+                        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(nowChoice, Loc.T("Download it now (recommended)"));
+                        dlBox.Items.Add(nowChoice);
+                        var laterChoice = new RadioButton { Content = new StackPanel { Children = { Text("Later", true), Small("Nothing is downloaded now. Press Update when you are ready; until then the library stays empty.") } } };
+                        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(laterChoice, Loc.T("Later"));
+                        dlBox.Items.Add(laterChoice);
                         dlBox.SelectedIndex = download ? 0 : 1;
                         panel.Children.Add(dlBox);
                     }

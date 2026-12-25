@@ -39,6 +39,8 @@ public partial class App : Application
     {
         try { File.AppendAllText(Path.Combine(Library.DefaultRoot(), "native.log"), $"{DateTime.Now:s} {e}\n"); }
         catch (Exception) { }   // the log must never cause a second error
+        // a second press while a dialog is already open: the first dialog is there, nothing failed
+        if (e.Message.Contains("single ContentDialog")) return;
         Crashed(e);
         if (Main != null) Tell(e.Message);
     }
@@ -110,8 +112,9 @@ public partial class App : Application
                 // only from a real Python project folder: an installed app has unrelated folders above it
                 if (Directory.Exists(Path.Combine(ProjectDir(), "app", "movieshelf"))) Library.MigrateOldData(ProjectDir(), root);
             });
+            Library.DefaultLanguage = Library.SetupLanguage(AppContext.BaseDirectory, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
             // the open list: the home folder itself, or one in lists\<id>; the IMDb data and posters stay shared in the home folder
-            Lib = new Library(Lists.RootOf(root, Lists.Load(root).Current), root) { UpdateCanApply = AppUpdate.Detect() };
+            Lib = new Library(Lists.RootOf(root, Lists.Load(root).Current), root) { UpdateCanApply = AppUpdate.Detect(), AskBeforeLargeDownload = true };
             // an automatic update downloaded in an earlier session is put in place now, before the window shows (see AppUpdate.RunPendingAtStart)
             if (await Task.Run(() => AppUpdate.RunPendingAtStart(Lib)))
             {

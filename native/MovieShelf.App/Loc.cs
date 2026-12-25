@@ -43,8 +43,18 @@ public static partial class Loc
     {
         if (!IsFa) return en;
         foreach (var d in Dictionaries)
-            if (d.TryGetValue(en, out var v)) return v;
+            if (d.TryGetValue(en, out var v)) return RightToLeft(v);
         return en;
+    }
+
+    /// <summary>
+    /// A text control takes its direction from the first letter, so a Persian sentence that opens with "MovieShelf"
+    /// or "IMDb" would be laid out left to right with its words out of order. A right-to-left mark in front stops that.
+    /// </summary>
+    static string RightToLeft(string s)
+    {
+        var first = s.FirstOrDefault(char.IsLetter);
+        return char.IsAsciiLetter(first) && s.Any(c => c is >= '\u0600' and <= '\u06FF') ? "\u200F" + s : s;
     }
 
     static readonly ConditionalWeakTable<object, Dictionary<string, string>> Originals = new();
@@ -53,7 +63,7 @@ public static partial class Loc
     {
         var d = Originals.GetOrCreateValue(o);
         // controls built while Persian is on already carry Persian text, so the English key comes back from the reverse map
-        if (!d.TryGetValue(prop, out var en)) d[prop] = en = Reverse.TryGetValue(current, out var key) ? key : current;
+        if (!d.TryGetValue(prop, out var en)) d[prop] = en = Reverse.TryGetValue(current.TrimStart('\u200F'), out var key) ? key : current;
         return T(en);
     }
 
@@ -82,6 +92,7 @@ public static partial class Loc
             case TextBox t when !string.IsNullOrEmpty(t.PlaceholderText): t.PlaceholderText = Pick(t, "Placeholder", t.PlaceholderText); break;
             case SelectorBarItem sb when !string.IsNullOrEmpty(sb.Text): sb.Text = Pick(sb, "Text", sb.Text); break;
             case AppBarButton ab when !string.IsNullOrEmpty(ab.Label): ab.Label = Pick(ab, "Label", ab.Label); break;
+            case AppBarToggleButton at when !string.IsNullOrEmpty(at.Label): at.Label = Pick(at, "Label", at.Label); break;
             case ComboBoxItem cbi when cbi.Content is string s: cbi.Content = Pick(cbi, "Content", s); break;
             case Expander ex when ex.Header is string h: ex.Header = Pick(ex, "Header", h); break;
             case ContentControl cc when cc.Content is string s: cc.Content = Pick(cc, "Content", s); break;

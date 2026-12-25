@@ -148,7 +148,7 @@ public sealed partial class Library
     {
         if (check.Running) return false;
         if (!Matcher.HasIndex)
-            throw new InvalidOperationException("The IMDb index is not built yet. Run the Python MovieShelf Setup once (it builds imdb_index.db), then use this app.");
+            throw new InvalidOperationException("The IMDb index is not built yet. Press Update first.");
         var st = check = new CheckState { Running = true };
         CheckChanged?.Invoke();
         Task.Run(() =>

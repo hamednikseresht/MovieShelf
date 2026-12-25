@@ -104,6 +104,12 @@ public sealed partial class MainWindow
             if (!lib.StartFullUpdate()) Toast(Loc.T("An update is running. This one starts right after it."), "info");
             return;
         }
+        if ((force || lib.NeedsImdbDownload) && !await AskLargeDownload())
+        {
+            // without the download the local part can still run, when there is data to match against
+            if (!File.Exists(lib.IndexPath)) return;
+            force = false;
+        }
         var st = lib.LoadSettings();
         if (st.ImdbLater)   // the IMDb data was put off at the first start: Update downloads it now
         {
@@ -123,6 +129,16 @@ public sealed partial class MainWindow
             return;
         }
         if (!lib.StartFullUpdate(force)) Toast(Loc.T("An update is running. This one starts right after it."), "info");
+    }
+
+    /// <summary>Asks before the IMDb data (about 2 GB) is downloaded: the connection may be metered. True = go on, and the download is allowed.</summary>
+    public async Task<bool> AskLargeDownload()
+    {
+        string text = Loc.T("MovieShelf needs IMDb’s data: about 2 GB. If your internet is metered or has a data limit, wait until you are on another connection.");
+        if (Net.Metered) text = Loc.T("Windows says this connection is metered.") + "\n\n" + text;
+        if (!await WinKit.Confirm(Content.XamlRoot, "Download the movie data?", text, "Download")) return false;
+        lib.ApproveLargeDownload();
+        return true;
     }
 
     // ---------- job bar ----------

@@ -56,6 +56,7 @@ def main():
     from movieshelf.server import serve
     # the open list: the home folder itself, or one in lists\<id>; the IMDb data and posters stay shared in the home folder
     lib = Library(lists.root_of(ROOT, lists.load(ROOT)['current']), shared=ROOT)
+    lib.ask_before_download = True  # about 2 GB of IMDb data is downloaded only after a yes in the app
     lib.program_dir = os.path.dirname(APPDIR)   # the folder an update replaces (app, docs, scripts, VERSION)
     try:
         with open(os.path.join(lib.program_dir, 'VERSION'), encoding='utf-8') as f:

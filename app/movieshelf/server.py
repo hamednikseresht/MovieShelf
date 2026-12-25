@@ -54,6 +54,7 @@ def make_handler(lib: Library, web_dir):
             return {'error': 'A job is running. Stop it or let it finish, then open the other list.', 'busy': True}
         new = Library(root, shared=home)
         new.program_dir, new.app_version = cur.program_dir, cur.app_version
+        new.ask_before_download, new.download_approved = cur.ask_before_download, cur.download_approved
         lists.set_current(home, lid)
         object.__setattr__(lib, '_lib', new)
         cache['body'] = None
@@ -102,11 +103,17 @@ def make_handler(lib: Library, web_dir):
 
         def plan_rows(self, b, pattern):
             """The rename plan for the page's choice: all movies, one folder ('folder') or chosen movies ('keys')."""
-            movies = self.read_movies()
+            movies = library = self.read_movies()
             if b.get('keys') is not None:
                 only = set(b.get('keys') or [])
                 movies = [m for m in movies if m['k'] in only]
-            return extras.rename_plan(movies, lib.settings().get('media_dirs'), pattern, str(b.get('folder') or ''))
+            roots = list(lib.settings().get('media_dirs') or [])
+            folder, unknown = str(b.get('folder') or '').strip(), 0
+            if folder and os.path.isdir(folder):  # any folder can be renamed, not only the movie folders
+                extra, unknown = extras.folder_movies(lib, folder, library)
+                movies = movies + extra
+                roots.append(folder)  # the chosen folder itself keeps its name
+            return extras.rename_plan(movies, roots, pattern, folder), unknown
 
         def read_movies(self):
             db = lib.reader()
@@ -177,6 +184,7 @@ def make_handler(lib: Library, web_dir):
             if path == '/api/status':
                 s = lib.settings()
                 return self.send(200, {'job': {**lib.job, 'queued': len(lib.queue)}, 'version': lib.version, 'stats': lib.stats(),
+                                   'needs_download': lib.ask_before_download and not lib.download_approved and lib.needs_download() and not os.path.exists(lib.index_path),
                                        'first_run': lib.first_run(),
                                        'ai_ready': lib.ai_ready(), 'update': lib.update_info(),
                                        'settings': {**s, 'tmdb_key': bool(s.get('tmdb_key')), 'omdb_key': bool(s.get('omdb_key')), 'ai_key': bool(s.get('ai_key'))}})
@@ -355,7 +363,7 @@ def make_handler(lib: Library, web_dir):
                     return self.send(200, {'pattern': pattern, 'error': bad, 'fields': extras.PATTERN_FIELDS, 'canUndo': lib.can_undo_rename()})
                 if b.get('pattern') and pattern != lib.settings().get('rename_pattern'):
                     lib.save_settings({'rename_pattern': pattern})  # the pattern the user typed is kept
-                rows = self.plan_rows(b, pattern)
+                rows, unknown = self.plan_rows(b, pattern)
                 todo = [r for r in rows if not r['same'] and not r['conflict']]
                 if path == '/api/rename-plan/apply':
                     if len(todo) != b.get('expect'):  # never rename something the page did not show
@@ -365,7 +373,7 @@ def make_handler(lib: Library, web_dir):
                     except ValueError as e:
                         return self.send(200, {'error': str(e)})
                     return self.send(200, {'done': done, 'failed': failed})
-                return self.send(200, {'pattern': pattern, 'fields': extras.PATTERN_FIELDS, 'total': len(rows), 'todo': len(todo),
+                return self.send(200, {'pattern': pattern, 'fields': extras.PATTERN_FIELDS, 'total': len(rows), 'todo': len(todo), 'unknown': unknown,
                                        'conflicts': sum(r['conflict'] for r in rows), 'same': sum(r['same'] for r in rows),
                                        'folders': sum(r['kind'] == 'folder' for r in todo), 'sample': todo[:300],
                                        'canUndo': lib.can_undo_rename()})
@@ -379,7 +387,7 @@ def make_handler(lib: Library, web_dir):
                 pattern = (b.get('pattern') or lib.settings().get('rename_pattern') or extras.DEFAULT_PATTERN).strip()
                 if extras.pattern_problem(pattern):
                     return self.send(400, {'error': extras.pattern_problem(pattern)})
-                rows = self.plan_rows(b, pattern)
+                rows, _ = self.plan_rows(b, pattern)
                 kind = b.get('kind')
                 data, name, ctype = {
                     'bat': (extras.plan_bat, 'MovieShelf rename plan.bat', 'application/octet-stream'),
@@ -406,7 +414,12 @@ def make_handler(lib: Library, web_dir):
             if path == '/api/update':
                 if lib.settings().get('imdb_later'):   # the IMDb data was put off at the first start: Update downloads it now
                     lib.save_settings({'imdb_later': False})
-                ok = lib.start(lib.full_update, bool(b.get('force_download')), queue=True)
+                force = bool(b.get('force_download'))
+                if b.get('allow_download'):
+                    lib.download_approved = True
+                elif lib.ask_before_download and (force or lib.needs_download()) and not b.get('offline'):
+                    return self.send(200, {'need_download': True, 'index': os.path.exists(lib.index_path)})
+                ok = lib.start(lib.full_update, force, queue=True)
                 return self.send(200, {'started': ok})
             if path == '/api/posters':
                 ok = lib.start(lib.fetch_posters, True, queue=True)

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.21 (2026-12-25)
+
+- **Ask before large downloads.** The app now asks before it downloads the IMDb data or ffprobe, shows the size, and says to wait if the
+  connection is metered or limited. Setup says the same beside its download choices. Both apps.
+- **Rename works for any folder.** Choosing a folder that is not one of your movie folders no longer says "No movie files here". Undo appears
+  right after renaming.
+- **Persian from the start.** The app opens in the language chosen in Setup, or Windows' language if there is none. Persian sentences that
+  contain "MovieShelf" or "IMDb" now read in the right order. Untranslated text in the first-run wizard, the toolbar, the menu and the guides
+  is translated, and the help pages cover the new features in English and Persian.
+- Titles for American releases no longer lose "The" (for example "The Matrix"). Titles already stored change after the IMDb data is imported again.
+- Fixed: an error box when two windows were opened at once, a clipped line in Setup, an empty library that said it was downloading while it
+  waited for your answer, and download choices without a name for screen readers.
+
 ## 1.0.20 (2026-12-25)
 
 - **Batch actions in Problems.** Tick rows, or none for every row of the tab: remove the lower-quality copies of many movies at once (the best

@@ -53,6 +53,11 @@ public sealed partial class Library
             Log("The IMDb data is not downloaded yet. Press Update when you want to download it and build the library.");
             return;
         }
+        if (!MayDownload && NeedsImdbDownload && !File.Exists(IndexPath))
+        {
+            Log("The IMDb data is not on this PC. Press Update and agree to the download (about 2 GB).");
+            return;
+        }
         EnsureIndex(forceDownload);
         Scan();
         var s = LoadSettings();

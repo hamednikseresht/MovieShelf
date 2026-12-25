@@ -57,15 +57,26 @@ public sealed partial class Library
 
     CancellationToken StopToken => cts?.Token ?? default;
 
+    // ---------- large downloads are asked for first: the connection may be metered ----------
+    /// <summary>Set by the apps: the IMDb datasets (about 2 GB) are downloaded only after <see cref="ApproveLargeDownload"/>.</summary>
+    public bool AskBeforeLargeDownload { get; set; }
+    volatile bool downloadApproved;
+    public void ApproveLargeDownload() => downloadApproved = true;
+    bool MayDownload => !AskBeforeLargeDownload || downloadApproved;
+    /// <summary>The IMDb datasets are not on this PC, so an update would have to download them.</summary>
+    public bool NeedsImdbDownload => !ImdbIndex.HaveFiles(ImdbDir);
+
     // ---------- the IMDb index part of the update ----------
     /// <summary>Download the datasets if missing (or forced), build the index if missing (or forced), refresh old ratings. Part of the update job; slow.</summary>
     public void EnsureIndex(bool forceDownload = false)
     {
-        if (forceDownload || !ImdbIndex.HaveFiles(ImdbDir))
+        forceDownload &= MayDownload;
+        if (MayDownload && (forceDownload || !ImdbIndex.HaveFiles(ImdbDir)))
         {
             ImdbIndex.Download(ImdbDir, Progress, forceDownload, null, ImdbHttp, StopToken);
             Log("IMDb datasets downloaded");
         }
+        if (!ImdbIndex.HaveFiles(ImdbDir) && !File.Exists(IndexPath)) return;   // not agreed to: nothing to build from
         if (forceDownload || !File.Exists(IndexPath))
         {
             Log("Building IMDb index (one-time, a few minutes)");
@@ -134,6 +145,7 @@ public sealed partial class Library
     /// <summary>Copies directors, writers, cast, crew and people names from the IMDb datasets into the library (all titles not yet enriched when ids is null). Slow: reads the big files.</summary>
     public void Enrich(IEnumerable<int>? ids = null)
     {
+        if (!MayDownload && NeedsImdbDownload) return;   // the details are read from the datasets
         List<int> list;
         if (ids == null)
         {

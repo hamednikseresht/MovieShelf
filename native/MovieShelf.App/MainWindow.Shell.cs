@@ -109,7 +109,13 @@ public sealed partial class MainWindow
             if (label != null) item.Content = Loc.T(label);
         }
         NavToolsHeader.Content = Loc.T("Tools");
-        if (NavView.SettingsItem is NavigationViewItem set) set.Content = Loc.T("Settings");
+        if (NavView.SettingsItem is NavigationViewItem set)
+        {
+            // the built-in item keeps its own English name and tooltip unless they are set too
+            set.Content = Loc.T("Settings");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(set, Loc.T("Settings"));
+            ToolTipService.SetToolTip(set, Loc.T("Settings"));
+        }
         LibraryTitle.Text = Loc.T("Library");
     }
 

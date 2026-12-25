@@ -255,6 +255,8 @@ public static partial class Loc
         ["Where are your movies?"] = "فیلم‌هایتان کجا هستند؟",
         ["already here"] = "از قبل هست",
         ["downloaded now"] = "همین حالا دانلود می‌شود",
+        ["Start reads your movies and builds the library. Progress shows at the top, and you can use the app meanwhile."] = "با «شروع»، برنامه فیلم‌هایتان را می‌خواند و کتابخانه را می‌سازد. پیشرفت کار بالای پنجره دیده می‌شود و در این مدت می‌توانید از برنامه استفاده کنید.",
+        ["Start saves these choices. Press Update when you want to download the IMDb data and build the library."] = "با «شروع»، همین انتخاب‌ها ذخیره می‌شود. هر وقت خواستید داده‌های IMDb را دانلود کنید و کتابخانه را بسازید، «به‌روزرسانی» را بزنید.",
         ["later, with the Update button"] = "بعداً، با دکمه‌ی به‌روزرسانی",
         ["Switch list"] = "تغییر فهرست",
         ["List"] = "فهرست",

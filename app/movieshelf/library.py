@@ -291,6 +291,8 @@ class Library:
             self.load_list({'path': lp}, 'add', rescan=False)
         later = not download and not self.imdb_ready()
         upd = {'media_dirs': [m] if m else list(self.settings().get('media_dirs') or []), 'imdb_later': later}
+        if not later:
+            self.download_approved = True  # the first-run step states the size and warns about metered connections
         upd.update({k: str(v).strip() for k, v in (keys or {}).items() if k in ('tmdb_key', 'omdb_key') and str(v or '').strip()})
         self.save_settings(upd)  # also marks the start as chosen
         if later:
@@ -460,13 +462,28 @@ class Library:
         threading.Thread(target=run, daemon=True).start()
         return True
 
+    # ---------- large downloads are asked for first: the connection may be metered ----------
+    ask_before_download = False  # the running app sets it: the IMDb datasets (about 2 GB) wait for the user's yes
+    download_approved = False
+
+    def may_download(self):
+        return not self.ask_before_download or self.download_approved
+
+    def needs_download(self):
+        """The IMDb datasets are not here, so an update would have to download them."""
+        return not imdb_index.have_files(self.imdb_dir)
+
     # ---------- full update pipeline ----------
     def full_update(self, force_download=False):
         if not force_download and self.settings().get('imdb_later') and not self.imdb_ready():
             self.log('The IMDb data is not downloaded yet. Press Update when you want to download it and build the library.')
             return
         fatitles.apply(self)  # spelling clean-up and the reviewed Persian titles (once per version)
-        if force_download or not imdb_index.have_files(self.imdb_dir):
+        force_download = force_download and self.may_download()
+        if not self.may_download() and self.needs_download() and not os.path.exists(self.index_path):
+            self.log('The IMDb data is not on this computer. Press Update and agree to the download (about 2 GB).')
+            return
+        if self.may_download() and (force_download or self.needs_download()):
             imdb_index.download(self.imdb_dir, self.progress, force=force_download)
             self.log('IMDb datasets downloaded')
         if force_download or not os.path.exists(self.index_path):
@@ -740,16 +757,29 @@ class Library:
 
         with self.lock:
             db = self.db
+            stored = set()  # files the library had a location for
             for table in ('fileinfo', 'unlisted'):
                 for path, raw in db.execute(f'SELECT path, raw FROM {table}').fetchall():
                     now_path = after(path)
                     if now_path == path:
                         continue
+                    if table == 'fileinfo':
+                        stored.add(path.lower())
                     db.execute(f'UPDATE OR REPLACE {table} SET path=? WHERE path=?', (now_path, path))
                     if table == 'fileinfo':
                         db.execute('UPDATE OR REPLACE mediainfo SET path=? WHERE path=?', (now_path, path))
                         if made is not None:
                             self._rename_entry(path, now_path, raw or '', made)
+            if made is not None:  # a chosen folder outside the movie folders: its list entries follow by name
+                for op in ops:
+                    if op['Kind'] != 'file' or op['From'].lower() in stored:
+                        continue
+                    names = (os.path.splitext(os.path.basename(op['From']))[0], os.path.basename(os.path.dirname(op['From'])))
+                    for name in names:
+                        row = db.execute('SELECT raw FROM files WHERE raw=? COLLATE NOCASE', (name,)).fetchone()
+                        if row:
+                            self._rename_entry(op['From'], after(op['From']), row[0], made)
+                            break
             for n in reversed(revert or []):
                 db.execute('DELETE FROM renamed WHERE old=?', (n['Old'],))
                 if not db.execute('SELECT 1 FROM files WHERE raw=? AND id<>?', (n['Old'], n['Id'])).fetchone():
@@ -1050,11 +1080,12 @@ class Library:
     @staticmethod
     def _pick_akas(r, akas):
         def best(cands):
-            cands.sort(key=lambda a: (0 if 'imdbDisplay' in (a['types'] or '') else 1))
+            cands.sort(key=lambda a: (0 if 'imdbDisplay' in (a['types'] or '') else 1, a['title'] != r['title']))
             return cands[0]['title'] if cands else None
         en = None
         for reg in ('US', 'GB', 'CA', 'AU', 'XWW'):
-            en = best([a for a in akas if a['region'] == reg and not (a['types'] or '').startswith('working')])
+            # a region also lists what other languages call the film there (the Spanish name in the US): not English
+            en = best([a for a in akas if a['region'] == reg and a['lang'] in (None, 'en') and not (a['types'] or '').startswith('working')])
             if en:
                 break
         en = en or best([a for a in akas if a['lang'] == 'en']) or r['title']
@@ -1063,6 +1094,8 @@ class Library:
 
     # ---------- cast & crew ----------
     def enrich(self, ids=None):
+        if not self.may_download() and self.needs_download():
+            return  # the details are read from the datasets
         if ids is None:
             ids = [r[0] for r in self.db.execute('SELECT tconst FROM titles WHERE enriched=0 AND type IS NOT NULL')]
         if not ids:

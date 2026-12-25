@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace MovieShelf.Core;
 
@@ -25,6 +26,72 @@ public sealed partial class Library
     string RenameJournalFile => Path.Combine(DataDir, "rename-undo.json");   // per list: it undoes this list's changes
 
     public bool CanUndoRename => File.Exists(RenameJournalFile);
+
+    /// <summary>The rename plan for <paramref name="movies"/>. With a chosen folder (<paramref name="under"/>) the videos in it that the library has
+    /// no location for are read and identified now: by their list name, else by a sure match in the offline IMDb data. So any folder can be renamed,
+    /// not only the movie folders of the settings. <c>Unknown</c> counts the videos left alone because they could not be identified for sure.</summary>
+    public (List<RenameRow> Rows, int Unknown) PlanRename(IEnumerable<Movie> movies, string pattern, string under = "")
+    {
+        var list = movies.ToList();
+        var roots = LoadSettings().MediaDirs.ToList();
+        under = under.Trim();
+        int unknown = 0;
+        if (under.Length > 0 && Directory.Exists(under))
+        {
+            list.AddRange(FolderMovies(under, LoadMovies(), out unknown));
+            roots.Add(under);   // the chosen folder itself keeps its name
+        }
+        return (RenamePlanner.Plan(list, roots, pattern, under), unknown);
+    }
+
+    /// <summary>One throw-away movie per video in the folder that no library movie has a location for.</summary>
+    List<Movie> FolderMovies(string folder, IReadOnlyList<Movie> library, out int unknown)
+    {
+        unknown = 0;
+        var known = new HashSet<string>(library.SelectMany(m => m.Files).SelectMany(f => f.Paths), StringComparer.OrdinalIgnoreCase);
+        var byName = new Dictionary<string, (Movie M, MovieFile F)>(StringComparer.OrdinalIgnoreCase);
+        var byId = new Dictionary<int, Movie>();
+        foreach (var m in library)
+        {
+            foreach (var f in m.Files) byName.TryAdd(f.Raw, (m, f));
+            if (m.Tconst is int id) byId.TryAdd(id, m);
+        }
+        var found = new List<Movie>();
+        SqliteConnection? ix = null;
+        try
+        {
+            foreach (var e in Checker.EntriesFromFolder(folder))
+            {
+                if (e.Path == null || Directory.Exists(e.Path) || known.Contains(e.Path)) continue;   // a disc folder keeps its names
+                if (e.Episode) { unknown++; continue; }
+                string stem = FolderUtil.SplitExt(FolderUtil.BaseName(e.Path)).Stem;
+                if (byName.TryGetValue(stem, out var hit) || byName.TryGetValue(e.Raw, out hit))
+                {
+                    found.Add(Found(hit.M.K, hit.M.Title, hit.M.En, hit.M.Year, e.Path, hit.F.Raw, hit.F.Res, hit.F.Src, hit.F.Codec, hit.F.Fa, hit.F.Ed, hit.F.Grp));
+                    continue;
+                }
+                var p = NameParser.Parse(e.Raw);
+                int? tc = null;
+                string conf = "none";
+                if (Matcher.HasIndex) (tc, conf, _) = Matcher.Pick(ix ??= Matcher.Open(), MatchInput.From(p));
+                if (tc is not int t || Matcher.Unsure.Contains(conf)) { unknown++; continue; }   // never rename on a guess
+                if (byId.TryGetValue(t, out var mine))
+                    found.Add(Found(mine.K, mine.Title, mine.En, mine.Year, e.Path, e.Raw, p.Resolution, p.Source, p.Codec, p.FarsiDubbed, p.Edition, p.Group));
+                else if (IndexTitle(ix!, t) is { } title)
+                    found.Add(Found($"tt{t:0000000}", title.Title, null, title.Year, e.Path, e.Raw, p.Resolution, p.Source, p.Codec, p.FarsiDubbed, p.Edition, p.Group));
+                else unknown++;
+            }
+        }
+        finally { ix?.Dispose(); }
+        return found;
+
+        static Movie Found(string k, string title, string? en, int? year, string path, string raw, string? res, string? src, string? codec, bool fa, string? ed, string? grp) =>
+            new()
+            {
+                K = k, Title = title, En = en, Year = year,
+                Files = new() { new MovieFile { Raw = raw, Res = res, Src = src, Codec = codec, Fa = fa, Ed = ed, Grp = grp, Paths = new() { path } } },
+            };
+    }
 
     /// <summary>Old list name → the name it has now (names changed by Apply).</summary>
     Dictionary<string, string> RenamedNames()
@@ -136,6 +203,7 @@ public sealed partial class Library
         {
             Exec(RenamedSchema);
             var rows = new List<(string Path, string Raw)>();
+            var stored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // files the library had a location for
             foreach (var table in new[] { "fileinfo", "unlisted" })
             {
                 rows.Clear();
@@ -147,6 +215,7 @@ public sealed partial class Library
                 {
                     string now = After(path, ops);
                     if (now == path) continue;
+                    if (table == "fileinfo") stored.Add(path);
                     Exec($"UPDATE OR REPLACE {table} SET path=? WHERE path=?", now, path);
                     if (table == "fileinfo")
                     {
@@ -154,6 +223,18 @@ public sealed partial class Library
                         if (made != null) Rename(path, now, raw, made);
                     }
                 }
+                tx.Commit();
+            }
+            if (made != null)   // a chosen folder outside the movie folders: its list entries follow by name
+            {
+                using var tx = db.BeginTransaction();
+                foreach (var op in ops.Where(o => o.Kind == "file" && !stored.Contains(o.From)))
+                    foreach (var name in new[] { FolderUtil.SplitExt(FolderUtil.BaseName(op.From)).Stem, FolderUtil.BaseName(FolderUtil.DirName(op.From)) })
+                        if (Scalar<string>("SELECT raw FROM files WHERE raw=? COLLATE NOCASE", name) is { Length: > 0 } raw)
+                        {
+                            Rename(op.From, After(op.From, ops), raw, made);
+                            break;
+                        }
                 tx.Commit();
             }
             if (revert != null)

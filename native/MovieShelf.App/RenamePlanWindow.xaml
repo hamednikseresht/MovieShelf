@@ -102,7 +102,7 @@
             <StackPanel x:Name="Empty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="520" Padding="24">
                 <FontIcon Glyph="&#xE8B7;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock x:Name="EmptyTitle" Text="MovieShelf does not know where your movie files are yet." TextWrapping="Wrap" TextAlignment="Center" FontWeight="SemiBold" />
-                <TextBlock x:Name="EmptyHelp" Text="The plan needs the location of each file. Add your movie folders in Settings → General first, then plan again." TextWrapping="Wrap" TextAlignment="Center"
+                <TextBlock x:Name="EmptyHelp" Text="" TextWrapping="Wrap" TextAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Button Content="Plan again" Click="OnReload" HorizontalAlignment="Center" />
             </StackPanel>

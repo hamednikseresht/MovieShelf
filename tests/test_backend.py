@@ -15,7 +15,7 @@ import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app'))
 
-from movieshelf import ai, backup, exporter, extras, issues, online, paths, updater  # noqa: E402
+from movieshelf import ai, backup, exporter, extras, imdb_index, issues, online, paths, updater  # noqa: E402
 from movieshelf.checker import compare_quality  # noqa: E402
 from movieshelf.library import Cancelled, Library  # noqa: E402
 from movieshelf.parse import parse  # noqa: E402
@@ -332,6 +332,43 @@ class BackupAndExtras(TempLibrary):
         self.lib.scan_media()
         files = [f for m in self.lib.movies(self.lib.db) for f in m['files']]
         self.assertEqual([f['raw'] for f in files], ['Heat.1995.720p'])
+
+    def test_rename_works_in_a_folder_that_is_not_a_movie_folder(self):
+        lists = os.path.join(self.root, 'lists')
+        os.makedirs(lists)
+        with open(os.path.join(lists, 'a.txt'), 'w', encoding='utf-8') as f:
+            f.write('Heat.1995.720p\n')
+        self.lib.save_settings({'list_dir': lists, 'media_dirs': []})
+        self.lib.scan()
+        usb = os.path.dirname(self.disk('usb', 'Heat.1995.720p.mkv'))
+        other = self.disk('usb', 'holiday video.mp4')
+        library = self.lib.movies(self.lib.db)
+        found, unknown = extras.folder_movies(self.lib, usb, library)
+        self.assertEqual(unknown, 1)
+        rows = extras.rename_plan(library + found, [usb], '{title}', usb)
+        self.assertEqual(self.lib.apply_renames(rows), (1, []))
+        self.assertTrue(os.path.isfile(other))
+        self.assertEqual([r['raw'] for r in self.lib.db.execute('SELECT raw FROM files WHERE present=1')], ['Heat'])
+        self.assertEqual(self.lib.undo_renames(), (1, []))
+
+    def test_no_large_download_without_a_yes(self):
+        def refuse(*a, **k):
+            raise AssertionError('downloaded without consent')
+        real, imdb_index.download = imdb_index.download, refuse
+        try:
+            self.lib.ask_before_download = True
+            self.lib.full_update()
+            self.lib.full_update(force_download=True)
+            self.assertTrue(self.lib.needs_download())
+        finally:
+            imdb_index.download = real
+
+    def test_english_title_is_not_another_language_s_name(self):
+        def aka(title, region, lang=None):
+            return {'title': title, 'region': region, 'lang': lang, 'types': 'imdbDisplay'}
+        pick = self.lib._pick_akas
+        self.assertEqual(pick({'title': 'The Matrix'}, [aka('Matrix', 'US', 'es'), aka('The Matrix', 'US')])[0], 'The Matrix')
+        self.assertEqual(pick({'title': 'Amelie'}, [aka('Amelie from Montmartre', 'US')])[0], 'Amelie from Montmartre')
 
     def test_rename_plan_never_overwrites(self):
         v = self.disk('Alpha.2000.mkv')

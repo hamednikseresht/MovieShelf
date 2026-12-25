@@ -470,6 +470,7 @@
 <p>The rename plan proposes a tidy name for every movie file MovieShelf has found, the subtitles beside it, and the folder of the movie. <b>Nothing is renamed until you press Rename and confirm.</b></p>
 <ol>
 <li>Choose <b>Rename plan</b> in the rail (under Tools). To rename only some movies: <b>choose a folder</b> on the page, or tick movies in the library and press <b>Rename…</b> in the selection bar.</li>
+<li><b>Any folder works</b>, also one that is not in your movie folders. MovieShelf reads the video names in it and identifies each movie: first by the names in your lists, then by a clear title and year in the IMDb data. A video it is not sure about, and TV episodes, are counted and left as they are.</li>
 <li>Type a pattern, for example <code>{title} ({year}) [{res} {src}]</code>, or press a field button to add it. Fields you can use: <code>{title} {year} {res} {src} {codec} {dub} {edition} {group} {imdb}</code>. Empty fields vanish with their brackets.</li>
 <li>Press <b>Plan again</b> to see examples and counts (changed, already named, skipped because the name is taken). <b>Default pattern</b> brings back the default.</li>
 <li>Press <b>Rename N</b> and confirm. The videos, their subtitles and the movie folders get the new names, and the library follows. A name that is already taken is never written over; anything that could not be renamed is listed.</li>
@@ -477,6 +478,7 @@
 </ol>
 <p>Prefer to do it yourself? Save the <b>rename script (.bat)</b>, the table (.csv) or the new names (.txt) instead, read the script and run it, then bring the new names in with <b>Load list</b>. Another list that uses the same folders does not follow a rename.</p>
 <p>Items that would get the same name, or a name already used on disk, are skipped. Folders you listed yourself and DVD / Blu-ray folders are left alone.</p>
+<div class="note"><b>Large downloads are asked for first.</b> The IMDb data is about 2 GB. Nothing that large is downloaded until you agree; if your internet is metered or has a data limit, wait until you are on another connection. An app update is about 40 MB.</div>
 </section>
 
 <section id="export">

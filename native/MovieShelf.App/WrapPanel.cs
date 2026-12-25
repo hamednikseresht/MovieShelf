@@ -14,8 +14,9 @@ public sealed class WrapPanel : Panel
         double x = 0, rowH = 0, w = 0, h = 0;
         foreach (var c in Children)
         {
-            if (c.Visibility == Visibility.Collapsed) continue;
+            // hidden children are measured too: one that is never measured is not placed when it is shown later
             c.Measure(new Windows.Foundation.Size(available.Width, available.Height));
+            if (c.Visibility == Visibility.Collapsed) continue;
             var d = c.DesiredSize;
             if (x > 0 && x + d.Width > available.Width)
             {

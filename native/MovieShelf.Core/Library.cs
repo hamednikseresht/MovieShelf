@@ -189,15 +189,30 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
     static string Now() => Stamp();
 
     // ---------- settings ----------
+    /// <summary>The language until the user picks one: the one chosen in Setup, else Windows' (see <see cref="SetupLanguage"/>).</summary>
+    public static string DefaultLanguage = "en";
+
+    /// <summary>"fa" or "en": the language Setup recorded in the program folder, else the one Windows shows.</summary>
+    public static string SetupLanguage(string programDir, string windowsLanguage)
+    {
+        try
+        {
+            foreach (string line in File.ReadLines(Path.Combine(programDir, "install-manifest.txt")))
+                if (line is "M lang=fa" or "M lang=en") return line[^2..];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // a portable copy has no manifest
+        return windowsLanguage == "fa" ? "fa" : "en";
+    }
+
     public Settings LoadSettings()
     {
-        var s = new Settings();
+        var s = new Settings { Language = DefaultLanguage };
         if (!File.Exists(SettingsPath)) return s;
         var o = ReadSettingsJson();
         s.ListDir = (string?)o["list_dir"] ?? s.ListDir;
         s.TmdbKey = (string?)o["tmdb_key"] ?? "";
         s.OmdbKey = (string?)o["omdb_key"] ?? "";
-        s.Language = (string?)o["native_lang"] ?? "en";
+        s.Language = (string?)o["native_lang"] ?? DefaultLanguage;
         s.OnlinePosters = (bool?)o["online_posters"] ?? true;
         s.OnlineFallback = (bool?)o["online_fallback"] ?? true;
         s.AutoRefresh = (bool?)o["auto_refresh"] ?? true;
@@ -366,7 +381,7 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
     public void Update()
     {
         if (!Matcher.HasIndex)
-            throw new InvalidOperationException("The IMDb index is not built yet. Run the Python MovieShelf Setup once (it builds imdb_index.db), then use this app.");
+            throw new InvalidOperationException("The IMDb index is not built yet. Press Update first.");
         Scan();
         MatchAll();
         Version++;
@@ -562,12 +577,13 @@ CREATE TABLE IF NOT EXISTS mediainfo(path TEXT PRIMARY KEY, size INT, mtime REAL
 
     static (string? En, string? Fa) PickAkas(string title, List<(string Title, string? Region, string? Lang, string? Types)> akas)
     {
-        static string? Best(List<(string Title, string? Region, string? Lang, string? Types)> c) =>
-            c.OrderBy(a => (a.Types ?? "").Contains("imdbDisplay") ? 0 : 1).Select(a => a.Title).FirstOrDefault();
+        string? Best(List<(string Title, string? Region, string? Lang, string? Types)> c) =>
+            c.OrderBy(a => (a.Types ?? "").Contains("imdbDisplay") ? 0 : 1).ThenBy(a => a.Title == title ? 0 : 1).Select(a => a.Title).FirstOrDefault();
         string? en = null;
         foreach (var reg in new[] { "US", "GB", "CA", "AU", "XWW" })
         {
-            en = Best(akas.Where(a => a.Region == reg && !(a.Types ?? "").StartsWith("working")).ToList());
+            // a region also lists what other languages call the film there (the Spanish name in the US): not English
+            en = Best(akas.Where(a => a.Region == reg && a.Lang is null or "en" && !(a.Types ?? "").StartsWith("working")).ToList());
             if (en != null) break;
         }
         en ??= Best(akas.Where(a => a.Lang == "en").ToList()) ?? title;

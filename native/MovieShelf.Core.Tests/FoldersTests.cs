@@ -319,6 +319,59 @@ INSERT INTO keys VALUES ('thegodfather', 1, 0), ('godfather', 1, 0), ('heat', 2,
     }
 
     [Fact]
+    public void RenameWorksInAFolderThatIsNotAMovieFolder()
+    {
+        using var lib = NewLibrary(true, "Heat.1995.720p");
+        lib.SaveSettings(new Settings { ListDir = Lists });   // a list only: no movie folders, so no stored file locations
+        lib.Scan();
+        lib.MatchAll();
+        Touch(@"usb\Heat.1995.720p.mkv");              // named in the list
+        Touch(@"usb\The.Godfather.1972.1080p.mkv");    // known to IMDb only
+        Touch(@"usb\holiday video.mp4");               // nothing: never renamed
+        string usb = Path.Combine(Movies, "usb");
+
+        var (plan, unknown) = lib.PlanRename(lib.LoadMovies(), "{title} ({year})", usb);
+        Assert.Equal(1, unknown);
+        Assert.Equal(new[] { "Heat (1995).mkv", "The Godfather (1972).mkv" }, plan.Select(r => r.New).OrderBy(x => x).ToArray());
+
+        Assert.Equal(2, lib.ApplyRenames(plan).Done);
+        Assert.True(File.Exists(Path.Combine(usb, "holiday video.mp4")));
+        lib.Scan();
+        Assert.Equal("Heat (1995)", Assert.Single(Assert.Single(lib.LoadMovies()).Files).Raw);   // the list entry follows
+        Assert.Equal(2, lib.UndoRenames().Done);
+        Assert.True(File.Exists(Path.Combine(usb, "Heat.1995.720p.mkv")));
+    }
+
+    [Fact]
+    public void NoLargeDownloadWithoutAYes()
+    {
+        using var lib = NewLibrary(false, "Heat.1995.720p");
+        lib.AskBeforeLargeDownload = true;
+        lib.ImdbHttp = new HttpClient(new Refuse());
+        lib.FullUpdate();
+        lib.FullUpdate(forceDownload: true);
+        Assert.True(lib.NeedsImdbDownload);
+        lib.ApproveLargeDownload();
+        Assert.ThrowsAny<HttpRequestException>(() => lib.FullUpdate());   // agreed: now it does try
+    }
+
+    [Fact]
+    public void TheLanguageOfSetupIsTheFirstLanguageOfTheApp()
+    {
+        Directory.CreateDirectory(root);
+        Assert.Equal("fa", Library.SetupLanguage(root, "fa"));   // no manifest: Windows decides
+        Assert.Equal("en", Library.SetupLanguage(root, "de"));
+        File.WriteAllText(Path.Combine(root, "install-manifest.txt"), "# MovieShelf install manifest 1\nM scope=user\nM lang=fa\n");
+        Assert.Equal("fa", Library.SetupLanguage(root, "en"));   // the choice made in Setup wins
+    }
+
+    sealed class Refuse : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            throw new HttpRequestException("no network in a test: " + request.RequestUri);
+    }
+
+    [Fact]
     public void RenameNeverOverwritesAndReportsWhatFailed()
     {
         using var lib = NewLibrary(true, "Heat.1995.720p");

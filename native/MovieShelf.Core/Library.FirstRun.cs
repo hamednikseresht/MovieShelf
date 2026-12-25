@@ -72,6 +72,7 @@ public sealed partial class Library
     /// Optional TMDB / OMDb keys are saved. Returns true when the first update should start now.</summary>
     public bool StartFresh(string? listPath, string? mediaDir, bool download, string? tmdbKey, string? omdbKey)
     {
+        if (download) ApproveLargeDownload();   // the first-run step states the size and warns about metered connections
         if (!FirstRun) throw new InvalidOperationException("MovieShelf is already set up.");
         string? m = string.IsNullOrWhiteSpace(mediaDir) ? null : Path.GetFullPath(mediaDir.Trim().Trim('"'));
         string lp = (listPath ?? "").Trim().Trim('"');

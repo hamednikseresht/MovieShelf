@@ -1639,13 +1639,22 @@ async function refreshPeople() {
   } catch { } finally { PE_BUSY = false; }
 }
 
+// Starts an update. The IMDb data is about 2 GB, so it is downloaded only after a yes: the connection may be metered.
+async function startUpdate(force = false) {
+  let r = await api('/api/update', { force_download: force });
+  if (!r.need_download) return r;
+  const yes = await confirmBox({ title: tr(force ? 'Download all IMDb data again?' : 'Download the movie data?'), text: tr('MovieShelf needs IMDb’s data: about 2 GB. If your internet is metered or has a data limit, wait until you are on another connection.'), ok: tr('Download') });
+  if (yes) return api('/api/update', { force_download: force, allow_download: true });
+  return r.index && !force ? api('/api/update', { offline: true }) : null;   // the local part needs no download
+}
+
 async function poll() {
   clearTimeout(pollTimer);  // poll() may be called early after an action: keep a single loop
   try {
     const st = await api('/api/status');
     const j = st.job;
     LAST_JOB = j;
-    const wait = !!st.settings?.imdb_later;   // the first-run steps put the IMDb download off: the empty screen offers Update
+    const wait = !!st.settings?.imdb_later || !!st.needs_download;   // the first-run steps put the IMDb download off: the empty screen offers Update
     if (wait !== IMDB_WAIT) { IMDB_WAIT = wait; if (!ALL.length) render(0); }
     if (j.error && j.error !== CRASH_SEEN) { CRASH_SEEN = j.error; checkCrash(); }   // a job failed unexpectedly: offer to report it
     AI_READY = !!st.ai_ready;
@@ -1768,7 +1777,7 @@ $('#empty').addEventListener('click', e => {
   if (e.target.id === 'emptyReset') resetFilters();
   if (e.target.id === 'emptySettings') openSettings('general');
   if (e.target.id === 'emptyLoad') openLoad();
-  if (e.target.id === 'emptyUpdate') api('/api/update', {}).then(() => { IMDB_WAIT = false; render(0); poll(); });
+  if (e.target.id === 'emptyUpdate') startUpdate().then(r => { if (!r) return; IMDB_WAIT = false; render(0); poll(); });
   if (e.target.closest('[data-emptyhelp]')) openHelp('welcome');
 });
 $('#active').addEventListener('click', e => {
@@ -2027,8 +2036,8 @@ const DIALOG_CLICKS = {
     if (t.dataset.act) {
       const url = { update: '/api/update', posters: '/api/posters', rematch: '/api/rematch', refresh: '/api/update', ratings: '/api/ratings', scores: '/api/scores' }[t.dataset.act];
       if (t.dataset.act === 'rematch' && !await confirmBox({ title: 'Re-match everything?', text: 'Every automatically matched file is matched again. Matches you set yourself are kept. This takes a few minutes.', ok: 'Re-match' })) return;
-      if (t.dataset.act === 'refresh' && !await confirmBox({ title: 'Download all IMDb data again?', text: 'About 1.9 GB is downloaded and the index is rebuilt (10–20 minutes). Your matches and notes are kept.', ok: 'Download' })) return;
-      const r = await api(url, { force_download: t.dataset.act === 'refresh' });
+      const r = url === '/api/update' ? await startUpdate(t.dataset.act === 'refresh') : await api(url, {});
+      if (!r) return;
       toast(r.started ? `${t.textContent.trim()}: started` : `${t.textContent.trim()}: queued, runs after the current job`, 'info');
       poll();
     }
@@ -2709,8 +2718,8 @@ async function openRename(pattern, note) {
       <div class="btns" style="margin-top:6px">${chips}</div>
       <div class="btns" style="margin-top:6px"><button type="button" class="btn small" data-rnpreview>Preview</button><button type="button" class="btn ghost small" data-rnreset>Default pattern</button></div></div></div>
     ${r.error ? `<div class="err-box" role="alert">${esc(r.error)}</div>` : ''}
-    ${none ? `<div class="err-box" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn)">${RN.keys || RN.folder ? 'No movie files here. Choose another folder or All movies.' : 'The app does not know where your movies are. Add your movie folders in Settings → General first.'}</div>` : r.error ? '' : `
-    <div class="statgrid"><div class="stat"><b>${r.todo.toLocaleString()}</b><span>to rename${r.folders ? ` (${r.folders.toLocaleString()} folders)` : ''}</span></div><div class="stat"><b>${r.same.toLocaleString()}</b><span>already named like this</span></div><div class="stat"><b>${r.conflicts.toLocaleString()}</b><span>skipped: name taken</span></div></div>
+    ${none ? `<div class="err-box" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn)">${RN.folder ? (r.unknown ? `${r.unknown.toLocaleString()} videos here could not be identified` : 'No video files in this folder.') : RN.keys ? 'No file locations for these movies. Type the folder with their files under What to rename.' : 'The app does not know where your movies are. Type a folder under What to rename, or add your movie folders in Settings → General.'}</div>` : r.error ? '' : `
+    <div class="statgrid"><div class="stat"><b>${r.todo.toLocaleString()}</b><span>to rename${r.folders ? ` (${r.folders.toLocaleString()} folders)` : ''}</span></div><div class="stat"><b>${r.same.toLocaleString()}</b><span>already named like this</span></div><div class="stat"><b>${r.conflicts.toLocaleString()}</b><span>skipped: name taken</span></div>${r.unknown ? `<div class="stat"><b>${r.unknown.toLocaleString()}</b><span>not identified, left as they are</span></div>` : ''}</div>
     <div class="ck-list">${r.sample.slice(0, 40).map(x => `<div class="ck iss"><div style="min-width:0"><div class="nm"><small class="dim">${kind(x)}</small> ${esc(x.old)}</div><div class="im">${I('chev', 'sm')} <b>${esc(x.new)}</b></div></div></div>`).join('')}</div>
     ${r.todo > 40 ? `<p class="hint">Showing 40 of ${r.todo.toLocaleString()}. The files contain all of them.</p>` : ''}
     <div class="bar-actions"><span class="grow"></span><button type="button" class="btn ghost" data-rplan="list">New names (.txt)</button><button type="button" class="btn ghost" data-rplan="csv">Plan (.csv)</button><button type="button" class="btn ghost" data-rplan="bat">${I('download', 'sm')}Rename script (.bat)</button><button type="button" class="btn" data-rnapply${r.todo ? '' : ' disabled'}>Rename ${r.todo.toLocaleString()}</button></div>`}
@@ -3299,6 +3308,7 @@ $('#group').value = GROUPS[GROUP] ? GROUP : (GROUP = 'none');
 applyTheme(themePref());
 $$('[data-ico]').forEach(e => { e.innerHTML = { rt: RT_FRESH, mc: MC_ICON }[e.dataset.ico]; });
 applyI18n(); langBtn();
+watchGuides();
 loadViews();
 restoreFilters();
 setView(viewMode);

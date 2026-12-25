@@ -298,6 +298,8 @@ public sealed partial class MainWindow : Window
         // run.py: today's backup, then the update that picks up new lines in the lists. The very first start asks how to begin instead.
         _ = CheckUpdatesAtStart();   // in the background: GitHub is asked at most every 20 hours
         await Task.Run(lib.RunStartupJobs);
+        if (!lib.FirstRun && lib.NeedsImdbDownload && !File.Exists(lib.IndexPath) && !lib.LoadSettings().ImdbLater)
+            ShowInfo(Loc.T("The IMDb data is not on this PC. Nothing is downloaded until you press Update and agree (about 2 GB)."));
         if (lib.FirstRun) RunUpdate();   // the intro follows the welcome dialog (RunUpdate)
         else
         {
@@ -575,9 +577,9 @@ public sealed partial class MainWindow : Window
             Action("Load list", () => OnLoadList(this, new RoutedEventArgs()));
             Action("How to prepare a list", () => HelpWindow.Open("welcome"));
         }
-        else if (all.Count == 0 && !j.Running && lib.LoadSettings().ImdbLater)
+        else if (all.Count == 0 && !j.Running && (lib.LoadSettings().ImdbLater || (lib.NeedsImdbDownload && !File.Exists(lib.IndexPath))))
         {
-            // the first-run steps put the IMDb download off: offer Update here
+            // the IMDb download was put off or not agreed to yet: offer Update here
             EmptyTitle.Text = Loc.T("The IMDb data is not downloaded yet");
             EmptyText.Text = Loc.T("Press Update when you are ready: MovieShelf downloads the IMDb data (about 2 GB, 10 to 20 minutes, once) and then builds the library.");
             Action("Update", () => { RunUpdate(); RenderEmpty(); }, accent: true);

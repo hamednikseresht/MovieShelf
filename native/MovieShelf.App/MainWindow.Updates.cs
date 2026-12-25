@@ -45,6 +45,11 @@ public sealed partial class MainWindow
     async Task DownloadForNextStart()
     {
         if (debugRun) return;
+        if (Net.Metered)   // the update bar stays, with its button: the user decides when to spend the data
+        {
+            lib.Log("Update not downloaded: the connection is metered");
+            return;
+        }
         try { await lib.DownloadInstallerAsync(); }
         catch (Exception e) when (e is UpdateException or IOException or UnauthorizedAccessException or HttpRequestException) { lib.Log("Update download skipped: " + e.Message); }
     }
@@ -95,7 +100,8 @@ public sealed partial class MainWindow
         UpdateBar.Severity = InfoBarSeverity.Informational;
         UpdateBar.IsClosable = false;
         UpdateBar.Title = "";
-        UpdateBar.Message = Fmt("MovieShelf {0} is available; you have {1}.", u.Latest, u.Current);
+        UpdateBar.Message = Fmt("MovieShelf {0} is available; you have {1}.", u.Latest, u.Current) + " "
+            + Loc.T(Net.Metered ? "The download is about 40 MB and Windows says this connection is metered." : "The download is about 40 MB; mind a metered connection.");
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 12) };
         if (u.CanApply)
         {

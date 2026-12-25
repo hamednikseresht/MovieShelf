@@ -906,7 +906,8 @@ internal sealed class SettingsWindow : ShellPage
                 }),
                 Btn("Re-download IMDb data", async (_, _) =>
                 {
-                    if (!await WinKit.Confirm(root.XamlRoot, "Download all IMDb data again?", "About 1.9 GB is downloaded and the index is rebuilt (10–20 minutes). Your matches and notes are kept.", "Download")) return;
+                    if (!await WinKit.Confirm(root.XamlRoot, "Download all IMDb data again?", "About 2 GB is downloaded and the index is rebuilt (10–20 minutes). If your internet is metered or has a data limit, wait until you are on another connection. Your matches and notes are kept.", "Download")) return;
+                    lib.ApproveLargeDownload();
                     Act("Re-download IMDb data", () => lib.StartFullUpdate(true));
                 })),
             Note(Loc.T("“Re-download IMDb data” refreshes everything (about 1.9 GB).")));

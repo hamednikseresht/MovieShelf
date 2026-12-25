@@ -36,6 +36,7 @@ public sealed partial class RenamePlanWindow : ShellPage
     List<RenameRow> rows = new();
     RenameSummary summary = new(0, 0, 0, 0, new());
     string tab = "todo";
+    int unknown;             // videos of the chosen folder that could not be identified
     string pattern = RenamePlanner.DefaultPattern;
     bool filling;
     int generation;
@@ -215,16 +216,17 @@ public sealed partial class RenamePlanWindow : ShellPage
         Msg.IsOpen = false;
         try
         {
-            var (r, s) = await Task.Run(() =>
+            var (r, s, u) = await Task.Run(() =>
             {
                 IEnumerable<Movie> movies = lib.LoadMovies();
                 if (only != null) movies = movies.Where(m => only.Contains(m.K));
-                var plan = RenamePlanner.Plan(movies, lib.LoadSettings().MediaDirs, pat, under);
-                return (plan, RenamePlanner.Summary(plan));
+                var (plan, left) = lib.PlanRename(movies, pat, under);
+                return (plan, RenamePlanner.Summary(plan), left);
             });
             if (gen != generation) return;
             rows = r;
             summary = s;
+            unknown = u;
         }
         catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException)
         {
@@ -236,9 +238,11 @@ public sealed partial class RenamePlanWindow : ShellPage
         if (summary.Total == 0)
         {
             bool scoped = only != null || under.Length > 0;
-            EmptyTitle.Text = Loc.T(scoped ? "No movie files here." : "MovieShelf does not know where your movie files are yet.");
-            EmptyHelp.Text = Loc.T(scoped ? "Choose another folder or All movies. Only files the app found in your movie folders can be renamed."
-                : "The plan needs the location of each file. Add your movie folders in Settings → General first, then plan again.");
+            EmptyTitle.Text = under.Length == 0 ? Loc.T(only != null ? "No file locations for these movies." : "MovieShelf does not know where your movie files are yet.")
+                : unknown > 0 ? U2.Fmt("{0} videos here could not be identified", unknown.ToString("N0")) : Loc.T("No video files in this folder.");
+            EmptyHelp.Text = Loc.T(under.Length == 0 ? "Press Choose a folder… and pick the folder with your movie files, or add your movie folders in Settings → General."
+                : unknown > 0 ? "A file is renamed only when its movie is certain: a name in your lists, or a clear title and year. TV episodes are not renamed. Without the IMDb data only names in your lists are known."
+                : "Choose a folder that holds video files, such as .mkv or .mp4.");
             Empty.Visibility = Visibility.Visible;
             return;
         }
@@ -254,6 +258,7 @@ public sealed partial class RenamePlanWindow : ShellPage
         Tiles.Children.Add(U2.Tile(summary.Same.ToString("N0"), Loc.T("already named like this")));
         Tiles.Children.Add(U2.Tile(summary.Conflicts.ToString("N0"), Loc.T("skipped: name taken")));
         Tiles.Children.Add(U2.Tile(summary.Total.ToString("N0"), Loc.T("files with a known location")));
+        if (unknown > 0) Tiles.Children.Add(U2.Tile(unknown.ToString("N0"), Loc.T("not identified, left as they are")));
         filling = true;
         Tabs.Items.Clear();
         Tabs.Items.Add(new SelectorBarItem { Text = Loc.T("To rename") + $"  {summary.Todo:N0}", Tag = "todo" });

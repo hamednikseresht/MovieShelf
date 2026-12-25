@@ -500,7 +500,7 @@ class ComponentsPage : Page
         ty += 66;
         offline = Add(new TextView { Font = Ui.Font(13, false), ForeColor = Theme.Warn, Text = "" }, 0, ty, AreaW, 42);
         ty += 46;
-        totals = Add(new TextView { Font = Ui.Font(14, true), ForeColor = Theme.Ink }, 0, ty, AreaW, 24);
+        totals = Add(new TextView { Font = Ui.Font(14, true), ForeColor = Theme.Ink }, 0, ty, AreaW, 46);   // two lines: the sizes and the metered note
     }
 
     bool Allowed { get { return I.Online != false; } }
@@ -558,7 +558,8 @@ class ComponentsPage : Page
         items[2].Size.Text = Fmt.Size(Sizes.FfmpegZip);
         long download = Sizes.Download(I.C, dataDir);
         long disk = I.AppBytes + (I.C.Ffprobe ? Sizes.FfprobeOnDisk : 0) + (I.C.Imdb ? imdb : 0);
-        totals.Text = Fmt.F(L.T("Download: {0}     Disk space: {1}", "دانلود: {0}     فضای دیسک: {1}"), download == 0 ? L.T("none", "ندارد") : Fmt.Size(download), Fmt.Size(disk));
+        totals.Text = Fmt.F(L.T("Download: {0}     Disk space: {1}", "دانلود: {0}     فضای دیسک: {1}"), download == 0 ? L.T("none", "ندارد") : Fmt.Size(download), Fmt.Size(disk))
+            + (download > 100L * 1024 * 1024 ? "\r\n" + L.T("On a metered or limited connection, leave the large downloads off.", "اگر اینترنت شما حجمی یا محدود است، دانلودهای بزرگ را انتخاب نکنید.") : "");
     }
 
     public string Totals { get { return totals.Text; } }

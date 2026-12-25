@@ -95,8 +95,6 @@ public static partial class Loc
         ["Every automatically matched file is matched again. Matches you set yourself are kept. This takes a few minutes."] =
             "همه فایل‌هایی که خودکار تطبیق داده شده‌اند دوباره تطبیق داده می‌شوند. تطبیق‌هایی که خودتان انجام داده‌اید می‌مانند. این کار چند دقیقه طول می‌کشد.",
         ["Re-download IMDb data"] = "دانلود دوباره داده‌های IMDb", ["Download all IMDb data again?"] = "همه داده‌های IMDb دوباره دانلود شود؟", ["Download"] = "دانلود",
-        ["About 1.9 GB is downloaded and the index is rebuilt (10–20 minutes). Your matches and notes are kept."] =
-            "حدود 1.9 گیگابایت دانلود و نمایه دوباره ساخته می‌شود (10 تا 20 دقیقه). تطبیق‌ها و یادداشت‌های شما می‌مانند.",
         ["“Re-download IMDb data” refreshes everything (about 1.9 GB)."] = "«دانلود دوباره داده‌های IMDb» همه‌چیز را تازه می‌کند (حدود 1.9 گیگابایت).",
         ["What the last updates did."] = "کارهایی که آخرین به‌روزرسانی‌ها انجام دادند.", ["No activity yet."] = "هنوز فعالیتی نیست.",
 
